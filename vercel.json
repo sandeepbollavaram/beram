@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node server/pages.js",
+  "outputDirectory": "public",
+  "regions": ["bom1"],
+  "functions": { "api/line.js": { "maxDuration": 300, "includeFiles": "shops/**" } },
+  "rewrites": [{ "source": "/line", "destination": "/api/line" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'" },
+        { "key": "Permissions-Policy", "value": "microphone=(self), camera=(self), geolocation=()" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" }
+      ]
+    }
+  ]
+}
