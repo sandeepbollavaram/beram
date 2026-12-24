@@ -28,6 +28,8 @@ Open http://localhost:4830, touch the box and talk. Without a key you can type.
 - **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to ([core/shop.js](core/shop.js)). So "undo" crosses out a line, and every line of a bill knows the sentences it came from.
 - **A model never makes a number.** The rules read every sentence first ([core/hear.js](core/hear.js)). What they do not know every word of goes to a language model, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
 - **"He gave the money"** closes the bill after three seconds in which anybody can say no.
+- **The owner can bring anything.** "Kashmiri apple, ten kilos came." Beram asks what it costs, and a moment later a customer can ask for कश्मीरी सेब.
+- **Nothing gets lost.** When a connection breaks in the middle of a sentence, the sentence is sent again, and it is never counted twice.
 
 | Sarvam | does |
 |---|---|
@@ -39,18 +41,29 @@ Open http://localhost:4830, touch the box and talk. Without a key you can type.
 core/     the shop: words, sentences, bills. Plain functions, no network
 server/   the live line of each device, Sarvam, the journals on disk
 box/      the page: microphone, screen, paper
-sim/      invented people who know how the day must end
+sim/      invented people who know how the day must end, and loud shops
+api/      the same line for a host like Vercel
 ```
 
 ## Is it right?
 
-`node sim/play.js 1000` plays invented mornings: customers who bargain, take three things in one breath and change their minds, and an owner in between. Whoever invents a story knows its end, so every bill, price, stock and debt can be checked. On 25 December 2026, 3 am: 4,000 mornings, about 60,000 sentences, no mistake, with the rules alone.
+`node sim/play.js 1000` plays invented mornings: customers who bargain, take three things in one breath and change their minds, and an owner in between. Whoever invents a story knows its end, so every bill, price, stock and debt can be checked. On 25 December 2026: 10,000 mornings, 151,000 sentences, no mistake, with the rules alone. That only shows that the arithmetic of a talk is right. The sentences are ours, put together by chance; real people will find others.
 
-That only shows that the arithmetic of a talk is right. The sentences are ours, put together by chance; real people will find others.
+`node sim/loud.js real` goes the whole way: seven voices of Bulbul speak 48 sentences in Telugu and Hindi, each in two shops with a fan, a street, a mixer or a crowd behind it, and the sound goes through the ear of the page and the real Sarvam to the bill, in real time.
+
+| behind the voice | first try | now |
+|---|---|---|
+| nothing | 5 of 7 | 6 of 7 |
+| a fan | 20 of 22 | 21 of 22 |
+| a mixer | 23 of 23 | 23 of 23 |
+| a street | 16 of 22 | 20 of 22 |
+| a crowd | 10 of 22 | 19 of 22 |
+
+Where a sentence changed the bill, the screen was right before the last word had ended in 22 of 45 cases, and within half a second in 40. Both runs used the same sentences, and the first one showed what to repair, so new sentences will do a little worse. What we learned on the way: a list of product names as a hint makes the recognizer invent products when only noise arrives, and it writes noise down as "yes".
 
 ## Honest
 
 - A private trial version was built on 23 and 24 December 2026, to learn how live speech recognition behaves at a counter. It is not public. All code here is written new from 25 December on. The 3D model of the box was drawn on the 24th.
 - The box is a picture of a 3D model with a living screen in it. There is no device yet.
-- Nobody has sold anything with it yet. No real shop, no real payment, no noise: all of that is still to come this week.
+- Nobody has sold anything with it yet. No real shop, no real payment, and the loud shops were made by a computer: all of that is still to come this week.
 - The sample shop, its name and its prices are made up.
