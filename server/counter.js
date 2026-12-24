@@ -7,7 +7,7 @@ import { pieces, split } from '../core/hear.js';
 import { apply, counter as view, shelfOf, understand } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
 import { paid } from '../core/money.js';
-import { think } from './mind.js';
+import { names, think } from './mind.js';
 
 const MOMENT = 3000; // milliseconds to say "no" before a bill is closed
 
@@ -32,6 +32,13 @@ export function counters({ rooms }) {
     return { after: shop, plan: reply?.plan ?? null };
   }
 
+  /** A new product gets its names in the other languages, while the talk goes on. */
+  async function christen(id, shop, service) {
+    const g = shop.goods.at(-1), [[own, said]] = Object.entries(g.names), all = await names(said, service);
+    const { after, entry } = await rooms.write(id, (now) => { const it = now.goods.find((x) => x.id === g.id); return it && Object.keys(all).length ? { by: 'beram', facts: [{ do: 'good', value: { ...it, names: { ...all, [own]: said }, also: [...(it.also ?? []), ...(all[own] && all[own] !== said ? [all[own]] : [])] } }] } : null; });
+    if (entry) show(id, after);
+  }
+
   return {
     view,
     /** A sentence. -> { text, language } to be spoken, or null */
@@ -39,6 +46,7 @@ export function counters({ rooms }) {
       const meant = await think(text, shop, { service, by, before });
       const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
       const { after, plan } = await write(id, () => ({ said: text, by, ...(k && { k }), facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
+      if (service && after.goods.length > shop.goods.length) christen(id, after, service).catch((e) => console.error(e.message));
       if (!plan) return { text: null, language };
       const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn);
       return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language };

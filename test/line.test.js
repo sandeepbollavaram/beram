@@ -69,6 +69,11 @@ test('the phone calls again and finds another server: shop and bill came along',
   p.talk(); await start(track(app({ service: s.service })), port); await until(() => p.bill()?.length === 2);
   assert.deepEqual(p.bill().map(([g, q]) => [g, q]), [['tomato', 2], ['onion', 1]]); assert.equal(p.line.shop.id, id); assert.equal(p.line.shop.copy.journal.filter((e) => e.k).length, 2);
 });
+test('the owner brings something new, and Beram asks what it costs', async () => {
+  const p = await phone(await start(track(app()))), say = (text) => p.line.send({ t: 'text', text }), answer = (n) => until(() => p.all.filter((m) => m.t === 'say')[n]?.text);
+  say('కాశ్మీరీ యాపిల్ పది కిలోలు వచ్చాయి'); assert.match(await answer(0), /కాశ్మీరీ యాపిల్ ధర ఎంత/); say('కిలో నూట ఎనభై'); assert.match(await answer(1), /180/);
+  say('యాపిల్ రెండు కిలోలు'); await until(() => p.bill()?.length); assert.deepEqual(p.bill(), [['kasmiri-yapil', 2, 180]]);
+});
 test('a sentence that arrives twice is counted once', async () => {
   const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'టమాటా కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service }))));
   p.talk(); await until(() => p.bill()?.length); const { n } = p.view; p.line.send({ t: 'talk', k: 1 }); p.line.sound(new Float32Array(1600)); p.line.send({ t: 'over' }); await wait(200); assert.equal(p.view.n, n);

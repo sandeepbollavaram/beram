@@ -24,6 +24,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
     case 'undo': return tell('undone');
     case 'which': return tell('which', { name: last.goods.map((id) => good(id).names[after.language] ?? good(id).names.en) });
     case 'stock': if (before.goods !== after.goods) return tell('stock', { good: good(last.good), qty: last.qty }); break;
+    case 'new': { const g = after.goods.at(-1), known = before.goods.length === after.goods.length; if (known) return null; return after.asked === 'price' ? tell('howmuch', { good: g }) : tell('fresh', { good: g, price: g.price }); }
     case 'tag': return tell('tag', { good: good(last.good), price: last.rupees });
     case 'floor': return tell('floor', { good: good(last.good), price: last.rupees });
     case 'out': return tell('gone', { good: good(last.good) });
@@ -43,6 +44,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   }
   if (did('drop')) return tell('dropped', { good: good(facts.find((f) => f.do === 'drop').good) });
   if (!g) return null;
+  if (!(g.price > 0) && !line(id)?.price && !did('drop')) return tell('howmuch', { good: g }, [{ do: 'wonder', good: id }]);
   if (did('ask')) return g.stock <= 0 ? tell('out', { good: g }) : tell('price', { good: g, price: t?.shop ?? g.price }, t?.offers.length ? [] : [{ do: 'price', good: id, rupees: g.price, by: 'shop' }]);
   if (t?.open && (did('price') || did('cheaper'))) return bargain(id, g, t, line(id), did('cheaper'));
   const bought = facts.filter((f) => ['want', 'more', 'only', 'worth'].includes(f.do) && line(f.good));

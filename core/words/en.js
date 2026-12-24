@@ -7,7 +7,7 @@ export default {
   parts: { half: 0.5, quarter: 0.25 },
   units: { kg: 'kg kgs kilo kilos kilogram kilograms', g: 'g gm gms gram grams', litre: 'litre litres liter liters', dozen: 'dozen dozens', bunch: 'bunch bunches', packet: 'packet packets pack packs', piece: 'piece pieces pcs' },
   signs: {
-    rupee: 'rupee rupees rs inr', before: 'for at', ask: 'much price rate cost', want: 'give want need take get', offer: 'make can', less: 'cheaper less reduce discount expensive costly', yes: 'ok okay yes fine alright right deal sure', nod: 'yeah yep', sigh: 'oh hmm hm uh um ah wow',
+    rupee: 'rupee rupees rs inr', before: 'for at', ask: 'much price rate cost do_you have_you', want: 'give want need take get', offer: 'make can', less: 'cheaper less reduce discount expensive costly', yes: 'ok okay yes fine alright right deal sure', nod: 'yeah yep', sigh: 'oh hmm wow', enough: 'that\'s_all thats_all that_is_all is_all nothing_else no_more nothing_more that\'s_it', rest: 'else anything nothing',
     no: 'cancel remove leave dont don\'t', cannot: 'cannot can\'t cant no not impossible never', last: 'last final', only: 'only enough just', more: 'more another extra', total: 'total bill altogether',
     code: 'qr code scanner scan', phone: 'phonepe phone_pe gpay google_pay paytm upi', khata: 'khata account credit', came: 'came arrived bought', add: 'add stock', out: 'finished over sold', undo: 'undo wrong', next: 'next_customer new_bill', print: 'print', and: 'and also plus',
   },
