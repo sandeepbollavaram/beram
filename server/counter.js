@@ -1,0 +1,67 @@
+// One counter, whoever stands at it: takes a sentence or a button, writes it into the journal, tells every device, and
+// says what Beram answers. Knows nothing about microphones; see line.js.
+
+import { answer } from '../core/answer.js';
+import { say } from '../core/say.js';
+import { pieces, split } from '../core/hear.js';
+import { apply, counter as view, shelfOf, understand } from '../core/shop.js';
+import { tongue } from '../core/tongue.js';
+import { paid } from '../core/money.js';
+import { think } from './mind.js';
+
+const MOMENT = 3000; // milliseconds to say "no" before a bill is closed
+
+export function counters({ rooms, service = null }) {
+  const turns = new Map(); // how often Beram has spoken in a shop: it does not always use the same words
+  const show = (id, shop) => rooms.tell(id, { t: 'view', view: view(shop) });
+
+  /** After "he gave the money": if nobody objects, the bill is closed. The server watches the clock, so it also works when the phone is gone. */
+  function watch(id, shop) {
+    if (!shop.closing || shop.settings.check !== 'moment') return;
+    const { n } = shop.closing;
+    setTimeout(() => rooms.write(id, (now) => (now.closing?.n === n ? { by: 'beram', facts: [{ do: 'confirm' }] } : null)).then(({ after, entry }) => { if (entry) show(id, after); }).catch(console.error), MOMENT).unref?.();
+  }
+  /** Writes facts, then Beram's own answer to them. -> { after, plan } */
+  async function write(id, make) {
+    const { before, after, entry } = await rooms.write(id, make);
+    if (!entry) return { after, plan: null };
+    const reply = answer(before, after, entry, entry);
+    let shop = after;
+    if (reply?.facts.length) shop = (await rooms.write(id, () => ({ by: 'beram', facts: reply.facts }))).after;
+    show(id, shop); watch(id, shop);
+    return { after: shop, plan: reply?.plan ?? null };
+  }
+
+  return {
+    view,
+    /** A sentence. -> { text, language } to be spoken, or null */
+    async sentence(id, text, { by = null, before = [], shop }) {
+      const meant = await think(text, shop, { service, by, before });
+      const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
+      const { after, plan } = await write(id, () => ({ said: text, by, facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
+      if (!plan) return { text: null, language };
+      const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn);
+      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language };
+    },
+    /** A button, or the owner's page. */
+    async press(id, facts, by = null) { const { after, plan } = await write(id, () => ({ by, facts })); return { text: plan && say(plan, after.language), language: after.language }; },
+
+    /**
+     * While somebody still speaks: what the rules are already sure of. The last word may be half a word, and after a
+     * number more may come ("two … hundred grams"). Nothing is written. -> { view, whole } or null
+     */
+    maybe(shop, text) {
+      const words = text.split(/\s+/);
+      for (const part of [text, words.slice(0, -1).join(' ')]) {
+        if (!part) continue;
+        const list = pieces(split(part).words, shelfOf(shop).index), rules = understand(shop, part);
+        if (['number', 'loose'].includes(list.at(-1)?.k) || rules.share < 1 || !rules.sure || paid(part, shop)) continue;
+        const facts = rules.facts.filter((f) => ['want', 'more', 'only', 'worth', 'price', 'code', 'ask'].includes(f.do)); if (!facts.length) continue;
+        const then = view(apply(shop, { n: shop.n + 0.5, at: 0, facts })), now = new Map(shop.bill.lines.map((l) => [l.good, l]));
+        for (const l of then.bill.lines) { const old = now.get(l.good); if (!old || old.qty !== l.qty || old.price !== l.price) l.pencil = true; }
+        return { view: then, whole: part === text };
+      }
+      return null;
+    },
+  };
+}
