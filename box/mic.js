@@ -13,16 +13,18 @@ const loudness = (energy) => 10 * Math.log10(energy / FRAME + 1e-10);
 
 /**
  * on.start(samples), on.more(samples), on.end(), on.noise(), on.level(0…1).
- * A machine is loud in one part of the sound, a voice in at least two of three. The person at the counter is louder than
- * the people behind: what is much softer than this sentence is a pause in it.
+ * A machine is loud in one part of the sound, a voice in at least two of three. A voice begins with a jump, a passing car
+ * does not. The person at the counter is louder than the people behind: what is much softer than this sentence, or no
+ * louder than the room usually is, is a pause in it. All limits are decibels and milliseconds; they were chosen by
+ * listening to thousands of sentences in loud shops (sim/loud.js).
  */
 export class Finder {
-  constructor(on, { rise = 6, stay = 3.5, depth = 16, pause = 400, lead = 400, least = 220 } = {}) {
-    Object.assign(this, { on, rise, stay, depth, pause: pause / MS, lead: lead / MS, least: least / MS, firm: 0 });
+  constructor(on, { rise = 6, jump = 8, stay = 3.5, above = 1, depth = 16, pause = 400, lead = 400, least = 220 } = {}) {
+    Object.assign(this, { on, rise, jump, stay, above, depth, pause: pause / MS, lead: lead / MS, least: least / MS, firm: 0, usual: -60 });
     this.clean = filter(180); this.bands = [[250, 700], [700, 1700], [1700, 3600]].map(([a, b]) => ({ pass: filter(a, b), room: null }));
     this.rest = new Float32Array(0); this.quiet();
   }
-  quiet() { this.speaking = false; this.kept = []; this.hits = []; this.still = 0; this.voiced = 0; this.peak = -100; this.lately = []; this.patience = this.pause; }
+  quiet() { this.speaking = false; this.kept = []; this.louds = []; this.hits = []; this.still = 0; this.voiced = 0; this.peak = -100; this.lately = []; this.patience = this.pause; }
   /** What was said so far makes sense: a shorter silence is enough. */
   soon() { this.patience = Math.min(this.patience, 13); }
   /** While Beram speaks only a clearly louder voice counts. */
@@ -39,20 +41,24 @@ export class Finder {
     const loud = loudness(whole), now = parts.map(loudness);
     const over = this.bands.map((b, i) => { b.room ??= Math.min(now[i], -44); b.room += (now[i] - b.room) * (now[i] < b.room ? 0.12 : this.speaking ? 0.0002 : 0.012); return now[i] - Math.max(b.room, -68); }).sort((a, b) => b - a);
     this.peak = Math.max(this.peak - 0.05, loud);
-    const voice = loud > -52 + this.firm && (over[0] + over[1]) / 2 > (this.speaking ? this.stay : this.rise) + this.firm && !(this.speaking && loud < this.peak - this.depth);
+    const voice = loud > Math.max(-52, this.usual + this.above + (this.speaking ? 0 : 2)) + this.firm && (over[0] + over[1]) / 2 > (this.speaking ? this.stay : this.rise) + this.firm && !(this.speaking && loud < this.peak - this.depth);
     this.on.level?.(Math.max(0, Math.min(1, (over[0] + over[1]) / 60)));
 
     if (!this.speaking) {
-      this.kept.push(frame); if (this.kept.length > this.lead + 8) this.kept.shift();
+      this.kept.push(frame); this.louds.push(loud);
+      if (this.kept.length > this.lead + 8) { this.kept.shift(); this.usual += this.louds.shift() > this.usual ? 0.2 : -0.05; } // four of five moments of the room are softer than this
       this.hits.push(voice); if (this.hits.length > 8) this.hits.shift();
-      if (this.hits.filter(Boolean).length >= 5) { this.speaking = true; this.voiced = 5; this.on.start(join(this.kept)); }
+      const before = this.louds.slice(-24, -8);
+      if (this.hits.filter(Boolean).length >= 5 && Math.max(...this.louds.slice(-8)) - Math.min(...before) >= this.jump) { this.speaking = true; this.voiced = 5; this.on.start(join(this.kept)); }
       return;
     }
     this.on.more(frame);
-    if (voice) { this.voiced++; this.still = 0; } else this.still++;
-    this.lately.push([loud, ...now]); if (this.lately.length > 75) this.lately.shift();
-    if (this.lately.length === 75 && spread(this.lately.map(([l]) => l)) < 1.6) { // equally loud for a second and a half: a machine was switched on
-      this.bands.forEach((b, i) => { b.room = mean(this.lately.map((l) => l[i + 1])); }); const said = this.voiced > 75 + 12; this.quiet(); if (said) this.on.end(); else this.on.noise(); return;
+    if (voice) { this.voiced++; this.still = Math.max(0, this.still - 3); } else this.still++;
+    this.lately.push([loud, ...now]); if (this.lately.length > 125) this.lately.shift();
+    for (const [long, even] of [[75, 1.6], [125, 2.5]]) { // equally loud all the time: a machine was switched on, or many people talk at once
+      const last = this.lately.slice(-long); if (last.length < long || spread(last.map(([l]) => l)) >= even) continue;
+      this.bands.forEach((b, i) => { b.room = mean(last.map((l) => l[i + 1])); }); this.usual = Math.max(this.usual, mean(last.map(([l]) => l)) + 3);
+      const said = this.voiced > long + 12; this.quiet(); if (said) this.on.end(); else this.on.noise(); return;
     }
     if (this.still >= this.patience || this.voiced > 1250) { const enough = this.voiced >= this.least; this.quiet(); if (enough) this.on.end(); else this.on.noise(); }
   }
