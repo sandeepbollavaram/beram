@@ -5,6 +5,7 @@
 //   voice  Bulbul speaks, and starts before the sentence is finished
 
 const HOST = 'api.sarvam.ai';
+const PIECE = 3200; // bytes, a tenth of a second. When more than half a second comes at once, the first syllable gets lost (measured on 25 December 2026)
 export const PRICE = { second: 0.49 / 60, letter: 2 / 1000, asked: 10 / 1e6, told: 25 / 1e6 }; // rupees, December 2026
 export const VOICE_RATE = 22_050;
 
@@ -36,7 +37,7 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
       const put = (x) => { if (ready) line.send(x); else { waiting.push(x); if (!line && !over) dial(); } };
       dial();
       return {
-        start: () => put('{"event":"speech_start"}'), sound: put, stop: () => put('{"event":"speech_end"}'),
+        start: () => put('{"event":"speech_start"}'), sound: (bytes) => { for (let i = 0; i < bytes.length; i += PIECE) put(bytes.subarray(i, i + PIECE)); }, stop: () => put('{"event":"speech_end"}'),
         hint(more) { const next = more.slice(0, 50); if (next.join() === hints.join()) return; hints = next; if (ready) line.send(JSON.stringify({ event: 'config.update', keyterms: hints })); },
         close() { over = true; clearInterval(beat); try { if (ready) line.send('{"event":"end"}'); } catch { /* closed already */ } setTimeout(() => line?.close(), 200); },
       };
