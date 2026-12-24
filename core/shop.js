@@ -1,0 +1,175 @@
+// The shop is what its journal says.
+//
+// Every sentence, button and payment becomes one entry: { n, at, said, by, facts }. The state of the shop is all entries,
+// one after the other. "Undo" crosses an entry out and adds up again. So nothing is ever lost, two devices never disagree,
+// and every line of a bill knows the sentences it came from.
+
+import { amount, isUpiId, sum, total, upi } from './bill.js';
+import { hear } from './hear.js';
+import { goodsIndex } from './lexicon.js';
+
+const newBill = (no) => ({ no, lines: [], off: 0, ask: null, status: 'open', way: null, how: null, name: null, at: null });
+
+export function openShop({ kind, name, language, upi: id = '', goods, date, sample = false }) {
+  return {
+    n: 0, kind, name, language, upi: id, sample, settings: { check: 'moment', print: true, answers: 'always', voice: true },
+    goods: structuredClone(goods), bill: newBill(1), talk: {}, topic: null, asked: null, closing: null, book: {}, day: { date, bills: [] }, last: null,
+  };
+}
+
+const shelves = new WeakMap(); // the index of the goods is built once for each version of the shelf
+export function shelfOf(shop) {
+  if (!shelves.has(shop.goods)) shelves.set(shop.goods, { goods: new Map(shop.goods.map((g) => [g.id, g])), index: goodsIndex(shop.goods) });
+  return shelves.get(shop.goods);
+}
+/** What the reader of sentences has to know about this moment. */
+export function moment(shop) {
+  const { bill, talk } = shop, live = bill.status !== 'paid', line = (id) => bill.lines.find((l) => l.good === id), good = (id) => shelfOf(shop).goods.get(id);
+  return {
+    topic: shop.topic,
+    price: (id) => (live && (talk[id]?.shop ?? line(id)?.price)) || good(id)?.price,
+    last: (id) => (live ? talk[id]?.offers.at(-1) : undefined),
+    qty: (id) => (live && line(id)?.qty) || 0,
+    bargained: (id) => live && Boolean(talk[id]?.asked || talk[id]?.offers.length),
+    total: bill.status === 'paying' ? total(bill) : 0,
+  };
+}
+export const understand = (shop, text) => hear(text, moment(shop), shelfOf(shop));
+export const buying = (shop) => shop.bill.lines.length > 0 && shop.bill.status !== 'paid';
+/** Is a price being talked over that nobody has agreed to yet? */
+export const bargaining = (shop) => Object.values(shop.talk).some((t) => t.open) || Boolean(shop.bill.ask);
+
+/** Old shop and one entry in, new shop out. */
+export function apply(before, entry) {
+  const shop = { ...structuredClone({ ...before, goods: null }), goods: before.goods, n: entry.n };
+  for (const fact of entry.facts) step(shop, fact, entry);
+  const open = (id) => shop.talk[id]?.open ?? false;
+  for (const l of shop.bill.lines) l.open = shop.bill.status === 'open' && open(l.good);
+  if (shop.closing && shop.closing.total !== total(shop.bill)) shop.closing = null; // "he gave the money" was said about another sum
+  return shop;
+}
+export const replay = (opening, journal) => journal.filter((e) => !e.off).reduce(apply, opening);
+
+function step(shop, f, entry) {
+  const good = (id) => shop.goods.find((g) => g.id === id), line = (id) => shop.bill.lines.find((l) => l.good === id);
+  const talkOf = (id) => (shop.talk[id] ??= { offers: [], shop: null, open: false, asked: false });
+  const change = (id, more) => { shop.goods = shop.goods.map((g) => (g.id === id ? { ...g, ...more } : g)); };
+  const fresh = () => { if (shop.bill.status === 'paid') next(); else if (shop.bill.status === 'paying') Object.assign(shop.bill, { status: 'open', off: 0, ask: null }); };
+  const next = () => { shop.bill = newBill(shop.bill.no + 1); shop.talk = {}; shop.topic = null; shop.asked = null; shop.closing = null; };
+  const priceNow = (id) => shop.talk[id]?.offers.at(-1) ?? line(id)?.price ?? good(id).price;
+  const write = (id, more) => {
+    let l = line(id);
+    const price = more?.price ?? priceNow(id);
+    if (!l) { if (!more?.qty) return; l = { good: id, qty: 0, price: 0, offers: [], open: false, from: [] }; shop.bill.lines.push(l); }
+    const offers = shop.talk[id]?.offers ?? [];
+    Object.assign(l, { worth: undefined, ...more, price, offers: offers.length ? [...offers] : [good(id).price] });
+    if (l.from.at(-1) !== entry.n) l.from.push(entry.n);
+  };
+  const agree = (id) => { const t = shop.talk[id]; if (!t) return; t.open = false; t.shop = t.offers.at(-1) ?? t.shop; if (line(id)) write(id); };
+  if (f.good && !good(f.good)) return;
+  if (['ask', 'price', 'want', 'more', 'only', 'worth'].includes(f.do)) fresh();
+  if (f.good && !['stock', 'tag', 'floor', 'out'].includes(f.do)) shop.topic = f.good;
+  if (!['book', 'person', 'yes'].includes(f.do)) shop.asked = null;
+
+  switch (f.do) {
+    // ---------- buying and bargaining ----------
+    case 'ask': talkOf(f.good).asked = true; break;
+    case 'price': {
+      const t = talkOf(f.good), first = !t.offers.length;
+      if (first && f.by === 'shop' && !t.asked && !line(f.good) && !buying(shop)) { change(f.good, { price: f.rupees }); break; } // nobody buys: the owner says what it costs
+      if (first && f.by === 'customer') { t.offers.push(line(f.good)?.price ?? good(f.good).price); [t.shop] = t.offers; }
+      if (t.offers.at(-1) !== f.rupees) t.offers.push(f.rupees);
+      if (f.by !== 'customer') t.shop = f.rupees;
+      t.open = f.by === 'customer' || (f.by === 'shop' && t.offers.length > 1);
+      if (f.by === 'both') agree(f.good); else write(f.good);
+      break;
+    }
+    case 'want': case 'only': { const t = shop.talk[f.good]; if (t && t.offers.at(-1) === t.shop) t.open = false; write(f.good, { qty: f.qty }); break; }
+    case 'more': write(f.good, { qty: Math.round(((line(f.good)?.qty ?? 0) + f.qty) * 1000) / 1000 }); break;
+    case 'worth': write(f.good, { qty: Math.round((f.rupees / priceNow(f.good)) * 1000) / 1000, worth: f.rupees }); break;
+    case 'cheaper': { const id = f.good ?? shop.topic; if (!id || shop.bill.status === 'paying') break; const t = talkOf(id); if (!t.offers.length) { t.offers.push(priceNow(id)); [t.shop] = t.offers; } t.open = true; write(id); break; }
+    case 'yes':
+      if (shop.bill.ask) { shop.bill.off = sum(shop.bill) - shop.bill.ask; shop.bill.ask = null; break; }
+      for (const id of shop.talk[shop.topic]?.open ? [shop.topic] : Object.keys(shop.talk).filter((k) => shop.talk[k].open)) agree(id);
+      break;
+    case 'refuse': { // the customer's price does not stand, the shop's last one does
+      if (shop.bill.ask) { shop.bill.ask = null; break; }
+      const t = shop.talk[shop.topic]; if (t?.open && t.shop !== null && t.offers.at(-1) !== t.shop) { t.offers.push(t.shop); write(shop.topic); }
+      break;
+    }
+    case 'no': { // while a price is talked over it means this product, otherwise "nothing else"
+      const id = shop.topic, t = shop.talk[id];
+      if (t && (t.open || !line(id))) { shop.bill.lines = shop.bill.lines.filter((l) => l.good !== id); delete shop.talk[id]; shop.topic = null; } else if (buying(shop)) shop.bill.status = 'paying';
+      break;
+    }
+    case 'drop': shop.bill.lines = shop.bill.lines.filter((l) => l.good !== f.good); delete shop.talk[f.good]; shop.topic = shop.bill.lines.at(-1)?.good ?? null; if (shop.bill.status === 'paying') shop.bill.status = 'open'; break;
+    case 'round':
+      if (!buying(shop) || !(f.rupees < sum(shop.bill))) break;
+      if (f.by === 'both') { shop.bill.off = sum(shop.bill) - f.rupees; shop.bill.ask = null; } else shop.bill.ask = f.rupees;
+      shop.bill.status = 'paying'; break;
+    case 'code': if (buying(shop)) { shop.bill.status = 'paying'; if (f.way) shop.bill.way = f.way; for (const t of Object.values(shop.talk)) t.open = false; } break;
+    case 'fix': if (line(f.good)) { if (f.qty === 0) step(shop, { do: 'drop', good: f.good }, entry); else write(f.good, { qty: f.qty ?? line(f.good).qty, ...(f.rupees && { price: f.rupees }) }); if (f.rupees) { const t = talkOf(f.good); t.offers.push(f.rupees); t.shop = f.rupees; t.open = false; } } break; // by hand
+    case 'next': next(); break;
+
+    // ---------- the money ----------
+    case 'paid':
+      if (!buying(shop)) break;
+      shop.bill.status = 'paying'; for (const t of Object.values(shop.talk)) t.open = false;
+      if (shop.settings.check === 'none' || f.sure) close(shop, f, entry); else shop.closing = { how: f.how, name: f.name ?? null, total: total(shop.bill), n: entry.n };
+      break;
+    case 'confirm': if (shop.closing) close(shop, shop.closing, entry); break;
+    case 'stop': shop.closing = null; break;
+    case 'book':
+      if (!buying(shop)) { if (f.name) step(shop, { do: 'person', name: f.name }, entry); break; }
+      if (f.name) step(shop, { do: 'paid', how: 'book', name: f.name }, entry); else { shop.bill.status = 'paying'; shop.asked = 'name'; }
+      break;
+    case 'money': if (buying(shop) && Math.abs(total(shop.bill) - f.rupees) < 0.01) close(shop, { how: 'phone' }, entry); break; // the owner's phone reports it
+    case 'person': { // the right name, a moment after a wrong one, or a new one
+      const last = shop.day.bills.at(-1);
+      if (last?.how === 'book' && shop.bill.status === 'paid' && last.no === shop.bill.no && last.name !== f.name) {
+        shop.book[last.name] -= last.total; if (!(shop.book[last.name] > 0)) delete shop.book[last.name];
+        shop.book[f.name] = (shop.book[f.name] ?? 0) + last.total; last.name = f.name; shop.bill.name = f.name;
+      } else shop.book[f.name] ??= 0;
+      break;
+    }
+    case 'back': if (shop.book[f.name] > 0) shop.book[f.name] = Math.max(0, shop.book[f.name] - f.rupees); break;
+
+    // ---------- the shelf ----------
+    case 'stock': {
+      if (f.perhaps && buying(shop) && entry.by !== 'owner') { step(shop, { do: 'more', good: f.good, qty: f.qty }, entry); break; } // "add a kilo": for the customer
+      const g = good(f.good); change(f.good, { stock: Math.round(((g.stock ?? 0) + f.qty) * 1000) / 1000, ...(f.rupees && { price: f.rupees }) }); break;
+    }
+    case 'tag': change(f.good, { price: f.rupees, ...(good(f.good).floor > f.rupees && { floor: f.rupees }) }); break;
+    case 'floor': change(f.good, { floor: f.rupees }); break;
+    case 'out': change(f.good, { stock: 0 }); break;
+    case 'good': shop.goods = shop.goods.some((g) => g.id === f.value.id) ? shop.goods.map((g) => (g.id === f.value.id ? { ...g, ...f.value } : g)) : [...shop.goods, f.value]; break;
+    case 'gone': shop.goods = shop.goods.filter((g) => g.id !== f.id); shop.bill.lines = shop.bill.lines.filter((l) => l.good !== f.id); break;
+    case 'settings': { const { name, language, upi: id, ...rest } = f.value; Object.assign(shop, name && { name }, language && { language }, (id === '' || (id && isUpiId(id))) && { upi: id }); Object.assign(shop.settings, rest); break; }
+    default: break;
+  }
+}
+
+function close(shop, { how, name = null }, entry) {
+  const { bill } = shop, all = total(bill);
+  Object.assign(bill, { status: 'paid', how, name, ask: null, at: entry.at });
+  shop.day.bills.push({ no: bill.no, at: entry.at, lines: bill.lines.map((l) => ({ good: l.good, qty: l.qty, unit: shop.goods.find((g) => g.id === l.good).unit, price: l.price, amount: amount(l), first: l.offers[0], from: l.from })), off: bill.off, total: all, how, name });
+  if (how === 'book') shop.book[name] = (shop.book[name] ?? 0) + all;
+  shop.goods = shop.goods.map((g) => { const l = bill.lines.find((x) => x.good === g.id); return l ? { ...g, stock: Math.max(0, Math.round(((g.stock ?? 0) - l.qty) * 1000) / 1000) } : g; });
+  shop.closing = null; shop.asked = null; shop.talk = {}; shop.topic = null;
+}
+
+/** What a device has to know to show the counter. Prices that are still talked over get no code. */
+export function counter(shop) {
+  const { bill } = shop, shelf = shelfOf(shop).goods, all = total(bill), named = (id) => ({ names: shelf.get(id)?.names, unit: shelf.get(id)?.unit });
+  const open = bill.lines.some((l) => l.open) || Boolean(bill.ask), topic = shop.topic, t = topic && shop.talk[topic];
+  return {
+    n: shop.n, name: shop.name, language: shop.language,
+    bill: {
+      no: bill.no, status: bill.status, how: bill.how, who: bill.name, total: bill.ask ?? all, was: bill.ask ? all : bill.off ? sum(bill) : null, open,
+      lines: bill.lines.map((l) => ({ good: l.good, ...named(l.good), qty: l.qty, price: l.price, offers: l.offers, amount: amount(l), open: l.open, from: l.from })),
+      upi: shop.upi && all > 0 && bill.status !== 'paid' && !open ? upi({ to: shop.upi, name: shop.name, rupees: all, note: `${shop.day.date}-${bill.no}` }) : null,
+    },
+    talk: t && bill.status === 'open' && !bill.lines.some((l) => l.good === topic) ? { good: topic, ...named(topic), offers: t.offers, open: t.open } : null,
+    closing: shop.closing && { how: shop.closing.how, name: shop.closing.name, wait: shop.settings.check === 'moment' ? 3000 : null }, asked: shop.asked,
+  };
+}
