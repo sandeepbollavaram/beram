@@ -1,0 +1,18 @@
+{
+  "kind": "vegetables",
+  "names": { "te": "కూరగాయలు", "hi": "सब्ज़ी", "ta": "காய்கறி", "en": "Vegetables" },
+  "goods": [
+    { "id": "tomato", "unit": "kg", "price": 40, "stock": 40, "names": { "te": "టమాటా", "hi": "टमाटर", "ta": "தக்காளி", "en": "tomato" }, "also": ["టమోటా", "టొమాటో"] },
+    { "id": "onion", "unit": "kg", "price": 35, "stock": 60, "names": { "te": "ఉల్లిపాయ", "hi": "प्याज", "ta": "வெங்காயம்", "en": "onion" }, "also": ["ఉల్లిగడ్డ", "ఉల్లి", "कांदा"] },
+    { "id": "potato", "unit": "kg", "price": 30, "stock": 50, "names": { "te": "బంగాళదుంప", "hi": "आलू", "ta": "உருளைக்கிழங்கு", "en": "potato" }, "also": ["ఆలుగడ్డ", "బంగాళాదుంప", "potatoes"] },
+    { "id": "brinjal", "unit": "kg", "price": 45, "stock": 20, "names": { "te": "వంకాయ", "hi": "बैंगन", "ta": "கத்தரிக்காய்", "en": "brinjal" }, "also": ["eggplant", "கத்திரிக்காய்"] },
+    { "id": "okra", "unit": "kg", "price": 50, "stock": 15, "names": { "te": "బెండకాయ", "hi": "भिंडी", "ta": "வெண்டைக்காய்", "en": "okra" }, "also": ["ladyfinger", "ladies finger"] },
+    { "id": "carrot", "unit": "kg", "price": 55, "stock": 15, "names": { "te": "క్యారెట్", "hi": "गाजर", "ta": "கேரட்", "en": "carrot" } },
+    { "id": "cucumber", "unit": "kg", "price": 25, "stock": 20, "names": { "te": "దోసకాయ", "hi": "खीरा", "ta": "வெள்ளரிக்காய்", "en": "cucumber" }, "also": ["కీరా"] },
+    { "id": "cabbage", "unit": "kg", "price": 28, "stock": 25, "names": { "te": "క్యాబేజీ", "hi": "पत्ता गोभी", "ta": "முட்டைக்கோஸ்", "en": "cabbage" }, "also": ["बंदगोभी"] },
+    { "id": "chilli", "unit": "kg", "price": 60, "stock": 10, "names": { "te": "పచ్చిమిర్చి", "hi": "हरी मिर्च", "ta": "பச்சை மிளகாய்", "en": "green chilli" }, "also": ["మిర్చి", "పచ్చి మిర్చి", "मिर्च", "மிளகாய்", "chilli", "chillies", "green chillies"] },
+    { "id": "coriander", "unit": "bunch", "price": 10, "stock": 30, "names": { "te": "కొత్తిమీర", "hi": "धनिया", "ta": "கொத்தமல்லி", "en": "coriander" }, "also": ["கொத்துமல்லி"] },
+    { "id": "lemon", "unit": "piece", "price": 5, "stock": 100, "names": { "te": "నిమ్మకాయ", "hi": "नींबू", "ta": "எலுமிச்சை", "en": "lemon" }, "also": ["எலுமிச்சம்பழம்"] },
+    { "id": "banana", "unit": "dozen", "price": 50, "stock": 20, "names": { "te": "అరటిపండు", "hi": "केला", "ta": "வாழைப்பழம்", "en": "banana" }, "also": ["అరటిపండ్లు", "అరటిపళ్ళు", "అరటిపళ్లు", "केले"] }
+  ]
+}
