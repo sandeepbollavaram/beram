@@ -1,4 +1,5 @@
 // What a bill adds up to, and the code to pay it.
+import { sound } from './letters.js';
 
 /** Rupees for one line. Shops round to whole rupees: 52.50 becomes 53. */
 export const amount = (line) => line.worth ?? Math.round(line.qty * line.price + 1e-9);
@@ -8,8 +9,11 @@ export const total = (bill) => Math.max(0, sum(bill) - bill.off);
 const UPI_ID = /^[\w.-]{2,256}@[a-z][a-z0-9]{1,63}$/i;
 export const isUpiId = (id) => UPI_ID.test(id);
 
+/** Payment apps want a short name in Latin letters: శ్రీ లక్ష్మి becomes Sri Laksmi. */
+export const latin = (name) => name.split(/\s+/).map((w) => sound(w).toLowerCase().replace(/([a-z])\1+/g, '$1').replace(/^./, (c) => c.toUpperCase())).join(' ').replace(/[^\w .&-]/g, '').slice(0, 30).trim() || 'Shop';
+
 /** What is inside the QR code: any payment app in India opens with the sum already filled in. */
 export function upi({ to, name, rupees, note }) {
-  const fields = { pa: to, pn: name, am: rupees.toFixed(2), cu: 'INR', tn: note };
+  const fields = { pa: to, pn: latin(name), am: rupees.toFixed(2), cu: 'INR', tn: note };
   return `upi://pay?${Object.entries(fields).map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%40/g, '@')}`).join('&')}`;
 }

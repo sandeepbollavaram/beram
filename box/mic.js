@@ -1,0 +1,78 @@
+// The ear of a device. Finds speech in the sound of the room, so that silence, a fan or a mixer never leave the shop.
+
+export const RATE = 16_000;
+const FRAME = 320, MS = 20; // samples and milliseconds of one step
+
+/** A band-pass of second order, or without `to` a high-pass. */
+function filter(from, to) {
+  const f = to ? Math.sqrt(from * to) : from, q = to ? f / (to - from) : Math.SQRT1_2, w = (2 * Math.PI * f) / RATE, cos = Math.cos(w), a = Math.sin(w) / (2 * q), n = 1 + a;
+  const [b0, b1, b2] = to ? [a / n, 0, -a / n] : [(1 + cos) / 2 / n, -(1 + cos) / n, (1 + cos) / 2 / n], a1 = (-2 * cos) / n, a2 = (1 - a) / n; let s1 = 0, s2 = 0;
+  return (x) => { const y = b0 * x + s1; s1 = b1 * x - a1 * y + s2; s2 = b2 * x - a2 * y; return y; };
+}
+const loudness = (energy) => 10 * Math.log10(energy / FRAME + 1e-10);
+
+/**
+ * on.start(samples), on.more(samples), on.end(), on.noise(), on.level(0…1).
+ * A machine is loud in one part of the sound, a voice in at least two of three. The person at the counter is louder than
+ * the people behind: what is much softer than this sentence is a pause in it.
+ */
+export class Finder {
+  constructor(on, { rise = 6, stay = 3.5, depth = 16, pause = 400, lead = 400, least = 220 } = {}) {
+    Object.assign(this, { on, rise, stay, depth, pause: pause / MS, lead: lead / MS, least: least / MS, firm: 0 });
+    this.clean = filter(180); this.bands = [[250, 700], [700, 1700], [1700, 3600]].map(([a, b]) => ({ pass: filter(a, b), room: null }));
+    this.rest = new Float32Array(0); this.quiet();
+  }
+  quiet() { this.speaking = false; this.kept = []; this.hits = []; this.still = 0; this.voiced = 0; this.peak = -100; this.lately = []; this.patience = this.pause; }
+  /** What was said so far makes sense: a shorter silence is enough. */
+  soon() { this.patience = Math.min(this.patience, 13); }
+  /** While Beram speaks only a clearly louder voice counts. */
+  strict(on) { this.firm = on ? 7 : 0; }
+
+  push(samples) {
+    const all = new Float32Array(this.rest.length + samples.length); all.set(this.rest); all.set(samples, this.rest.length);
+    let at = 0; for (; at + FRAME <= all.length; at += FRAME) this.step(all.slice(at, at + FRAME));
+    this.rest = all.slice(at);
+  }
+  step(frame) {
+    let whole = 0; const parts = [0, 0, 0];
+    for (const x of frame) { const y = this.clean(x); whole += y * y; this.bands.forEach((b, i) => { parts[i] += b.pass(y) ** 2; }); }
+    const loud = loudness(whole), now = parts.map(loudness);
+    const over = this.bands.map((b, i) => { b.room ??= Math.min(now[i], -44); b.room += (now[i] - b.room) * (now[i] < b.room ? 0.12 : this.speaking ? 0.0002 : 0.012); return now[i] - Math.max(b.room, -68); }).sort((a, b) => b - a);
+    this.peak = Math.max(this.peak - 0.05, loud);
+    const voice = loud > -52 + this.firm && (over[0] + over[1]) / 2 > (this.speaking ? this.stay : this.rise) + this.firm && !(this.speaking && loud < this.peak - this.depth);
+    this.on.level?.(Math.max(0, Math.min(1, (over[0] + over[1]) / 60)));
+
+    if (!this.speaking) {
+      this.kept.push(frame); if (this.kept.length > this.lead + 8) this.kept.shift();
+      this.hits.push(voice); if (this.hits.length > 8) this.hits.shift();
+      if (this.hits.filter(Boolean).length >= 5) { this.speaking = true; this.voiced = 5; this.on.start(join(this.kept)); }
+      return;
+    }
+    this.on.more(frame);
+    if (voice) { this.voiced++; this.still = 0; } else this.still++;
+    this.lately.push([loud, ...now]); if (this.lately.length > 75) this.lately.shift();
+    if (this.lately.length === 75 && spread(this.lately.map(([l]) => l)) < 1.6) { // equally loud for a second and a half: a machine was switched on
+      this.bands.forEach((b, i) => { b.room = mean(this.lately.map((l) => l[i + 1])); }); const said = this.voiced > 75 + 12; this.quiet(); if (said) this.on.end(); else this.on.noise(); return;
+    }
+    if (this.still >= this.patience || this.voiced > 1250) { const enough = this.voiced >= this.least; this.quiet(); if (enough) this.on.end(); else this.on.noise(); }
+  }
+}
+const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length, spread = (list) => { const m = mean(list); return Math.sqrt(mean(list.map((x) => (x - m) ** 2))); };
+function join(frames) { const all = new Float32Array(frames.length * FRAME); frames.forEach((f, i) => all.set(f, i * FRAME)); return all; }
+
+/** The microphone of a browser. */
+export class Mic {
+  constructor(on) { this.on = on; }
+  get open() { return Boolean(this.stream); }
+  async start() {
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    try {
+      this.context = new AudioContext({ sampleRate: RATE }); await this.context.audioWorklet.addModule('/worklet.js'); this.context.resume();
+      this.finder = new Finder(this.on); const node = new AudioWorkletNode(this.context, 'sound', { numberOfOutputs: 0 });
+      node.port.onmessage = ({ data }) => this.finder?.push(data); this.context.createMediaStreamSource(this.stream).connect(node);
+      this.stream.getTracks()[0].onended = () => { this.stop(); this.on.gone?.(); };
+      this.awake = await navigator.wakeLock?.request('screen').catch(() => null); // the counter's screen stays on
+    } catch (e) { this.stop(); throw e; }
+  }
+  stop() { if (this.finder?.speaking) this.on.end(); this.stream?.getTracks().forEach((t) => t.stop()); this.context?.close(); this.awake?.release(); this.stream = this.context = this.finder = this.awake = null; this.on.level?.(0); }
+}
