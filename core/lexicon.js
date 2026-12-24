@@ -11,7 +11,7 @@ const list = (text = '') => text.trim().split(/\s+/).filter(Boolean);
 const exact = new Map(), soft = new Map(), stems = [], pairs = new Map();
 function learn(word, meaning) {
   if (word.includes('_')) { // two words that belong together
-    const key = word.split('_').map((w) => loose(sound(w))).join(' ');
+    const key = word.replace('*', '').split('_').map((w) => loose(sound(w))).join(' ');
     pairs.set(key, [...(pairs.get(key) ?? []), meaning]);
     pairs.set(key.replace(' ', ''), [...(pairs.get(key.replace(' ', '')) ?? []), meaning]);
     return;

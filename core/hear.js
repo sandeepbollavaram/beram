@@ -57,7 +57,8 @@ export function pieces(words, index) {
     if (shift) i++;
     for (; i < words.length; i++) {
       if (i > from + (shift ? 1 : 0) && (words[i].cut || words[i].rupee)) break;
-      const [n, hundred, thousand, part] = ['number', 'hundred', 'thousand', 'part'].map((k) => has(i, k));
+      const [n, hundred, , part] = ['number', 'hundred', 'thousand', 'part'].map((k) => has(i, k));
+      const thousand = has(i, 'thousand') && (!sign(i, 'want') || sign(i + 1, 'rupee') || has(i + 1, 'hundred')); // వెయ్యి is a thousand, and "put it in"
       if (n && giving(i)) { // Hindi दो: "two", unless nothing follows that could be counted and something was counted already
         const next = i + 1 < words.length && ['unit', 'number', 'hundred', 'part'].some((k) => has(i + 1, k)) || (i + 1 < words.length && (sign(i + 1, 'want') || sign(i + 1, 'rupee') || goodAt(texts, i + 1, index)));
         if (v !== null || (!next && (out.length > 1 || i > 0) && out.some((p) => p.k !== 'good'))) break;
@@ -86,8 +87,8 @@ export function pieces(words, index) {
       return { k: 'price', v, sure: true, worth: genitive || of, size: i + 1 - from };
     }
     if (price) return { k: 'price', v, sure: true, size: i - from };
-    if (/^(కి|కు|కే|में|మే|க்கு)$/.test(texts[i] ?? '') && !words[i].cut) return { k: 'price', v, sure: true, size: i + 1 - from };
-    const skip = /^(a|an|of)$/i.test(texts[i] ?? '') && has(i + 1, 'unit') ? 1 : 0, unit = has(i + skip, 'unit');
+    if (/^(కి|కు|కే|में|మే|మేం|మెం|க்கு)$/.test(texts[i] ?? '') && !words[i].cut) return { k: 'price', v, sure: true, size: i + 1 - from };
+    const skip = /^(a|an|of)$/i.test(texts[i] ?? '') && !words[i].cut && has(i + 1, 'unit') ? 1 : 0, unit = has(i + skip, 'unit');
     // "lemons five, a kilo of carrots": the comma keeps number and unit apart
     const apart = unit && words[i + skip].cut && out.at(-1)?.k === 'good' && goodAt(texts, i + skip + 1, index);
     if (unit && !apart) { if (skip && v > 12) return { k: 'price', v, sure: true, size: i - from }; return { k: 'amount', qty: v, unit: unit.unit, size: i + skip + 1 - from }; }
@@ -131,6 +132,7 @@ export function hear(text, now, shelf) {
     if (!say.has('khata')) return done([]);
   }
 
+  for (const p of of('price')) if (p.worth && (say.has('offer') || !goods.length)) p.worth = false; // "for forty rupees?" is about the kilo
   bareNumbers();
   loneUnits();
   const gone = dropped(), staying = goods.filter((g) => g.id && !gone.has(g.id)), about = [...new Set(staying.map((g) => g.id))];
@@ -171,7 +173,7 @@ export function hear(text, now, shelf) {
       else if (left?.k === 'each' || right?.k === 'each') cost = true;
       else if (say.has('only') || say.has('more')) cost = false;
       else if (say.has('offer') || say.has('last') || say.has('less')) cost = true;
-      else if (left?.k === 'amount') cost = true;
+      else if (left?.k === 'amount' || (say.has('cannot') && (near(p.v, price) || p.v > 12))) cost = true;
       else if (!loose && spoken && Number.isInteger(p.v) && p.v <= 60 && !now.bargained(id)) cost = false; // "lemons, six"
       else if (say.has('want')) cost = !loose && near(p.v, price);
       else cost = near(p.v, price) || p.v > 12;
@@ -226,7 +228,7 @@ export function hear(text, now, shelf) {
       const many = qty || now.qty(id), price = now.price(id); // "two kilos, seventy": for one or for both? What lies nearer
       const each = of('each').length || !many || many === 1 || far(p.v / many, price) + 0.12 >= far(p.v, price) ? p.v : p.v / many;
       const last = now.last(id), agreed = say.has('yes') && !say.has('cannot') && (!say.has('want') || Math.abs(p.v - (last ?? price)) < 0.01);
-      const asks = (say.has('offer') || (say.has('less') && !say.has('cannot')) || (say.has('want') && !a) || (question && !say.has('ask') && p.v < (last ?? price))) && !say.has('last');
+      const asks = (say.has('offer') || (say.has('less') && !say.has('cannot')) || (say.has('want') && !a && !say.has('cannot')) || (question && !say.has('ask') && p.v < (last ?? price))) && !say.has('last');
       facts.push({ do: 'price', good: id, rupees: each, by: agreed ? 'both' : asks ? 'customer' : 'shop' });
     }
     if (a) facts.push({ do: say.has('more') ? 'more' : say.has('only') ? 'only' : 'want', good: id, qty: Math.round(qty * 1000) / 1000 });
