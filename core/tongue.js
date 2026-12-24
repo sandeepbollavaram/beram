@@ -1,0 +1,27 @@
+// Which language was that? The letters do not tell: an ear that listens in Telugu writes everything in Telugu letters.
+// So the words are asked.
+
+import { alphabet } from './letters.js';
+import { LANGUAGES, meanings } from './lexicon.js';
+import { pieces, split } from './hear.js';
+import { loose, sound } from './letters.js';
+
+/** -> 'te' | 'hi' | 'ta' | 'en', or null if the words belong to several languages or to none. */
+export function tongue(text, shelf) {
+  const { words } = split(text), score = Object.fromEntries(Object.keys(LANGUAGES).map((l) => [l, 0])), letters = alphabet(text);
+  if (!words.length || !letters) return null;
+  for (const { text: word } of words) {
+    if (/^\d/.test(word)) continue;
+    const found = new Set(meanings(word).filter((m) => m.k !== 'fill' || word.length > 2).map((m) => m.language));
+    for (const l of found) score[l] += 1 / found.size;
+  }
+  for (const p of pieces(words, shelf.index)) {
+    if (p.k !== 'good') continue;
+    const said = loose(sound(words[p.at].text)), names = shelf.goods.get(p.ids[0]).names;
+    for (const l of Object.keys(score)) if (names[l] && loose(sound(names[l].split(' ')[0])).slice(0, 4) === said.slice(0, 4)) score[l] += 1;
+  }
+  if (letters === 'hi' || letters === 'ta') score[letters] += 2; // nobody writes Telugu in these
+  if (letters === 'en') score.en += 0.5;
+  const [[best, most], [, second]] = Object.entries(score).sort((a, b) => b[1] - a[1]);
+  return most >= 1 && most >= second + 0.5 ? best : null;
+}

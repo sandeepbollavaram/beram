@@ -13,6 +13,7 @@ import { goodAt, isEnding, meanings, oneWordPair, together } from './lexicon.js'
 
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
 const FRACTION = { '½': 0.5, '¼': 0.25, '¾': 0.75, '1/2': '½', '1/4': '¼', '3/4': '¾' };
+const ARTICLE = /^(ఒక|एक|ஒரு|one)$/i; // "a half kilo", "some five kilos"
 const SMALL = { g: ['kg', 0.001], ml: ['litre', 0.001] };
 
 /** `cut`: a comma or another sign stands before the word. `glued`: nothing stands before it, as in "40కి". */
@@ -64,7 +65,7 @@ export function pieces(words, index) {
         if (v !== null || (!next && (out.length > 1 || i > 0) && out.some((p) => p.k !== 'good'))) break;
       }
       if (n) {
-        if (v === null) v = n.v;
+        if (v === null || (v === 1 && ARTICLE.test(texts[i - 1]) && n.v > 1)) v = n.v;
         else if (digits || n.digits) break;
         else if (v >= 100 && v % 100 === 0 && n.v < 100) v += n.v;
         else if (v % 10 === 0 && v % 100 >= 20 && n.v < 10 && n.v >= 1) v += n.v;
@@ -73,7 +74,7 @@ export function pieces(words, index) {
         if (n.price) { price = true; i++; break; }
         if (n.digits && words[i + 1]?.glued) { if (isEnding(texts[i + 1])) price = !/^(lo|లో)/.test(texts[i + 1]); else if (mean[i + 1].length) continue; i += 2; break; }
       } else if (hundred) { if (digits && v !== null) break; v = v === null || hundred.v > 100 ? hundred.v : v * 100; if (hundred.price) { price = true; i++; break; } } else if (thousand) v = (v ?? 1) * 1000;
-      else if (part) { if (v === null) v = part.v; else if (v >= 1 && v < 100 && part.v < 1) v += part.v; else break; } else if (v !== null && v >= 1 && /^and$/i.test(texts[i])) { // "one and a half", "a hundred and eighty"
+      else if (part) { if (v === null || (v === 1 && part.v < 1 && ARTICLE.test(texts[i - 1]))) v = part.v; else if (v >= 1 && v < 100 && part.v < 1) v += part.v; else break; } else if (v !== null && v >= 1 && /^and$/i.test(texts[i])) { // "one and a half", "a hundred and eighty"
         const next = /^an?$/i.test(texts[i + 1] ?? '') ? i + 2 : i + 1;
         if (has(next, 'part')?.v < 1 && v < 100) { v += has(next, 'part').v; i = next; } else if (v >= 100 && v % 100 === 0 && has(next, 'number')?.v < 100) { v += has(next, 'number').v; i = next; } else break;
       } else break;
@@ -144,7 +145,7 @@ export function hear(text, now, shelf) {
   if (say.has('out') && goods.length && !amounts.size) return done(about.map((id) => ({ do: 'out', good: id })));
   if (!goods.length && !amounts.size && (say.has('code') || say.has('phone') || say.has('total'))) return done([{ do: 'code', ...(say.has('phone') && { way: 'phone' }) }]);
 
-  if (say.has('ask') && !amounts.size) {
+  if (say.has('ask') && !amounts.size && !(prices.size && goods.length && !question && !say.has('offer'))) { // "tomatoes, price fifty" asks nothing
     const named = goods.length ? about : now.topic && !strange.length && share === 1 ? [now.topic] : [];
     facts.push(...named.map((id) => ({ do: 'ask', good: id })));
     if (!prices.size) return done(facts, facts.length > 0);
@@ -242,7 +243,7 @@ export function hear(text, now, shelf) {
     const out = [];
     list.forEach((p, i) => {
       if (p.k !== 'unknown' || words[p.at].text.length < 3) return;
-      const left = p.cut ? null : list[i - 1], right = list[i + 1]?.cut ? null : list[i + 1], after = list[i + 2];
+      const alone = !goods.length, left = p.cut && !alone ? null : list[i - 1], right = list[i + 1]?.cut && !alone ? null : list[i + 1], after = list[i + 2]; // "mangoes, two kilos"
       if ((left?.k === 'amount' && list[i - 2]?.k !== 'good') || (right?.k === 'amount' && !(after?.k === 'good' && !after.cut && list[i + 3]?.k !== 'amount'))) out.push(p);
     });
     return out;

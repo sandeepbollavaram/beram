@@ -1,0 +1,69 @@
+// Beram behind the counter. It looks at what has just been said and decides what to do about it: name a price, meet the
+// customer half way, ask how much, say the sum. It returns facts of its own (they go into the journal like everybody's)
+// and a plan of what to say. It never goes below the lowest price the owner allows.
+
+import { amount, sum, total } from './bill.js';
+import { shelfOf } from './shop.js';
+
+const lowest = (g) => (g.floor > 0 ? Math.min(g.floor, g.price) : g.price);
+
+/** before, after: the shop around the last entry. -> { facts, plan } or null, if there is nothing to say. */
+export function answer(before, after, entry, { strange = [] } = {}) {
+  const { bill } = after, goods = shelfOf(after).goods, facts = entry.facts, last = facts.at(-1), good = (id) => goods.get(id), line = (id) => bill.lines.find((l) => l.good === id);
+  const tell = (act, more = {}, own = []) => ({ facts: own, plan: { act, ...more } });
+  if (!last) return strange.length && after.settings.answers === 'always' ? tell('strange', { name: strange[0] }) : null;
+
+  // what the shop itself was told
+  if (after.closing && !before.closing) return tell('check', { how: after.closing.how, sum: after.closing.total, name: after.closing.name, ask: after.settings.check === 'ask' });
+  if (after.asked === 'name' && before.asked !== 'name') return tell('whose');
+  if (bill.status === 'paid' && before.bill.status !== 'paid') return tell('thanks');
+  switch (last.do) {
+    case 'stop': return before.closing ? tell('stopped') : null;
+    case 'undo': return tell('undone');
+    case 'which': return tell('which', { name: last.goods.map((id) => good(id).names[after.language] ?? good(id).names.en) });
+    case 'stock': if (before.goods !== after.goods) return tell('stock', { good: good(last.good), qty: last.qty }); break;
+    case 'tag': return tell('tag', { good: good(last.good), price: last.rupees });
+    case 'floor': return tell('floor', { good: good(last.good), price: last.rupees });
+    case 'out': return tell('gone', { good: good(last.good) });
+    case 'person': return tell('person', { name: last.name });
+    case 'back': return after.book[last.name] > 0 ? tell('back', { name: last.name, price: last.rupees, sum: after.book[last.name] }) : tell('clear', { name: last.name });
+    case 'tell': return report(after, last, tell);
+    default: break;
+  }
+  if (after.settings.answers !== 'always') return last.do === 'code' && bill.status === 'paying' ? tell('total', { sum: total(bill) }) : null;
+
+  // the customer
+  const id = after.topic, g = good(id), t = after.talk[id], did = (kind) => facts.some((f) => f.do === kind);
+  if (did('code') || (last.do === 'no' && bill.status === 'paying')) return bill.lines.length ? tell('total', { sum: total(bill) }) : null;
+  if (did('round') && bill.ask) {
+    const least = bill.lines.reduce((all, l) => all + Math.min(amount(l), Math.round(l.qty * lowest(good(l.good)))), 0);
+    return bill.ask >= least ? tell('roundOk', { sum: bill.ask }, [{ do: 'yes' }]) : tell('roundNo', { sum: sum(bill) }, [{ do: 'refuse' }]);
+  }
+  if (did('drop')) return tell('dropped', { good: good(facts.find((f) => f.do === 'drop').good) });
+  if (!g) return null;
+  if (did('ask')) return g.stock <= 0 ? tell('out', { good: g }) : tell('price', { good: g, price: t?.shop ?? g.price }, t?.offers.length ? [] : [{ do: 'price', good: id, rupees: g.price, by: 'shop' }]);
+  if (t?.open && (did('price') || did('cheaper'))) return bargain(id, g, t, line(id), did('cheaper'));
+  const bought = facts.filter((f) => ['want', 'more', 'only', 'worth'].includes(f.do) && line(f.good));
+  if (bought.length) return bought.length === 1 ? tell('added', { good: good(bought[0].good), qty: line(bought[0].good).qty, sum: amount(line(bought[0].good)) }) : tell('sofar', { sum: total(bill) });
+  if (did('yes') && t && !line(id)) return tell('much');
+  if (last.do === 'topic') return g.stock <= 0 ? tell('out', { good: g }) : tell('price', { good: g, price: t?.shop ?? g.price }, t?.offers.length ? [] : [{ do: 'price', good: id, rupees: g.price, by: 'shop' }]);
+  return null;
+
+  /** The customer has named a price, or only sighed. Half way, then half of the rest, never below the owner's limit. */
+  function bargain(product, g, t, l, sigh) {
+    const mine = t.shop ?? g.price, low = Math.min(lowest(g), mine), theirs = sigh ? null : t.offers.at(-1), rounds = t.offers.length;
+    const agree = (price) => tell(l ? 'dealt' : 'deal', { good: g, price }, [{ do: 'price', good: product, rupees: price, by: 'both' }]);
+    if (theirs !== null && theirs >= mine) return agree(mine);
+    if (theirs !== null && theirs >= low && (rounds > 3 || mine - theirs <= 2)) return agree(theirs);
+    const next = Math.max(low, Math.ceil(((theirs ?? low) + mine) / 2));
+    if (next < mine) return tell('counter', { good: g, price: next }, [{ do: 'price', good: product, rupees: next, by: 'shop' }]);
+    return tell('firm', { good: g, price: mine }, [{ do: 'refuse' }]);
+  }
+}
+
+function report(shop, { about, good: id, name }, tell) {
+  if (about === 'today') return tell('today', { qty: String(shop.day.bills.length), sum: shop.day.bills.reduce((all, b) => all + b.total, 0) });
+  if (about === 'stock' && id) { const g = shelfOf(shop).goods.get(id); return tell('left', { good: g, qty: g.stock }); }
+  if (about === 'book' && name) return shop.book[name] > 0 ? tell('owes', { name, sum: shop.book[name] }) : tell('nothing', { name });
+  return null;
+}

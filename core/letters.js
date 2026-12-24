@@ -18,13 +18,13 @@ const SILENT = 0x4d; // no vowel after this consonant
 
 const blockOf = (code) => Object.values(BLOCKS).find((start) => code >= start && code < start + 0x80);
 /** Dots under Hindi letters and invisible joiners change nothing. */
-const clean = (word) => word.normalize('NFD').replace(/[\u093c\u200b-\u200d\ufeff]/g, '').normalize('NFC');
+const clean = (word) => word.normalize('NFD').replace(/[\u093c\u200b-\u200d\ufeff]/g, '').normalize('NFC').replace(/’/g, "'");
 
 /** How a word sounds, in Latin letters. The short a at the end is left out: Hindi does not speak it. */
 export function sound(word) {
   let out = '', waiting = false; // a consonant waits for its vowel
   const vowel = (v) => { if (waiting) out += 'a'; out += v; waiting = false; };
-  if (/^[a-z']+$/i.test(word)) return word.toLowerCase().replace(/ee/g, 'ii').replace(/oo/g, 'uu'); // typed in Latin letters
+  if (/^[a-z'’]+$/i.test(word)) return word.replace(/’/g, "'").toLowerCase().replace(/ee/g, 'ii').replace(/oo/g, 'uu'); // typed in Latin letters
   for (const letter of clean(word)) {
     const code = letter.codePointAt(0), start = blockOf(code), place = code - start;
     if (start === undefined) vowel(letter.toLowerCase());
@@ -41,7 +41,7 @@ export function sound(word) {
 /** The same without what speech recognition and people who type often mix up: long and short, hard and soft, double. */
 export const loose = (heard) => heard.toLowerCase()
   .replace(/w/g, 'v').replace(/z/g, 'j').replace(/f/g, 'p')
-  .replace(/([kgcjtdpbs])h/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/(?<=.)a$/, '');
+  .replace(/uv(?=[aeio])/g, 'u').replace(/([kgcjtdpbs])h/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/(?<=.)a$/, '');
 
 /** "దో కిలో ప్యాజ్" -> "दो किलो प्याज": the words of one language, back in its own letters. */
 export function rewrite(text, language) {
