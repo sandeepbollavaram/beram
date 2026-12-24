@@ -77,7 +77,8 @@ function fits(spoken, name) {
   const most = name.length >= 9 ? 2 : name.length >= 5 ? 1 : 0;
   return most && distance(spoken, name, most) <= most ? 1 : null;
 }
-function distance(a, b, most) {
+/** How many letters differ, or more than `most`. */
+export function distance(a, b, most) {
   if (Math.abs(a.length - b.length) > most) return most + 1;
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {

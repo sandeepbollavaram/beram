@@ -9,6 +9,7 @@
 //
 // Every number in a fact was said. The rules guess what a number is for, never how big it is.
 
+import { alphabet } from './letters.js';
 import { goodAt, isEnding, meanings, oneWordPair, together } from './lexicon.js';
 
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
@@ -114,11 +115,16 @@ export function hear(text, now, shelf) {
   const of = (k) => list.filter((p) => p.k === k), say = new Set(list.flatMap((p) => [...(p.is ?? [])]));
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
   const goods = of('good'), facts = [], strange = strangers();
+  // రెండు వెయ్యి is "put in two", but వెయ్యి is also a thousand, and the ear writes 2000
+  if (alphabet(text) === 'te' && (goods.length || now.topic) && !['came', 'add', 'khata', 'rupee'].some((s) => say.has(s)) && !kinds.has('gave') && !kinds.has('money')) for (const p of of('number')) if (p.v >= 1000 && p.v <= 20_000 && p.v % 1000 === 0) { p.v /= 1000; say.add('want'); }
   const numbers = list.filter((p) => ['number', 'price', 'amount'].includes(p.k)).map((p) => p.v ?? p.qty);
   const content = list.filter((p) => !(p.k === 'known' && kindsOnly(p, 'fill')));
   const share = content.length ? 1 - of('unknown').length / content.length : 0;
   const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say });
 
+  const every = (s) => list.length > 0 && list.every((p) => s.some((x) => p.is?.has(x)));
+  if (every(['sigh'])) return { ...done([]), nothing: true };
+  if (every(['nod', 'sigh'])) return done([{ do: 'yes', nod: true }]);
   const which = goods.find((g) => !g.id);
   if (which && !goods.some((g) => g.id)) return done([{ do: 'which', goods: which.ids }]);
   if (say.has('undo') && !goods.length && !numbers.length) return done([{ do: 'undo' }]);
@@ -172,14 +178,14 @@ export function hear(text, now, shelf) {
       let cost;
       if (right?.k === 'good' && left?.k !== 'each') cost = loose && p.v > 20 && near(p.v, price);
       else if (left?.k === 'each' || right?.k === 'each') cost = true;
-      else if (say.has('only') || say.has('more')) cost = false;
+      else if (say.has('only') || say.has('more') || say.has('came')) cost = false;
       else if (say.has('offer') || say.has('last') || say.has('less')) cost = true;
       else if (left?.k === 'amount' || (say.has('cannot') && (near(p.v, price) || p.v > 12))) cost = true;
       else if (!loose && spoken && Number.isInteger(p.v) && p.v <= 60 && !now.bargained(id)) cost = false; // "lemons, six"
       else if (say.has('want')) cost = !loose && near(p.v, price);
       else cost = near(p.v, price) || p.v > 12;
       if (cost && p.v <= 12 && p.v * 5 < price) cost = false; // nobody sells a kilo for a fifth
-      if (cost) p.k = 'price'; else Object.assign(p, { k: 'amount', qty: p.v, unit: null, ...((!Number.isInteger(p.v * 4) || p.v > 100) && { k: 'loose' }) });
+      if (cost) p.k = 'price'; else Object.assign(p, { k: 'amount', qty: p.v, unit: null, ...((!Number.isInteger(p.v * 4) || (p.v > 100 && !say.has('came'))) && { k: 'loose' }) });
     }
   }
   /** "A kilo": one, if nobody talks about its price. "Two of those kilos": the number stands apart from its unit. */

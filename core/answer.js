@@ -13,6 +13,8 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   const tell = (act, more = {}, own = []) => ({ facts: own, plan: { act, ...more } });
   if (!last) return strange.length && after.settings.answers === 'always' ? tell('strange', { name: strange[0] }) : null;
 
+  if (last.nod && JSON.stringify(before.talk) === JSON.stringify(after.talk)) return null;
+
   // what the shop itself was told
   if (after.closing && !before.closing) return tell('check', { how: after.closing.how, sum: after.closing.total, name: after.closing.name, ask: after.settings.check === 'ask' });
   if (after.asked === 'name' && before.asked !== 'name') return tell('whose');

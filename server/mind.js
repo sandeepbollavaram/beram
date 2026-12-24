@@ -3,7 +3,7 @@
 // only choose from a list of facts, and then it is checked: a number, a name or a product that was not said is thrown away.
 
 import { paid } from '../core/money.js';
-import { goodAt, LANGUAGES, meanings } from '../core/lexicon.js';
+import { distance, goodAt, LANGUAGES, meanings } from '../core/lexicon.js';
 import { alphabet, loose, sound } from '../core/letters.js';
 import { inUnit, pieces, split } from '../core/hear.js';
 import { shelfOf, understand } from '../core/shop.js';
@@ -52,7 +52,7 @@ export function question(text, shop, { by = null, before = [] } = {}) {
 export function person(name, text, shop) {
   const words = String(name ?? '').replace(/['’]s\b/g, '').split(/\s+/).filter((w) => w && !NOBODY.has(loose(sound(w)))).slice(0, 3), called = words.join(' '), key = letters(called), all = letters(text);
   if (key.length < 2 || !(all.includes(key) || (key.length > 4 && all.includes(key.slice(0, -1))))) return null;
-  const old = Object.keys(shop.book).find((p) => letters(p) === key);
+  const book = Object.keys(shop.book), close = book.filter((p) => Math.max(letters(p).length, key.length) > 4 && distance(letters(p), key, 1) <= 1), old = book.find((p) => letters(p) === key) ?? (close.length === 1 ? close[0] : undefined); // Irfan, heard as Iffan
   if (old || alphabet(called) === alphabet(text)) return old ?? called;
   const spoken = split(text).words.map((w) => w.text).filter((w) => { const l = letters(w); return l.length > 1 && (key.includes(l) || (l.startsWith(key.slice(0, 3)) && l.includes(key))); }); // the model changed the alphabet: take the word as it was said
   return spoken.join(' ') || called;
@@ -92,6 +92,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   const known = Object.keys(shop.book).find((p) => letters(p).length > 1 && letters(text).includes(letters(p)));
   const money = !known && paid(text, shop); if (money) return { facts: [money], strange: [], by: 'rules', lang: null, rupees: 0 };
   const rules = understand(shop, text), simple = rules.facts.length > 0 && rules.facts.every((f) => BUYING.has(f.do)), own = (facts) => ({ facts, strange: rules.strange, by: facts.length ? 'rules' : 'nobody', lang: null, rupees: 0 });
+  if (rules.nothing || rules.facts[0]?.nod) return own(rules.facts); // "oh", "aa": nobody has to think about that
   if (shop.asked !== 'name' && rules.sure && rules.share === 1 && simple) return own(rules.facts);
 
   const said = service && await service.mind(question(text, shop, { by, before })).catch(() => null), told = said && check(said.text, text, shop);

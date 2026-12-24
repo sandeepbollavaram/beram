@@ -12,7 +12,7 @@
     { "id": "cabbage", "unit": "kg", "price": 28, "stock": 25, "names": { "te": "క్యాబేజీ", "hi": "पत्ता गोभी", "ta": "முட்டைக்கோஸ்", "en": "cabbage" }, "also": ["बंदगोभी"] },
     { "id": "chilli", "unit": "kg", "price": 60, "stock": 10, "names": { "te": "పచ్చిమిర్చి", "hi": "हरी मिर्च", "ta": "பச்சை மிளகாய்", "en": "green chilli" }, "also": ["మిర్చి", "పచ్చి మిర్చి", "मिर्च", "மிளகாய்", "chilli", "chillies", "green chillies"] },
     { "id": "coriander", "unit": "bunch", "price": 10, "stock": 30, "names": { "te": "కొత్తిమీర", "hi": "धनिया", "ta": "கொத்தமல்லி", "en": "coriander" }, "also": ["கொத்துமல்லி"] },
-    { "id": "lemon", "unit": "piece", "price": 5, "stock": 100, "names": { "te": "నిమ్మకాయ", "hi": "नींबू", "ta": "எலுமிச்சை", "en": "lemon" }, "also": ["எலுமிச்சம்பழம்"] },
+    { "id": "lemon", "unit": "piece", "price": 5, "stock": 100, "names": { "te": "నిమ్మకాయ", "hi": "नींबू", "ta": "எலுமிச்சை", "en": "lemon" }, "also": ["எலுமிச்சம்பழம்", "నిమ్మూ"] },
     { "id": "banana", "unit": "dozen", "price": 50, "stock": 20, "names": { "te": "అరటిపండు", "hi": "केला", "ta": "வாழைப்பழம்", "en": "banana" }, "also": ["అరటిపండ్లు", "అరటిపళ్ళు", "అరటిపళ్లు", "केले"] }
   ]
 }
