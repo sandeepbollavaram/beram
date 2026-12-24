@@ -1,0 +1,24 @@
+// "He gave the money." "Cash came." Every bill waits for these words, so the rules know them and nobody waits for a model.
+// Only what has happened counts: no question, no promise, not "yesterday", and no sum smaller than the bill.
+
+import { total } from './bill.js';
+import { moment, shelfOf } from './shop.js';
+import { pieces, split } from './hear.js';
+
+const LONGEST = 8; // words. What is longer says something else as well
+
+/** -> { do: 'paid', how: 'cash' | 'phone' } or null */
+export function paid(text, shop) {
+  const { bill } = shop;
+  if (!bill.lines.length || bill.status === 'paid') return null;
+  const { words, question } = split(text), list = pieces(words, shelfOf(shop).index);
+  const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])])), signs = new Set(list.flatMap((p) => [...(p.is ?? [])]));
+  if (question || !words.length || words.length > LONGEST || kinds.has('pending') || signs.has('khata') || list.some((p) => p.k === 'good')) return null;
+  const all = total(bill), numbers = list.filter((p) => ['number', 'price', 'amount'].includes(p.k)).map((p) => p.v ?? p.qty);
+  if (numbers.some((n) => n < all)) return null; // forty for a bill of eighty
+  const phone = signs.has('phone'), cash = kinds.has('cash'), money = kinds.has('money') || cash || phone || kinds.has('joined') || numbers.length === 1;
+  const gave = kinds.has('gave') || kinds.has('joined'), landed = kinds.has('landed');
+  const here = cash && !gave && !landed && moment(shop).total > 0 && list.every((p) => p.k !== 'unknown') && !signs.has('ask'); // "here, cash"
+  if (!(kinds.has('alone') || here || (money && (gave || landed)))) return null;
+  return { do: 'paid', how: phone ? 'phone' : cash || !shop.upi ? 'cash' : landed ? 'phone' : bill.way ?? 'cash' };
+}

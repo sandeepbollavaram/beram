@@ -36,17 +36,21 @@ for (const l of Object.values(LANGUAGES)) {
   for (const word of list(l.came)) learn(word, is('landed')); // money that has arrived
   if (l.both) learn(l.both, is('sign', { s: 'want' }));
 }
-const SUFFIX = /(ki|ku|ke|kku|ukku)$/; // నలభైకి: for forty
+const FOR = ['ki', 'ku', 'ke', 'kku', 'ukku', 'kki']; // నలభైకి: for forty
 
 /** Everything one spoken word can mean. */
 export function meanings(word) {
   const s = sound(word), l = loose(s);
+  const english = /^[a-z']+$/i.test(word) && exact.get(s)?.filter((m) => m.language === 'en');
+  if (english?.length) return english; // "ok" is no ఒక
   const found = [...(exact.get(s) ?? []), ...stems.filter(([stem]) => s.startsWith(stem)).map(([, m]) => m)];
   if (found.length) return found;
   const near = [...(soft.get(l) ?? []), ...stems.filter(([stem]) => stem.length > 3 && l.startsWith(loose(stem))).map(([, m]) => m)];
   if (near.length) return near;
-  const bare = s.replace(SUFFIX, '');
-  if (bare !== s) { const n = (exact.get(bare) ?? soft.get(loose(bare)) ?? []).filter((m) => m.k === 'number' || m.k === 'hundred'); if (n.length) return n.map((m) => ({ ...m, price: true })); }
+  for (const end of FOR) {
+    const bare = s.endsWith(end) && s.slice(0, -end.length), n = bare && (exact.get(bare) ?? exact.get(`${bare}u`) ?? soft.get(loose(bare)) ?? []).filter((m) => m.k === 'number' || m.k === 'hundred');
+    if (n?.length) return n.map((m) => ({ ...m, price: true }));
+  }
   return [];
 }
 /** Two words that mean one thing: "phone pe". */

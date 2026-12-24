@@ -24,6 +24,7 @@ const clean = (word) => word.normalize('NFD').replace(/[\u093c\u200b-\u200d\ufef
 export function sound(word) {
   let out = '', waiting = false; // a consonant waits for its vowel
   const vowel = (v) => { if (waiting) out += 'a'; out += v; waiting = false; };
+  if (/^[a-z']+$/i.test(word)) return word.toLowerCase().replace(/ee/g, 'ii').replace(/oo/g, 'uu'); // typed in Latin letters
   for (const letter of clean(word)) {
     const code = letter.codePointAt(0), start = blockOf(code), place = code - start;
     if (start === undefined) vowel(letter.toLowerCase());

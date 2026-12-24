@@ -86,7 +86,7 @@ export function pieces(words, index) {
       return { k: 'price', v, sure: true, worth: genitive || of, size: i + 1 - from };
     }
     if (price) return { k: 'price', v, sure: true, size: i - from };
-    if (sign(i, 'cheapfor') && !has(i, 'unit') && /^(में|మే)$/.test(texts[i])) return { k: 'price', v, sure: true, size: i + 1 - from };
+    if (/^(కి|కు|కే|में|మే|க்கு)$/.test(texts[i] ?? '') && !words[i].cut) return { k: 'price', v, sure: true, size: i + 1 - from };
     const skip = /^(a|an|of)$/i.test(texts[i] ?? '') && has(i + 1, 'unit') ? 1 : 0, unit = has(i + skip, 'unit');
     // "lemons five, a kilo of carrots": the comma keeps number and unit apart
     const apart = unit && words[i + skip].cut && out.at(-1)?.k === 'good' && goodAt(texts, i + skip + 1, index);
@@ -202,15 +202,18 @@ export function hear(text, now, shelf) {
   function belongs(things) {
     const map = new Map();
     if (!things.length) return map;
-    if (!staying.length) { if (now.topic && !goods.length) map.set(now.topic, things.at(-1)); return map; }
-    const part = (p) => words.slice(0, p.at + 1).filter((w) => w.cut).length, row = [...staying, ...things].sort((a, b) => a.at - b.at), left = new Set(row);
+    if (!staying.length && !strange.length) { if (now.topic && !goods.length) map.set(now.topic, things.at(-1)); return map; }
+    // a product the shop does not have takes its amount along
+    const all = [...staying, ...strange.map((p) => ({ ...p, k: 'good', id: Symbol('strange') }))];
+    const part = (p) => words.slice(0, p.at + 1).filter((w) => w.cut).length, row = [...all, ...things].sort((a, b) => a.at - b.at), left = new Set(row);
     const join = (a, b) => { const [g, t] = a.k === 'good' ? [a, b] : [b, a]; if (map.has(g.id)) return; map.set(g.id, t); left.delete(a); left.delete(b); };
     for (const k of new Set(row.map(part))) { const here = row.filter((p) => part(p) === k); if (here.length === 2 && (here[0].k === 'good') !== (here[1].k === 'good')) join(...here); }
     let rest = row.filter((p) => left.has(p));
     for (let i = 0; i + 1 < rest.length; i++) if ((rest[i].k === 'good') !== (rest[i + 1].k === 'good')) { join(rest[i], rest[i + 1]); i++; }
     rest = row.filter((p) => left.has(p)); // "tomatoes and onions, a kilo each"
     const free = rest.filter((p) => p.k === 'good'), open = rest.filter((p) => p.k !== 'good');
-    if (free.length && free.length === open.length) free.forEach((g, i) => join(g, open[i])); else if (open.length && staying.length === 1) map.set(staying[0].id, open.at(-1));
+    if (free.length && free.length === open.length) free.forEach((g, i) => join(g, open[i])); else if (open.length && all.length === 1) map.set(all[0].id, open.at(-1));
+    for (const id of map.keys()) if (typeof id === 'symbol') map.delete(id);
     return map;
   }
   function beside(p) {
