@@ -1,20 +1,48 @@
 // The open line to the server, and Beram's voice coming out of it. What is said on it stands at the top of server/line.js.
 
+const KEEP = 10_000; // milliseconds: a sentence that is older is not sent again
+
 export class Line {
-  /** on[message.t](message) for every message; on.sound(bytes) for Beram's voice. */
-  constructor(on) { this.on = on; this.tries = 0; this.dial(); }
-  get ready() { return this.socket?.readyState === WebSocket.OPEN && this.known; }
-  dial() {
-    const s = this.socket = new WebSocket(`${location.origin.replace('http', 'ws')}/line`); s.binaryType = 'arraybuffer'; this.known = false;
-    s.onopen = () => { this.tries = 0; s.send(JSON.stringify({ t: 'hi', ...JSON.parse(localStorage.getItem('beram') ?? '{}'), language: this.language })); };
-    s.onmessage = ({ data }) => { if (typeof data !== 'string') { this.on.sound(data); return; } const m = JSON.parse(data); if (m.t === 'shop') localStorage.setItem('beram', JSON.stringify({ id: m.id, key: m.key })); if (m.t === 'view') this.known = true; this.on[m.t]?.(m); };
-    s.onclose = () => { if (this.socket === s) setTimeout(() => this.dial(), Math.min(8000, 300 * 2 ** this.tries++)); };
+  /** on[message.t](message) for every message; on.sound(bytes) for Beram's voice; on.ready() for every new line. */
+  constructor(on) { this.on = on; this.tries = 0; this.socket = this.next = null; this.talk = []; this.later = []; this.since = 0; this.dial(); }
+
+  /** The shop of this device: { id, key, copy: { opening, journal } }. Only sample shops have a copy. */
+  get shop() { try { return JSON.parse(localStorage.getItem('beram')) ?? {}; } catch { return {}; } }
+  set shop(shop) { try { localStorage.setItem('beram', JSON.stringify(shop)); } catch { /* private window: then the shop lasts as long as the line */ } }
+  note({ t, id, key, opening, entry }) {
+    if (t === 'shop') this.shop = { id, key, ...(opening && { copy: { opening, journal: [] } }) }; else if (t === 'opening') this.shop = { ...this.shop, copy: { opening, journal: [] } };
+    else if (t === 'entry') { const shop = this.shop; if (shop.copy) { shop.copy.journal.push(entry); this.shop = shop; } }
   }
-  send(message) { if (this.ready) this.socket.send(message instanceof ArrayBuffer ? message : JSON.stringify(message)); }
+
+  dial() {
+    if (this.next) return;
+    const s = this.next = new WebSocket(`${location.origin.replace('http', 'ws')}/line`); s.binaryType = 'arraybuffer';
+    s.onopen = () => s.send(JSON.stringify({ t: 'hi', ...this.shop, language: this.language }));
+    s.onmessage = ({ data }) => {
+      if (typeof data !== 'string') { this.on.sound(data); return; }
+      const m = JSON.parse(data); this.note(m);
+      if (m.t === 'anew') this.dial(); else if (m.t === 'heard') this.talk = [];
+      if (m.t === 'view' && this.next === s) { // the line is ready, the one before may go
+        const old = this.socket; this.socket = s; this.next = null; this.tries = 0; old?.close(); this.on.ready?.();
+        for (const x of [...this.later.splice(0), ...(Date.now() - this.since < KEEP ? this.talk : [])]) s.send(x);
+      }
+      this.on[m.t]?.(m);
+    };
+    s.onclose = ({ code }) => {
+      if (this.next === s) this.next = null; else if (this.socket === s) this.socket = null; else return;
+      if (code !== 4000 && !this.socket) setTimeout(() => { if (!this.socket) this.dial(); }, Math.min(8000, 300 * 2 ** this.tries++)); // 4000: nobody was there. The next word opens a new line
+    };
+  }
+  send(message) {
+    const bytes = message instanceof ArrayBuffer, data = bytes ? message : JSON.stringify(message), kind = message.t;
+    if (kind === 'talk') { this.talk = [data]; this.since = Date.now(); this.speaking = true; } else if (this.speaking) this.talk.push(data);
+    if (kind === 'over') this.speaking = false; if (kind === 'noise') { this.speaking = false; this.talk = []; }
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(data); else { if (['text', 'press'].includes(kind)) this.later.push(data); this.dial(); }
+  }
   /** Samples from -1 to 1, sent as 16 bit. */
   sound(samples) { const out = new Int16Array(samples.length); for (let i = 0; i < samples.length; i++) out[i] = Math.max(-1, Math.min(1, samples[i])) * 32767; this.send(out.buffer); }
   /** Another language: a new sample shop. */
-  anew(language) { this.language = language; localStorage.removeItem('beram'); const s = this.socket; this.socket = null; s.close(); this.dial(); }
+  anew(language) { this.language = language; this.shop = {}; const old = [this.socket, this.next]; this.socket = this.next = null; for (const s of old) s?.close(); this.dial(); }
 }
 
 /** Plays a voice while it is still being made. */

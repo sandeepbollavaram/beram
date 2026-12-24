@@ -1,0 +1,85 @@
+// The whole way over real connections: a device (the page's own box/line.js), Beram's server, and a pretend Sarvam that
+// writes down what the test wants, hangs up in the middle of a sentence, or refuses.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { app } from '../server/app.js';
+import { purse } from '../server/purse.js';
+import { sarvam } from '../server/sarvam.js';
+import { upgrade } from '../server/socket.js';
+
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), open = [];
+async function until(what, ms = 5000) { const end = Date.now() + ms; while (Date.now() < end) { const x = what(); if (x) return x; await wait(10); } throw new Error(`waited in vain for ${what}`); }
+const start = (server, port = 0) => new Promise((r) => { server.listen(port, '127.0.0.1', () => { open.push(server); r(server.address().port); }); });
+function stop(server) { server.closeAllConnections(); server.close(); for (const s of server.sockets ?? []) s.destroy(); }
+const track = (server) => { server.sockets = new Set(); server.on('connection', (s) => { server.sockets.add(s); s.on('close', () => server.sockets.delete(s)); }); return server; };
+after(() => { for (const s of open) stop(s); setTimeout(() => process.exit(), 200).unref(); });
+
+/** says: what it writes down, one after the other. refuse: how many lines it turns away. hangUp: it hangs up after so many bytes, once. */
+async function pretend({ says = [], refuse = 0, hangUp = Infinity } = {}) {
+  const it = { lines: 0, heard: [] };
+  const server = track(createServer((req, res) => { if (req.url.includes('speech')) res.end(Buffer.alloc(4000)); else res.writeHead(500).end(); }));
+  server.on('upgrade', (req, socket, head) => {
+    it.lines++; const line = upgrade(req, socket, head); let bytes = 0, gone = false;
+    if (refuse-- > 0) { line.send({ event: 'error', code: 'rate_limit_exceeded', is_fatal: true }); line.close(1003); return; }
+    line.send({ event: 'session.begin' });
+    line.onmessage = (m) => {
+      if (gone) return;
+      if (typeof m !== 'string') { bytes += m.length; if (bytes > hangUp) { hangUp = Infinity; gone = true; socket.destroy(); } return; }
+      const { event } = JSON.parse(m); if (event === 'speech_start') bytes = 0; if (event !== 'speech_end') return;
+      const text = says.shift() ?? ''; it.heard.push(bytes); if (text) line.send({ event: 'transcript.partial', text: text.split(' ')[0] }); line.send({ event: 'transcript.final', text });
+    };
+  });
+  it.port = await start(server); it.service = sarvam({ key: 'test', host: `127.0.0.1:${it.port}`, secure: false }); return it;
+}
+/** A phone at the counter: the page's own line, without the page. */
+async function phone(port) {
+  const kept = new Map(); globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }; globalThis.location = { origin: `http://127.0.0.1:${port}` };
+  const { Line } = await import('../box/line.js'), it = { all: [], view: null, sound: 0 };
+  const note = (m) => { it.all.push(m); if (m.t === 'view') it.view = m.view; };
+  it.line = new Line(new Proxy({}, { get: (_, t) => (t === 'sound' ? (b) => { it.sound += b.byteLength; } : t === 'ready' ? undefined : note) })); it.line.language = 'te';
+  let k = 1; it.talk = (ms = 600) => { it.line.send({ t: 'talk', k: k++ }); for (let i = 0; i < ms; i += 100) it.line.sound(new Float32Array(1600)); it.line.send({ t: 'over' }); };
+  it.heard = () => it.all.filter((m) => m.t === 'heard' && m.text).map((m) => m.text); it.why = () => it.all.filter((m) => m.t === 'trouble').map((m) => m.why); it.bill = () => it.view?.bill.lines.map((l) => [l.good, l.qty, l.price]);
+  await until(() => it.view); return it;
+}
+
+test('a sale, from the first question to the printed bill', async () => {
+  const s = await pretend({ says: ['టమాటా ఎంత?', '35కి ఇస్తారా?', 'సరే, 2 కిలోలు ఇవ్వండి.', 'డబ్బులు ఇచ్చేశారు.'] }), p = await phone(await start(track(app({ service: s.service }))));
+  p.talk(); assert.match((await until(() => p.all.findLast((m) => m.t === 'say'))).text, /40/); assert.deepEqual(p.heard(), ['టమాటా ఎంత?']); await until(() => p.sound > 0);
+  p.talk(); await until(() => p.view.talk?.offers.length === 3); const mine = p.view.talk.offers.at(-1); assert.ok(mine > 35 && mine < 40, 'it meets the customer half way');
+  p.talk(); await until(() => p.bill()?.length); assert.deepEqual(p.bill(), [['tomato', 2, mine]]); assert.match(p.view.bill.upi, /^upi:/);
+  p.talk(); await until(() => p.view.closing); await until(() => p.view.bill.status === 'paid'); assert.equal(p.view.bill.how, 'cash');
+});
+test('Sarvam hangs up in the middle of a sentence: it is asked again', async () => {
+  const s = await pretend({ says: ['ఉల్లిపాయ 3 కిలోలు ఇవ్వండి.'], hangUp: 9000 }), p = await phone(await start(track(app({ service: s.service }))));
+  p.talk(); await until(() => p.bill()?.length); assert.deepEqual([p.bill()[0].slice(0, 2), s.lines, s.heard], [['onion', 3], 2, [600 * 32]]);
+});
+test('Sarvam is busy: the sentence waits, and the customer is told', async () => {
+  const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.'], refuse: 1 }), p = await phone(await start(track(app({ service: s.service }))));
+  p.talk(); await until(() => p.bill()?.length); assert.ok(p.why().includes('busy')); assert.equal(s.lines, 2);
+});
+test('a noise is not a yes', async () => {
+  const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'ఆ.', '30కి ఇస్తారా?', 'ఆ.'] }), p = await phone(await start(track(app({ service: s.service }))));
+  p.talk(); await until(() => p.bill()?.length); const n = p.view.n; p.talk(); await wait(150); assert.equal(p.view.n, n, 'nothing was written down');
+  p.talk(); await until(() => p.view.bill.lines[0].offers.length >= 3); const price = p.view.bill.lines[0].price; assert.ok(price > 30); p.talk(); await wait(150); assert.equal(p.view.bill.lines[0].price, price, 'it agreed to what the shop had said');
+});
+test('the phone calls again and finds another server: shop and bill came along', async () => {
+  const s = await pretend({ says: ['టమాటా 2 కిలోలు ఇవ్వండి.', 'ఉల్లిపాయ కిలో ఇవ్వండి.'] }), first = track(app({ service: s.service })), port = await start(first), p = await phone(port);
+  p.talk(); await until(() => p.bill()?.length === 1); const { id } = p.line.shop; stop(first); await until(() => !p.line.socket);
+  p.talk(); await start(track(app({ service: s.service })), port); await until(() => p.bill()?.length === 2);
+  assert.deepEqual(p.bill().map(([g, q]) => [g, q]), [['tomato', 2], ['onion', 1]]); assert.equal(p.line.shop.id, id); assert.equal(p.line.shop.copy.journal.filter((e) => e.k).length, 2);
+});
+test('a sentence that arrives twice is counted once', async () => {
+  const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'టమాటా కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service }))));
+  p.talk(); await until(() => p.bill()?.length); const { n } = p.view; p.line.send({ t: 'talk', k: 1 }); p.line.sound(new Float32Array(1600)); p.line.send({ t: 'over' }); await wait(200); assert.equal(p.view.n, n);
+});
+test('what a stranger sends is looked at first', async () => {
+  const p = await phone(await start(track(app())));
+  assert.deepEqual(p.why(), ['no_key']); for (const facts of [[{ do: 'good', value: { id: '__proto__', unit: 'kg', price: 1, names: { en: 'x' } } }], [{ do: 'fix', good: 'tomato', qty: 'many' }], [{ do: 'paid', how: 'magic' }], [{ do: 'nonsense' }]]) p.line.send({ t: 'press', facts });
+  p.line.send({ t: 'text', text: 'టమాటా కిలో' }); await until(() => p.bill()?.length); assert.equal(p.line.shop.copy.journal.filter((e) => e.by !== 'beram').length, 1); assert.equal({}.asked, undefined);
+});
+test('when the purse is empty Beram goes on in writing', async () => {
+  const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service, limits: { guest: 0.001 } }))));
+  p.talk(); await until(() => p.bill()?.length); p.talk(); await until(() => p.why().includes('enough')); const before = p.sound; p.line.send({ t: 'text', text: 'ఉల్లిపాయ కిలో' }); await until(() => p.bill().length === 2); await wait(100); assert.equal(p.sound, before, 'it stays silent');
+  const one = purse({ mind: async () => ({ text: '', rupees: 3 }) }, { day: 5 }), a = one({}), b = one({}); await a.mind(); assert.equal(b.empty(), false); await b.mind(); assert.equal(a.empty(), true); await assert.rejects(() => a.mind());
+});

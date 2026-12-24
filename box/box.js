@@ -7,8 +7,10 @@ import { printed } from './paper.js';
 
 const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show'), words = $('.words'), chalk = $('.chalk'), slot = $('.slot'), input = $('.type input');
 const HINT = { te: ['పెట్టెను తాకి, మామూలుగా మాట్లాడండి', 'లేదా ఇక్కడ రాయండి'], hi: ['डिब्बे को छुएँ और आम बात करें', 'या यहाँ लिखें'], ta: ['பெட்டியைத் தொட்டு, சாதாரணமா பேசுங்க', 'அல்லது இங்கே எழுதுங்க'], en: ['Touch the box and talk as you always do', 'or type here'] };
+const ENOUGH = { te: 'ఈరోజుకి వినడం అయిపోయింది. ఇక్కడ రాయండి.', hi: 'आज का सुनना पूरा हुआ। यहाँ लिखिए।', ta: 'இன்னைக்கு கேட்டது போதும். இங்க எழுதுங்க.', en: 'Enough listening for today. Please type.' };
+const WAIT = { te: 'ఒక్క క్షణం…', hi: 'एक पल…', ta: 'ஒரு நிமிஷம்…', en: 'One moment…' };
 const el = (tag, className, ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.filter((x) => x !== null && x !== undefined && x !== false)); return e; };
-let view = null, maybe = null, bill = null, quiet = 0, saying = '';
+let view = null, maybe = null, bill = null, quiet = 0, saying = '', stood = ['', false];
 const voice = new Voice(), mark = (name, on) => scene.classList.toggle(name, on);
 
 // ---------- the screen of the box ----------
@@ -32,25 +34,26 @@ async function paper() {
   if (bill === mine) return; const first = bill === null; bill = mine; if (first) return;
   slot.replaceChildren(el('div', 'bill', await printed(view)));
 }
-const write = (text, mine = false) => { words.textContent = text; words.classList.toggle('mine', mine); };
+const write = (text, mine = false, passing = false) => { words.textContent = text; words.classList.toggle('mine', mine); if (!passing) stood = [text, mine]; };
 
 // ---------- the line ----------
 const silent = () => { clearTimeout(quiet); saying = ''; mark('speaks', false); mic.finder?.strict(false); };
 const line = new Line({
+  ready: () => { if (mic.open) line.send({ t: 'listen' }); },
   view: ({ view: next }) => { const first = !view || view.language !== next.language; view = next; maybe = null; if (first) { if (!mic.open) write(HINT[view.language][0], true); input.placeholder = HINT[view.language][1]; document.querySelectorAll('.tongues button').forEach((b) => b.classList.toggle('now', b.dataset.l === view.language)); } draw(); paper(); },
-  words: ({ text }) => { if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text); },
+  words: ({ text }) => { if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; if (m.whole) mic.finder?.soon(); draw(); },
-  heard: ({ text }) => { mark('busy', false); if (text) write(text); else if (maybe) { maybe = null; draw(); } },
+  heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise
   say: ({ text, rate }) => { write(text, true); if (!rate) return; saying = text; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: () => { clearTimeout(quiet); quiet = setTimeout(silent, voice.left + 200); },
-  trouble: ({ why }) => { if (why === 'no_key') input.focus(); console.warn('Beram:', why); },
+  trouble: ({ why }) => { if (why === 'no_key') input.focus(); else if (why === 'enough') { write(ENOUGH[view.language], true); listen(false); input.focus(); } else if (why === 'busy' || why === 'ear_lost') write(WAIT[view?.language ?? 'te'], true, true); console.warn('Beram:', why); },
 });
 line.language = (navigator.language ?? 'te').slice(0, 2);
 const mic = new Mic({
-  start: (sound) => { line.send({ t: 'talk' }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over' }),
+  start: (sound) => { line.send({ t: 'talk', k: Date.now() }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over' }),
   noise: () => { line.send({ t: 'noise' }); mark('busy', false); if (maybe) { maybe = null; draw(); } }, level: (v) => scene.style.setProperty('--loud', v.toFixed(2)), gone: () => mark('on', false),
 });
-async function listen(on) { if (on && !mic.open) { try { await mic.start(); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.open) { mic.stop(); mark('on', false); mark('busy', false); } }
+async function listen(on) { if (on && !mic.open) { try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.open) { mic.stop(); mark('on', false); mark('busy', false); } }
 
 // ---------- hands ----------
 $('.box').addEventListener('click', (e) => { if (e.target.closest('.mute')) listen(!mic.open); else if (e.target.closest('.knob') && mic.open) line.send({ t: 'press', facts: [{ do: 'next' }] }); else listen(true); });

@@ -4,7 +4,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { apply, openShop, replay } from '../core/shop.js';
+import { apply, openShop, product, replay, tidy } from '../core/shop.js';
 
 const hash = (key) => createHash('sha256').update(String(key)).digest(), SAFE = /^[\w-]{8,40}$/;
 export const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
@@ -26,12 +26,15 @@ export function shops({ folder = null, clock = () => new Date() } = {}) {
     const room = { opening: kept.opening, journal, key: Buffer.from(kept.key, 'hex'), watchers: new Set(), queue: Promise.resolve() };
     room.shop = sumUp(room); open.set(id, room); return room;
   }
+  const tell = (id, message, except) => { for (const w of open.get(id)?.watchers ?? []) if (w !== except) w(message); };
+  /** What the phone of a sample shop keeps, together with the journal, so that another server can go on. */
+  const seed = ({ kind, name, language, upi, goods, settings, book, day }) => ({ kind, name, language, upi, goods, settings, book, date: day.date });
   const sumUp = (room) => replay(room.opening, room.journal.filter((e) => !e.crossed && !e.off));
   /** A new date: yesterday's bills stay in their journal, the shelf and the account book go on. */
   async function turn(id, room) {
     const date = today(clock()); if (room.shop.day.date === date) return;
     const { shop } = room; room.opening = { ...shop, day: { date, bills: [] }, closing: null, asked: null }; room.journal = []; room.shop = room.opening;
-    await put(id, 'shop.json', JSON.stringify({ key: room.key.toString('hex'), opening: room.opening }));
+    await put(id, 'shop.json', JSON.stringify({ key: room.key.toString('hex'), opening: room.opening })); if (room.opening.sample) tell(id, { t: 'opening', opening: seed(room.opening) });
   }
 
   return {
@@ -39,10 +42,24 @@ export function shops({ folder = null, clock = () => new Date() } = {}) {
       const id = randomBytes(8).toString('hex'), key = randomBytes(18).toString('base64url'), opening = openShop({ ...options, date: today(clock()) });
       if (folder) { await mkdir(join(folder, id), { recursive: true }); await put(id, 'shop.json', JSON.stringify({ key: hash(key).toString('hex'), opening })); }
       open.set(id, { opening, shop: opening, journal: [], key: hash(key), watchers: new Set(), queue: Promise.resolve() });
-      return { id, key };
+      return { id, key, ...(opening.sample && { opening: seed(opening) }) };
     },
     /** The room of a shop, if the key fits. */
     async enter(id, key) { const room = await load(String(id)); return room && key && timingSafeEqual(room.key, hash(key)) ? room : null; },
+
+    /** A sample shop that nobody here knows, from the copy its phone has kept. Never for shops that are kept on disk. */
+    restore(id, key, copy) {
+      const { opening: o, journal } = copy ?? {}; if (folder || !SAFE.test(id) || open.has(id) || typeof key !== 'string' || !o || !Array.isArray(journal) || journal.length > 1000) return null;
+      try {
+        const goods = o.goods.slice(0, 300).map(product), set = tidy({ do: 'settings', value: { ...o.settings, name: o.name, language: o.language, upi: o.upi } }); if (!set || !goods.length || goods.includes(null)) return null;
+        const opening = apply(openShop({ kind: 'sample', name: o.name, language: o.language, upi: o.upi, goods, date: today(clock()), sample: true }), { n: 0, at: 0, facts: [set, ...Object.entries(o.book ?? {}).map(([name]) => tidy({ do: 'person', name }))].filter(Boolean) });
+        for (const [name, rupees] of Object.entries(o.book ?? {})) if (Object.hasOwn(opening.book, name) && rupees > 0 && rupees < 1e7) opening.book[name] = rupees;
+        const entries = journal.map((e) => ({ n: Number(e.n), at: Number(e.at), by: ['owner', 'customer', 'beram'].includes(e.by) ? e.by : null, ...(typeof e.said === 'string' && { said: e.said.slice(0, 300) }), ...(e.k > 0 && { k: Number(e.k) }), facts: e.facts.map(tidy), ...(Array.isArray(e.off) && { off: e.off.map(Number) }) }));
+        if (entries.some((e) => !(e.n > 0) || !Number.isFinite(e.at) || e.facts.includes(null))) return null;
+        for (const e of entries) for (const n of e.off ?? []) { const x = entries.find((y) => y.n === n); if (x) x.crossed = true; }
+        const room = { opening, journal: entries, key: hash(key), watchers: new Set(), queue: Promise.resolve() }; room.shop = sumUp(room); room.shop.n = Math.max(room.shop.n, entries.at(-1)?.n ?? 0); open.set(id, room); return room;
+      } catch { return null; }
+    },
 
     /**
      * Writes one entry. `make(shop)` gets the shop as it is at that moment and returns { facts, ... } or null; one after
@@ -59,13 +76,14 @@ export function shops({ folder = null, clock = () => new Date() } = {}) {
           if (from >= 0) { entry.off = room.journal.slice(from).filter((e) => !e.crossed && !e.off).map((e) => e.n); for (const e of room.journal) if (entry.off.includes(e.n)) e.crossed = true; }
         }
         room.journal.push(entry); room.shop = entry.off ? { ...sumUp(room), n: entry.n } : apply(before, entry);
+        if (room.opening.sample) tell(id, { t: 'entry', entry: { ...entry, crossed: undefined } });
         if (folder) await appendFile(file(id, `${before.day.date}.jsonl`), `${JSON.stringify(entry)}\n`);
         return { before, after: room.shop, entry };
       });
       room.queue = next.catch(() => {});
       return next;
     },
-    tell(id, message, except) { for (const w of open.get(id)?.watchers ?? []) if (w !== except) w(message); },
+    tell,
   };
 }
 const changes = (entry) => entry.facts.some((f) => !['topic', 'which'].includes(f.do));

@@ -11,7 +11,7 @@ import { think } from './mind.js';
 
 const MOMENT = 3000; // milliseconds to say "no" before a bill is closed
 
-export function counters({ rooms, service = null }) {
+export function counters({ rooms }) {
   const turns = new Map(); // how often Beram has spoken in a shop: it does not always use the same words
   const show = (id, shop) => rooms.tell(id, { t: 'view', view: view(shop) });
 
@@ -35,10 +35,10 @@ export function counters({ rooms, service = null }) {
   return {
     view,
     /** A sentence. -> { text, language } to be spoken, or null */
-    async sentence(id, text, { by = null, before = [], shop }) {
+    async sentence(id, text, { by = null, k = null, before = [], shop, service = null }) {
       const meant = await think(text, shop, { service, by, before });
       const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
-      const { after, plan } = await write(id, () => ({ said: text, by, facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
+      const { after, plan } = await write(id, () => ({ said: text, by, ...(k && { k }), facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
       if (!plan) return { text: null, language };
       const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn);
       return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language };

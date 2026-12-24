@@ -6,6 +6,7 @@
 
 const HOST = 'api.sarvam.ai';
 const PIECE = 3200; // bytes, a tenth of a second. When more than half a second comes at once, the first syllable gets lost (measured on 25 December 2026)
+const STALE = 12_000; // milliseconds: what was said before a longer break is not a sale any more
 export const PRICE = { second: 0.49 / 60, letter: 2 / 1000, asked: 10 / 1e6, told: 25 / 1e6 }; // rupees, December 2026
 export const VOICE_RATE = 22_050;
 
@@ -15,29 +16,38 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
   return {
     /**
      * A line that stays open all day: silence costs nothing. Sound is 16 kHz, 16 bit, mono.
-     * on.words(text) again and again while somebody speaks, on.sentence(text) after stop(), on.lost(why).
+     * on.words(text) again and again while somebody speaks, on.sentence(text) once for every stop(), on.lost(why), on.back().
+     * If the line breaks in the middle of a sentence, the sentence is sent again on the next one.
+     * `terms`: words to listen for. Never products: when only noise came, Saaras answered with one of them (measured on
+     * 25 December 2026: 9 of 95 sentences in loud shops got a product nobody had said, without the list 0 of 54).
      */
     ear({ language, terms = [], on }) {
-      let line = null, ready = false, over = false, beat, tries = 0, hints = terms.slice(0, 50);
-      const waiting = [];
+      let line = null, ready = false, over = false, beat, tries = 0, why = 'ear_lost', talk = null, hints = terms.slice(0, 50);
+      const open = []; // sentences without an answer: { at, parts }; `at` is when the last word was said
       const dial = () => {
         const ask = new URLSearchParams({ model: 'saaras:v4', stream_type: 'fast', endpointing: 'manual', sample_rate: '16000', encoding: 'linear16', language_code: language });
         if (hints.length) ask.set('keyterms', JSON.stringify(hints));
         const s = line = new Socket(`ws${secure ? 's' : ''}://${host}/speech-to-text-realtime/ws?${ask}`, { headers: { 'api-subscription-key': key } });
         s.onmessage = ({ data }) => {
           const m = JSON.parse(typeof data === 'string' ? data : Buffer.from(data).toString());
-          if (m.event === 'session.begin') { ready = true; tries = 0; for (const x of waiting.splice(0)) s.send(x); beat = setInterval(() => s.send('{"event":"ping"}'), 25_000); }
+          if (m.event === 'session.begin') {
+            ready = true; if (tries) on.back?.(); tries = 0; why = 'ear_lost'; beat = setInterval(() => s.send('{"event":"ping"}'), 25_000);
+            while (open[0] && open[0] !== talk && Date.now() - open[0].at > STALE) { open.shift(); on.sentence(''); } // too late to be of use
+            for (const { parts } of open) for (const p of parts) s.send(p);
+          }
           if (m.event === 'transcript.partial') on.words(m.text ?? '');
-          if (m.event === 'transcript.final') on.sentence((m.text ?? '').trim());
-          if (m.event === 'error' && m.is_fatal) on.lost(m.code === 'invalid_subscription_key' ? 'bad_key' : 'ear_lost');
+          if (m.event === 'transcript.final') { open.shift(); on.sentence((m.text ?? '').trim()); }
+          if (m.event === 'error' && m.is_fatal) why = { invalid_subscription_key: 'bad_key', rate_limit_exceeded: 'busy' }[m.code] ?? 'ear_lost';
         };
         s.onerror = () => {};
-        s.onclose = () => { clearInterval(beat); const was = ready; ready = false; line = null; if (over) return; on.lost('ear_lost'); waiting.length = 0; if (was || tries++ < 3) setTimeout(() => { if (!over && !line) dial(); }, 400 * (tries + 1)); };
+        s.onclose = () => { clearInterval(beat); ready = false; line = null; if (over) return; on.lost(why); setTimeout(() => { if (!over) dial(); }, why === 'bad_key' ? 60_000 : Math.min(8000, (why === 'busy' ? 1000 : 200) * 2 ** tries++)); };
       };
-      const put = (x) => { if (ready) line.send(x); else { waiting.push(x); if (!line && !over) dial(); } };
+      const put = (x) => { talk?.parts.push(x); if (talk && ready) line.send(x); };
       dial();
       return {
-        start: () => put('{"event":"speech_start"}'), sound: (bytes) => { for (let i = 0; i < bytes.length; i += PIECE) put(bytes.subarray(i, i + PIECE)); }, stop: () => put('{"event":"speech_end"}'),
+        start() { talk = { at: Date.now(), parts: [] }; open.push(talk); put('{"event":"speech_start"}'); },
+        sound(bytes) { for (let i = 0; i < bytes.length; i += PIECE) put(bytes.subarray(i, i + PIECE)); },
+        stop() { put('{"event":"speech_end"}'); const mine = talk; talk = null; if (mine) { mine.at = Date.now(); setTimeout(() => { if (!over && open.includes(mine)) line?.close(); }, 6000).unref?.(); } }, // no answer for six seconds: a new line
         hint(more) { const next = more.slice(0, 50); if (next.join() === hints.join()) return; hints = next; if (ready) line.send(JSON.stringify({ event: 'config.update', keyterms: hints })); },
         close() { over = true; clearInterval(beat); try { if (ready) line.send('{"event":"end"}'); } catch { /* closed already */ } setTimeout(() => line?.close(), 200); },
       };
