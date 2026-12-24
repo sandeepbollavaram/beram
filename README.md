@@ -2,17 +2,55 @@
 
 **A box on the shop counter. It hears the bargaining and writes the bill.**
 
-Small shops sell loose goods at a price that is talked over. Billing software wants that price typed in. Beram listens to both people, follows the price until they agree, shows the payment code and prints the bill. Nobody touches a key.
+![A customer asks for tomatoes in Telugu and offers 35. The box says 38. While the customer still speaks, two kilos appear on the bill. At the end the payment code stands on the screen and the printed bill comes out of the roof](docs/talk.webp)
+
+[The same with sound](docs/talk.mp4). The page and the services are real, the voices of the customer and the owner are computer voices.
+
+Small shops sell loose goods at a price that is talked over. Billing software wants that price typed in. Beram listens to both people, follows the price until they agree, shows the payment code and prints the bill. When nobody is at the counter it sells by itself, and never below the lowest price the owner allows. Nobody touches a key.
 
 Being built during the Sarvam Year-End Hackathon, 25 to 30 December 2026.
+
+## Start
+
+Node 22 or newer. There is nothing to install.
+
+```
+cp .env.example .env      # put your Sarvam key in it
+npm start
+```
+
+Open http://localhost:4830, touch the box and talk. Without a key you can type.
 
 ## How it is made
 
 - **Everything is live.** The bill changes while somebody is still speaking, in pencil. When the sentence is over it turns to ink.
-- **One ear for four languages.** Telugu, Hindi, Tamil and English, mixed in one sentence. The alphabets of India were built alike, so a word gets one key whatever letters it is written in (`core/letters.js`).
-- **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to. So "undo" crosses out a line, and every rupee can be traced back to a sentence.
-- **A model never makes a number.** The rules read every sentence first. What they do not understand goes to a model, and what the model answers must have been said.
+- **One ear for four languages.** Telugu, Hindi, Tamil and English, mixed as people mix them. The alphabets of India were built alike, and an ear that listens in Telugu writes Hindi words in Telugu letters. So a word gets one key, whatever letters it is written in ([core/letters.js](core/letters.js)). Beram answers in the language it was spoken to.
+- **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to ([core/shop.js](core/shop.js)). So "undo" crosses out a line, and every line of a bill knows the sentences it came from.
+- **A model never makes a number.** The rules read every sentence first ([core/hear.js](core/hear.js)). What they do not know every word of goes to a language model, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
+- **"He gave the money"** closes the bill after three seconds in which anybody can say no.
+
+| Sarvam | does |
+|---|---|
+| **Saaras** | writes down what is said, word by word, while it is being said |
+| **Sarvam-105B** | understands what people mean when they do not talk in commands |
+| **Bulbul** | speaks, and starts before its sentence is finished |
+
+```
+core/     the shop: words, sentences, bills. Plain functions, no network
+server/   the live line of each device, Sarvam, the journals on disk
+box/      the page: microphone, screen, paper
+sim/      invented people who know how the day must end
+```
+
+## Is it right?
+
+`node sim/play.js 1000` plays invented mornings: customers who bargain, take three things in one breath and change their minds, and an owner in between. Whoever invents a story knows its end, so every bill, price, stock and debt can be checked. On 25 December 2026, 3 am: 4,000 mornings, about 60,000 sentences, no mistake, with the rules alone.
+
+That only shows that the arithmetic of a talk is right. The sentences are ours, put together by chance; real people will find others.
 
 ## Honest
 
-A private trial version was built on 23 and 24 December 2026, to learn how live speech recognition behaves at a counter. It is not public. All code here is written new from 25 December on. The 3D model of the box was drawn on the 24th.
+- A private trial version was built on 23 and 24 December 2026, to learn how live speech recognition behaves at a counter. It is not public. All code here is written new from 25 December on. The 3D model of the box was drawn on the 24th.
+- The box is a picture of a 3D model with a living screen in it. There is no device yet.
+- Nobody has sold anything with it yet. No real shop, no real payment, no noise: all of that is still to come this week.
+- The sample shop, its name and its prices are made up.
