@@ -1,0 +1,12 @@
+{
+  "name": "beram",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The shop counter that listens to the bargaining and writes the bill.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server/main.js",
+    "test": "node --test \"test/*.test.js\""
+  }
+}
