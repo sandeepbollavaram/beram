@@ -33,6 +33,8 @@ test('who names a price', () => table([
   ['కుదరదు, 38 ఇవ్వండి', 'price tomato 38 shop', 'tomato'],
   ['சரி, முப்பத்தஞ்சு', 'price tomato 35 both', 'tomato'],
   ['Thirty?', 'price tomato 30 customer', 'tomato', { last: () => 40 }],
+  // the customer has offered 35
+  ...[['35కి రాదు', 'refuse'], ['ముప్పై ఐదుకి ఇవ్వను', 'refuse'], ['35 में नहीं होगा', 'refuse'], ['முப்பத்தஞ்சுக்கு முடியாது', 'refuse'], ['not for thirty five', 'refuse'], ['రాదు, 35', 'price tomato 35 shop'], ['రాదు, 38', 'price tomato 38 shop'], ['40కి ఒక్క పైసా తగ్గదు', 'price tomato 40 shop'], ['35 కంటే ఎక్కువ ఇవ్వను', 'price tomato 35 customer'], ['35 से एक रुपया ज़्यादा नहीं दूँगा', 'price tomato 35 customer'], ['ముప్పై తొమ్మిది ఇవ్వండి', 'price tomato 39 shop'], ['ముప్పై తొమ్మిదికి ఇవ్వండి', 'price tomato 39 customer']].map(([said, fact]) => [said, fact, 'tomato', { last: () => 35, theirs: () => 35, bargained: () => true }]),
 ]));
 
 test('two words that look the same', () => table([

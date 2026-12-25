@@ -50,6 +50,7 @@ export function meanings(word) {
   if (english?.length) return english; // "ok" is no ఒక
   const found = [...(exact.get(s) ?? []), ...stems.filter(([stem]) => s.startsWith(stem) && s[stem.length] !== 'h').map(([, m]) => m)];
   if (found.length) return found;
+  const m = /n$/.test(l) && !soft.has(l) && soft.get(`${l.slice(0, -1)}m`)?.filter((x) => x.k === 'sign'); if (m?.length) return m.map((x) => ({ ...x, guess: true })); // போதும், heard as పోథుం. Kiran is no gram
   const near = [...(soft.get(l) ?? []), ...stems.filter(([stem]) => stem.length > 3 && l.startsWith(loose(stem))).map(([, m]) => m)];
   if (near.length) return near.map((m) => ({ ...m, guess: true }));
   for (const end of FOR) {

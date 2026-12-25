@@ -91,7 +91,7 @@ A plate of 15 mm, a small foot with the printer in it, one plug. It is drawn, ch
 | 3 | 64 | 47 (73 %) | 64 |
 | 4 | 48 | 38 (79 %) | 47 |
 
-The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)).
+The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)). When a Telugu shop hears the Hindi, Tamil and English ones, its ear writes them down as they sound ("థైలీ దే దోగి క్యా"): 25 of 33 at first, 31 now.
 
 `node sim/loud.js real` goes the whole way: many voices of Bulbul speak in Telugu and Hindi, in shops with a fan, a street, a mixer or a crowd behind them, with echo, and with neighbours who talk about vegetables too. The sound goes through the ear of the page and the real Sarvam to the bill, in real time.
 

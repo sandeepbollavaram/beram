@@ -2,9 +2,9 @@
 // Sarvam's live line. sim/talk.js then asks what Beram understands of it.
 //
 //   LIST=third node sim/voices.js third            first the voices (about ₹5)
-//   VOICES=third node sim/spoken.js [language]     every shop kind of sim/noise.js; the ear listens in the language of the
-//                                                  sentence, or always in the one given (te: a Telugu shop hears Hindi)
-//   node sim/talk.js all third third
+//   VOICES=third node sim/spoken.js        every shop kind of sim/noise.js; the ear listens in the language of the sentence
+//   VOICES=third node sim/spoken.js te     a Telugu shop hears Hindi, Tamil and English
+//   node sim/talk.js all third third       and: node sim/talk.js all third third-te
 
 import { existsSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -23,5 +23,5 @@ async function hear(voice, i) {
   if (f.speaking) e.line.stop(); for (let t = 0; e.open > 0 && t < 80; t++) await wait(50);
   heard[voice.said] = e.text.filter(Boolean).join(' '); kinds[voice.said] = nameOf(kind); pool.push(e);
 }
-const todo = voices.map((v, i) => [v, i]); await Promise.all(Array.from({ length: 12 }, async (_, w) => { await wait(w * 400); while (todo.length) await hear(...todo.shift()); }));
-writeFileSync(new URL(`data/voices/${process.env.VOICES}/heard.json`, root), JSON.stringify(heard, null, 1)); for (const v of voices) console.log(`${kinds[v.said].padEnd(48)} ${v.said}  ->  ${heard[v.said] || '(nothing)'}`); console.log(`₹${(seconds * PRICE.second).toFixed(2)} for listening`); process.exit(0);
+const todo = voices.map((v, i) => [v, i]).filter(([v]) => v.language !== only); await Promise.all(Array.from({ length: 12 }, async (_, w) => { await wait(w * 400); while (todo.length) await hear(...todo.shift()); }));
+writeFileSync(new URL(`data/voices/${process.env.VOICES}/heard${only ? `-${only}` : ''}.json`, root), JSON.stringify(heard, null, 1)); for (const v of voices.filter((x) => heard[x.said] !== undefined)) console.log(`${kinds[v.said].padEnd(48)} ${v.said}  ->  ${heard[v.said] || '(nothing)'}`); console.log(`₹${(seconds * PRICE.second).toFixed(2)} for listening`); process.exit(0);

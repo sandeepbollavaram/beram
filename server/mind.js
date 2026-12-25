@@ -6,7 +6,7 @@ import { paid } from '../core/money.js';
 import { distance, goodAt, LANGUAGES, meanings } from '../core/lexicon.js';
 import { alphabet, loose, sound } from '../core/letters.js';
 import { inUnit, pieces, split } from '../core/hear.js';
-import { bargaining, buying, shelfOf, tidy, understand } from '../core/shop.js';
+import { bargaining, buying, moment, shelfOf, tidy, understand } from '../core/shop.js';
 
 const RULES = `You are the ears of a small Indian shop. SAID was just spoken at the counter and written down by a speech recognizer: words can be misspelled, letters can belong to another language, two or three people can speak in one line. Say what it does to the shop. Answer with JSON only, on one line: {"lang":"te","do":[]}
 lang: the language that was really spoken: te, hi, ta or en.
@@ -148,7 +148,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   if (buying(shop) && by !== 'owner' && !rules.say.has('came')) facts = facts.map((f) => (f.do === 'stock' ? { do: 'want', good: f.good, qty: f.qty } : f)); // in the middle of a sale nobody delivers
   if (!shop.bill.lines.length && !shop.topic) facts = facts.map((f) => (f.do === 'stock' && f.qty === f.rupees ? { do: 'tag', good: f.good, rupees: f.rupees } : f)); // one number cannot be both
   const sum = rules.facts.find((f) => f.do === 'round'); if (sum && (facts.some((f) => f.do === 'price' && f.rupees === sum.rupees) || (!rules.kinds.has('gave') && facts.length && facts.every((f) => ['paid', 'code', 'tell'].includes(f.do))))) facts = [sum];
-  const normal = (id) => shop.goods.find((g) => g.id === id)?.price, silly = (f) => f.do === 'price' && normal(f.good) > 0 && Math.abs(Math.log(f.rupees / normal(f.good))) > 1.4 && !facts.some((w) => w.good === f.good && w.qty > 1); // four times the price: that was about something else
+  const normal = (id) => shop.goods.find((g) => g.id === id)?.price, odd = (f, qty = 1) => Math.abs(Math.log(f.rupees / qty / normal(f.good))) > 1.4, silly = (f) => f.do === 'price' && normal(f.good) > 0 && odd(f) && !facts.some((w) => w.good === f.good && w.qty > 1 && !odd(f, w.qty)); // four times the price: that was about something else
   facts = facts.filter((f) => !silly(f)).map((f) => (f.do === 'floor' && shop.talk[f.good]?.open ? { do: 'price', good: f.good, rupees: f.rupees, by: 'shop' } : f.do === 'more' && !shop.bill.lines.some((l) => l.good === f.good) ? { ...f, do: 'want' } : f));
   if (rules.facts.length === 1 && rules.facts[0].do === 'code' && rules.say.has('total') && !rules.goods.length) facts = facts.map((f) => (f.do === 'ask' ? { do: 'code' } : f)); // "and how much is it by now?"
   if (facts.some((f) => f.do === 'price')) facts = facts.filter((f) => f.do !== 'cheaper' && f.do !== 'refuse').map((f) => (f.do === 'price' && rules.say.has('cannot') ? { ...f, by: 'shop' } : f)); // "no, thirty-eight" is the shop
@@ -160,7 +160,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   if (facts.some((f) => f.do === 'floor')) facts = facts.filter((f) => f.do !== 'tag' || !facts.some((x) => x.do === 'floor' && x.good === f.good && x.rupees === f.rupees));
   if (rules.facts.length === 1 && ['tag', 'refuse'].includes(rules.facts[0].do) && ['set', 'do', 'cost'].some((s) => rules.say.has(s))) facts = rules.facts;
   for (const p of facts.filter((f) => f.do === 'price')) if (facts.some((f) => f.do === 'price' && f !== p && f.good === p.good) && p.rupees === (shop.talk[p.good]?.offers.at(-1) ?? normal(p.good))) facts = facts.filter((f) => f !== p); // "forty? Won't you give it for thirty?"
-  facts = facts.filter((f) => !(f.do === 'tag' && facts.some((x) => x.do === 'price' && x.good === f.good && x.rupees === f.rupees))).map((f) => (f.do === 'price' && rules.say.has('away') ? { ...f, by: 'shop' } : f));
+  facts = facts.filter((f) => !(f.do === 'tag' && facts.some((x) => x.do === 'price' && x.good === f.good && x.rupees === f.rupees))).map((f) => (f.do === 'price' && rules.say.has('away') ? { ...f, by: 'shop' } : f)).map((f) => (f.do === 'price' && rules.say.has('cannot') && !rules.say.has('over') && !rules.say.has('stays') && !/\?\s*$/.test(text) && f.rupees <= moment(shop).theirs(f.good) ? { do: 'refuse' } : f)); // "not for thirty-five"
   if (buying(shop) && facts.length > 1) facts = facts.filter((f) => f.do !== 'tell');
   if (shop.bill.status === 'paying' && facts.some((f) => f.do === 'paid')) facts = facts.filter((f) => f.do !== 'price'); // "here is a hundred and twenty"
   if (buying(shop)) facts = facts.map((f) => (f.do === 'tell' && f.about === 'today' ? { do: 'code' } : f)); // "enough, what does it come to?"

@@ -164,6 +164,8 @@ export function hear(text, now, shelf) {
   for (const p of of('price')) if (p.worth && (say.has('offer') || !goods.length)) p.worth = false; // "for forty rupees?" is about the kilo
   bareNumbers();
   loneUnits();
+  const just = goods.length < 2 && of('amount').length > 1 && list.find((p) => p.is?.has('only')); // "one kilo is enough, two …": the amount next to "enough"
+  if (just) { const far = (a) => Math.abs(list.indexOf(a) - list.indexOf(just)), [, ...rest] = of('amount').sort((a, b) => far(a) - far(b) || a.at - b.at); for (const p of rest) Object.assign(p, silent, { qty: undefined, v: undefined }); }
   const gone = dropped(), staying = goods.filter((g) => g.id && !gone.has(g.id)), about = [...new Set(staying.map((g) => g.id))];
   const amounts = belongs(of('amount')), prices = belongs(of('price').filter((p) => !p.worth));
   if (!about.length && now.topic && (amounts.size || prices.size)) about.push(now.topic);
@@ -290,8 +292,10 @@ export function hear(text, now, shelf) {
       const each = of('each').length || !many || many === 1 || far(p.v / many, price) + 0.12 >= far(p.v, price) ? p.v : p.v / many;
       const last = now.last(id), agreed = say.has('yes') && !say.has('cannot') && (!say.has('want') || Math.abs(p.v - (last ?? price)) < 0.01);
       const more = p.v > now.theirs(id) && !p.sure && !say.has('mine') && !question; // "give thirty-nine" is said by whoever gets the money. "Give it for thirty-nine" is not
-      const asks = !more && (say.has('mine') || (say.has('do') && !now.empty && !say.has('away')) || (say.has('over') && say.has('cannot')) || (p.sure && say.has('want') && !say.has('give') && !say.has('cannot')) || say.has('offer') || (say.has('less') && !say.has('cannot')) || (say.has('want') && !a && !say.has('cannot')) || (question && !say.has('ask') && p.v < (last ?? price))) && !say.has('last');
+      const asks = !more && ((question && say.has('cannot')) || say.has('mine') || (say.has('do') && !now.empty && !say.has('away')) || (say.has('over') && say.has('cannot')) || (p.sure && say.has('want') && !say.has('give') && !say.has('cannot')) || say.has('offer') || (say.has('less') && !say.has('cannot')) || (say.has('want') && !a && !say.has('cannot')) || (question && !say.has('ask') && p.v < (last ?? price))) && !say.has('last');
+      const theirs = now.theirs(id), against = say.has('cannot') && !question && !say.has('over') && !say.has('stays') && !now.empty && (say.has('less') || list.some((x) => x.is?.has('cannot') && (x.at > p.at || /^[a-z]/i.test(words[x.at].text)) && !words.slice(Math.min(x.at, p.at) + 1, Math.max(x.at, p.at) + 1).some((w) => w.cut)));
       if (say.has('cost') && now.bargained(id)) facts.push({ do: 'refuse' }); // "I paid thirty-six for it myself"
+      else if (against && (p.v <= theirs || (theirs === undefined && p.sure && p.v < price))) { if (!facts.some((f) => f.do === 'refuse')) facts.push({ do: 'refuse' }); } // "not for thirty-five". But "no: thirty-five" names a price
       else if (((say.has('set') && !now.bargained(id)) || (say.has('do') && now.empty)) && !a) facts.push({ do: 'tag', good: id, rupees: each }); // "make it thirty-eight"
       else facts.push({ do: 'price', good: id, rupees: each, by: agreed ? 'both' : asks ? 'customer' : 'shop' });
     }
