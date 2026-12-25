@@ -93,6 +93,13 @@ export function check(answer, text, shop) {
   }
   return { lang: Object.hasOwn(LANGUAGES, raw.lang) ? raw.lang : null, facts, lost, strange };
 }
+/** How many of the products and numbers that were said does this answer leave out? */
+function overlooked({ facts, strange, lost }, text, shop) {
+  if (facts.length === 1 && ['yes', 'no', 'code', 'paid', 'undo', 'next', 'tell'].includes(facts[0].do) && !lost.length) return 0;
+  const list = pieces(split(text).words, shelfOf(shop).index), used = new Set(facts.flatMap((f) => [f.good, f.qty, f.rupees])), numbers = list.map((p) => (p.k === 'amount' ? p.qty : p.k === 'number' || p.k === 'price' ? p.v : null)).filter((n) => n > 0);
+  const goods = list.filter((p) => p.k === 'good' && p.id && !used.has(p.id)).length, counts = numbers.filter((n) => !used.has(n) && !facts.some((f) => f.qty && [n / 1000, n * 12, n / 12].some((x) => Math.abs(x - f.qty) < 1e-6))).length;
+  return strange.length ? 0 : goods + counts + lost.length;
+}
 const LATER = /(స్తా|డతా|ుతా|ంటా)(ను|ం|ము|నండి|డు|రు)?(?=[\s.,!?]|$)|(ूँगा|ूंगा|ूँगी|ूंगी)|(றேன்|ரேன்)(?=[\s.,!?]|$)|\b(will|going to|let me)\b/iu; // "I will pay"
 
 /** -> { facts, strange, by: 'rules' | 'model' | 'nobody', lang, rupees } */
@@ -104,7 +111,11 @@ export async function think(text, shop, { service = null, by = null, before = []
   if (shop.asked !== 'name' && rules.sure && rules.share === 1 && simple) return own(rules.facts);
   if (shop.asked === 'price' && rules.sure && rules.facts[0]?.do === 'tag') return own(rules.facts);
 
-  const said = service && await service.mind(question(text, shop, { by, before })).catch(() => null), told = said && check(said.text, text, shop);
+  const asked = question(text, shop, { by, before }), ask = (second) => service.mind(asked, { second }).then((said) => ({ said, told: check(said.text, text, shop) }), () => ({}));
+  let { said, told } = service ? await ask(false) : {};
+  if (told) { // a product or an amount that nobody has used: a second opinion
+    const open = overlooked(told, text, shop); if (open) { const other = await ask(true); if (other.told && overlooked(other.told, text, shop) < open) { other.said.rupees += said.rupees; ({ said, told } = other); } }
+  }
   if (!told) { // the rules alone, more carefully
     if (shop.asked === 'name') { const name = person(split(text).words.filter((w) => meanings(w.text).every((m) => m.guess)).map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]); }
     const book = rules.facts.find((f) => f.do === 'book'); if (book) return own([{ do: 'book', ...(person(book.name, text, shop) && { name: person(book.name, text, shop) }) }]);

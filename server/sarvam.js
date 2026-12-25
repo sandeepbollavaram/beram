@@ -1,11 +1,13 @@
 // The only file that knows Sarvam's addresses. Three things are used, each while it is still being made:
 //
 //   ear    Saaras writes down what is said, word by word, while somebody speaks
-//   mind   Sarvam-105B (the one for conversations) says what an unusual sentence means
+//   mind   Sarvam-105B (the one for conversations) says what an unusual sentence means. When it is busy or slow, a second
+//          model of Sarvam's Token Factory answers; it has a limit of its own
 //   voice  Bulbul speaks, and starts before the sentence is finished
 
 const HOST = 'api.sarvam.ai';
 const PIECE = 3200; // bytes, a tenth of a second. When more than half a second comes at once, the first syllable gets lost (measured on 25 December 2026)
+const MINDS = ['sarvam-105b-conversations', 'gemma4'], SLOW = 600; // milliseconds: then the second one is asked as well
 const STALE = 12_000; // milliseconds: what was said before a longer break is not a sale any more
 export const PRICE = { second: 0.49 / 60, letter: 2 / 1000, asked: 10 / 1e6, told: 25 / 1e6 }; // rupees, December 2026
 export const VOICE_RATE = 22_050;
@@ -53,12 +55,17 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
       };
     },
 
-    /** -> { text, rupees } */
-    async mind(messages, { most = 220, patience = 2500 } = {}) {
-      const res = await request(`${http}/v2/chat/completions`, { method: 'POST', headers, signal: AbortSignal.timeout(patience), body: JSON.stringify({ model: 'sarvam-105b-conversations', messages, max_tokens: most, temperature: 0.1 }) });
-      if (!res.ok) throw new Error(`The mind answered ${res.status}`);
-      const { choices, usage } = await res.json();
-      return { text: choices?.[0]?.message?.content ?? '', rupees: (usage?.prompt_tokens ?? 0) * PRICE.asked + (usage?.completion_tokens ?? 0) * PRICE.told };
+    /** -> { text, rupees }. `second`: ask the other model, for a second opinion */
+    async mind(messages, { most = 220, patience = 2500, second = false } = {}) {
+      const ask = async (model) => {
+        const res = await request(`${http}/v2/chat/completions`, { method: 'POST', headers, signal: AbortSignal.timeout(patience), body: JSON.stringify({ model, messages, max_tokens: most, temperature: 0.1 }) });
+        if (!res.ok) throw new Error(`${model} answered ${res.status}`);
+        const { choices, usage } = await res.json(), text = choices?.[0]?.message?.content; if (!text) throw new Error(`${model} said nothing`);
+        return { text, rupees: (usage?.prompt_tokens ?? 0) * PRICE.asked + (usage?.completion_tokens ?? 0) * PRICE.told };
+      };
+      const [a, b] = second ? MINDS.toReversed() : MINDS, first = ask(a), late = new Promise((r) => { setTimeout(r, SLOW).unref?.(); });
+      const quick = await Promise.race([first.catch(() => null), late]); if (quick) return quick;
+      return Promise.any([first, ask(b)]);
     },
 
     /** The sound of a sentence, piece by piece: 16 bit, mono, VOICE_RATE. */
