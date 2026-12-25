@@ -41,7 +41,7 @@ export function sound(word) {
 /** The same without what speech recognition and people who type often mix up: long and short, hard and soft, double. */
 export const loose = (heard) => heard.toLowerCase()
   .replace(/w/g, 'v').replace(/z/g, 'j').replace(/f/g, 'p')
-  .replace(/uv(?=[aeio])/g, 'u').replace(/([kgcjtdpbs])h/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/(?<=.)a$/, '');
+  .replace(/ai(?=.)/g, 'e').replace(/au(?=.)/g, 'o').replace(/uv(?=[aeio])/g, 'u').replace(/([kgcjtdpbs])h/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/(?<=.)a$/, '');
 
 /** "దో కిలో ప్యాజ్" -> "दो किलो प्याज": the words of one language, back in its own letters. */
 export function rewrite(text, language) {

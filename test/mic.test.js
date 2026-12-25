@@ -29,7 +29,7 @@ test('a fan is not a customer, and a customer is heard next to a fan', () => {
 test('a knock is nothing', () => assert.deepEqual(listen(join(silence(2000), voice(60, 0.5), silence(2000))).filter((t) => !t.nothing), []));
 test('a breath in the middle does not cut a sentence, unless it already makes sense', () => {
   const sound = join(silence(2000), voice(900), silence(300), voice(900), silence(1500)); assert.equal(listen(sound).length, 1);
-  assert.equal(listen(sound, (f, when) => { if (when === 'start') f.soon(); }).length, 2);
+  assert.equal(listen(sound, (f, when) => { if (when === 'start') f.pace('done'); }).length, 2);
 });
 test('somebody who stands further away is talking to somebody else', () => {
   const sound = join(silence(2000), voice(1200, 0.2), silence(900), voice(1200, 0.05), silence(900), voice(1200, 0.16), silence(1200)); assert.equal(listen(sound).length, 3);

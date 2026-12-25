@@ -10,7 +10,8 @@
 //   server -> {t:'shop', id, key, opening}   the sample shop that was opened
 //             {t:'entry', entry}             the journal of a sample shop: its phone keeps a copy and brings it along next time
 //             {t:'view', view}               the counter as it is; every device of the shop gets it
-//             {t:'words', text} {t:'maybe', view, whole}   while somebody speaks: the words, and what they will do
+//             {t:'words', text, pace} {t:'maybe', view}   while somebody speaks: the words, and what they will do. pace: is the
+//                                            sentence 'done' or still 'open'? So long the ear waits for the next word
 //             {t:'heard', text, ms}          the whole sentence
 //             {t:'meant'}                    it was for Beram: whoever is much softer stands somewhere else
 //             {t:'say', text, rate} bytes … {t:'said'}     Beram speaks
@@ -65,7 +66,7 @@ export function session(line, { rooms, counters, service = null, sample, limits 
   function end(more = {}) { if (!turn) return; clearTimeout(turn.timer); Object.assign(turn, more, { ended: clock() }); waiting.push(turn); turn = null; ear?.stop(); }
   function words(text) {
     const t = turn ?? waiting.at(-1); if (!t || !text || text === t.text || nod(text) || echo(text)) return;
-    t.text = text; const shown = own(text); send({ t: 'words', text: shown }); others({ t: 'words', text: shown });
+    t.text = text; const shown = own(text); send({ t: 'words', text: shown, pace: counters.pace(room.shop, text) }); others({ t: 'words', text: shown });
     clearTimeout(t.timer); t.timer = setTimeout(() => { if (t === turn) { end(); begin({ rest: true }); } }, STILL);
     const seen = counters.maybe(room.shop, text); if (seen) { send({ t: 'maybe', ...seen }); others({ t: 'maybe', view: seen.view }); }
   }

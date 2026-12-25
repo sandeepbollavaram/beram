@@ -290,7 +290,8 @@ export function hear(text, now, shelf) {
     const k = list.findIndex((p) => p.is?.has(what)), free = perhapsName, out = [];
     for (let i = k - 1; i >= 0 && (free(list[i]) || (!out.length && kindsOnly(list[i], 'fill'))); i--) if (free(list[i])) out.unshift(words[list[i].at].text);
     if (!out.length) for (let i = k + 1; i < list.length && out.length < 2; i++) if (free(list[i])) out.push(words[list[i].at].text);
-    return out.join(' ').replace(/['’]s$/, '') || null;
+    const english = /అకౌంట్|account/i.test(words[list[k]?.at]?.text ?? ''); // Fatima's, as a Telugu ear writes it: ఫాతిమాస్
+    return out.join(' ').replace(/['’]s$/, '').replace(english ? /స్$/ : /$^/, '') || null;
   }
 }
 /** A word that nobody knows, or one that only resembles a known word: రాధ is a name, రాదు is "no". */

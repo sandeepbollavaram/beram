@@ -43,8 +43,8 @@ const silent = () => { clearTimeout(quiet); saying = ''; mark('speaks', false); 
 const line = new Line({
   ready: () => { if (mic.open) line.send({ t: 'listen' }); },
   view: ({ view: next }) => { const first = !view || view.language !== next.language; view = next; maybe = null; if (first) { if (!mic.open) write(HINT[view.language][0], true); input.placeholder = HINT[view.language][1]; document.querySelectorAll('.tongues button').forEach((b) => b.classList.toggle('now', b.dataset.l === view.language)); } draw(); paper(); },
-  words: ({ text }) => { if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
-  maybe: (m) => { maybe = m.view; if (m.whole) mic.finder?.soon(); draw(); },
+  words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
+  maybe: (m) => { maybe = m.view; draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise
   meant: () => mic.finder?.meant(),
   say: ({ text, rate }) => { write(text, true); if (!rate) return; saying = text; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },

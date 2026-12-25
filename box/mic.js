@@ -26,8 +26,8 @@ export class Finder {
     this.rest = new Float32Array(0); this.quiet();
   }
   quiet() { this.speaking = false; this.kept = []; this.louds = []; this.hits = []; this.still = 0; this.voiced = 0; this.peak = -100; this.louder = []; this.lately = []; this.patience = this.pause; }
-  /** What was said so far makes sense: a shorter silence is enough. */
-  soon() { this.patience = Math.min(this.patience, 13); }
+  /** What was said so far is `done` ("… give me"): a short silence is enough. Or it is `open` ("three kilos …"): people think while they count up. */
+  pace(how) { this.patience = { done: 260, open: 640 }[how] / MS || this.pause; }
   /** The last sentence was meant for Beram: so loud are the people at this counter. */
   meant() { if (this.top !== null) this.near = this.near === null ? this.top : this.near + (this.top - this.near) * (this.top > this.near ? 0.5 : 0.15); }
   /** Somebody has touched the box: whoever speaks now is the right one, however softly. */

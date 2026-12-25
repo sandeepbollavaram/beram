@@ -128,7 +128,8 @@ export async function think(text, shop, { service = null, by = null, before = []
   if (facts.some((f) => f.do === 'book' && f.name)) facts = facts.filter((f) => f.do !== 'person' && !(f.do === 'book' && !f.name));
   if (facts.some((f) => ['book', 'paid', 'print'].includes(f.do))) facts = facts.filter((f) => f.do !== 'code');
   if (facts.some((f) => !BUYING.has(f.do))) { // about the shop itself. Amounts and prices of a delivery are read by the rules
-    const arrived = rules.facts.filter((f) => f.do === 'stock'); if (facts.some((f) => f.do === 'new')) return { ...model(facts), strange: [] };
+    const arrived = rules.facts.filter((f) => f.do === 'stock'); const fresh = rules.sure && rules.facts.filter((f) => f.do === 'new');
+    if (facts.some((f) => f.do === 'new')) return { ...model(fresh?.length ? [...facts.filter((f) => !['new', 'stock', 'tag'].includes(f.do)), ...fresh] : facts), strange: [] };
     return model(arrived.length ? [...facts.filter((f) => f.do !== 'stock'), ...arrived] : facts);
   }
   const counts = (list) => list.some((f) => f.rupees || f.qty);

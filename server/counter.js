@@ -63,9 +63,16 @@ export function counters({ rooms }) {
     /** The owner's phone reports money: { rupees, ref } */
     async money(id, notice) { const { after, plan } = await write(id, () => ({ by: 'phone', facts: [{ do: 'money', rupees: notice.rupees, ...(notice.ref && { ref: notice.ref }) }] })); if (plan) aloud(id, after, plan); return after; },
 
+    /** Is the sentence over? In most Indian languages the verb comes last; before it people think, and count up what they need. */
+    pace(shop, text) {
+      const list = pieces(split(text).words, shelfOf(shop).index), end = list.findLast((p) => p.k !== 'known' || p.is?.size), signs = end?.is ?? new Set(), kinds = end?.kinds ?? new Set();
+      if (['want', 'give', 'ask', 'offer', 'code', 'total', 'yes', 'cannot', 'enough', 'undo', 'came', 'out', 'print'].some((s) => signs.has(s)) || ['gave', 'landed', 'sent', 'alone'].some((k) => kinds.has(k))) return 'done';
+      return ['amount', 'number', 'good', 'each', 'unknown'].includes(end?.k) ? 'open' : null;
+    },
+
     /**
      * While somebody still speaks: what the rules are already sure of. The last word may be half a word, and after a
-     * number more may come ("two … hundred grams"). Nothing is written. -> { view, whole } or null
+     * number more may come ("two … hundred grams"). Nothing is written. -> { view } or null
      */
     maybe(shop, text) {
       const words = text.split(/\s+/);
@@ -76,7 +83,7 @@ export function counters({ rooms }) {
         const facts = rules.facts.filter((f) => ['want', 'more', 'only', 'worth', 'price', 'code', 'ask'].includes(f.do)); if (!facts.length) continue;
         const then = view(apply(shop, { n: shop.n + 0.5, at: 0, facts })), now = new Map(shop.bill.lines.map((l) => [l.good, l]));
         for (const l of then.bill.lines) { const old = now.get(l.good); if (!old || old.qty !== l.qty || old.price !== l.price) l.pencil = true; }
-        return { view: then, whole: part === text };
+        return { view: then };
       }
       return null;
     },

@@ -8,7 +8,7 @@ import { alphabet, loose, sound } from './letters.js';
 export const LANGUAGES = { te, hi, ta, en };
 const list = (text = '') => text.trim().split(/\s+/).filter(Boolean);
 
-const exact = new Map(), soft = new Map(), hard = new Map(), stems = [], pairs = new Map();
+const exact = new Map(), soft = new Map(), hard = new Map(), stems = [], hardStems = [], pairs = new Map();
 /** Tamil has one letter for g and k, for d and t: a Telugu ear writes குடுத்தாரு as గుద్దుత్తారు. */
 const harden = (key) => key.replace(/r/g, 'l').replace(/g/g, 'k').replace(/d/g, 't').replace(/b/g, 'p').replace(/j/g, 'c');
 function learn(word, meaning) {
@@ -18,7 +18,7 @@ function learn(word, meaning) {
     pairs.set(key.replace(' ', ''), [...(pairs.get(key.replace(' ', '')) ?? []), meaning]);
     return;
   }
-  if (word.endsWith('*')) { stems.push([sound(word.slice(0, -1)), meaning]); return; }
+  if (word.endsWith('*')) { stems.push([sound(word.slice(0, -1)), meaning]); const h = harden(loose(sound(word.slice(0, -1)))); if (meaning.language === 'ta' && h.length > 3) hardStems.push([h, meaning]); return; }
   for (const [map, key] of [[exact, sound(word)], [soft, loose(sound(word))], ...(meaning.language === 'ta' ? [[hard, harden(loose(sound(word)))]] : [])]) map.set(key, [...(map.get(key) ?? []), meaning]);
 }
 for (const l of Object.values(LANGUAGES)) {
@@ -54,7 +54,7 @@ export function meanings(word) {
     const bare = s.endsWith(end) && s.slice(0, -end.length), n = bare && (exact.get(bare) ?? exact.get(`${bare}u`) ?? soft.get(loose(bare)) ?? []).filter((m) => m.k === 'number' || m.k === 'hundred');
     if (n?.length) return n.map((m) => ({ ...m, price: true, guess: undefined }));
   }
-  return l.length > 3 ? (hard.get(harden(l)) ?? []).map((m) => ({ ...m, guess: true })) : [];
+  const h = harden(l); return h.length > 3 ? [...(hard.get(h) ?? []), ...hardStems.filter(([stem]) => h.startsWith(stem)).map(([, m]) => m)].map((m) => ({ ...m, guess: true })) : [];
 }
 /** Two words that mean one thing: "phone pe". */
 export const together = (a, b) => pairs.get(`${loose(sound(a))} ${loose(sound(b))}`) ?? null;

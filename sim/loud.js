@@ -63,7 +63,7 @@ async function play({ voice, language, kind: k, seed, alone }) {
   if (!alone) await desk.sentence(right.id, voice.said, { shop: right.room.shop, service });
   const wanted = lines(right.room.shop.bill);
   let finder; const started = performance.now(), show = (view) => seen.push([performance.now(), lines(view.bill)]);
-  const line = { open: true, close() {}, send(m) { if (m.t === 'view') show(m.view); if (m.t === 'meant') finder?.meant(); if (m.t === 'maybe') { show(m.view); if (m.whole) finder?.soon(); } if (m.t === 'heard' && m.text) heard.push(m.text); } };
+  const line = { open: true, close() {}, send(m) { if (m.t === 'view') show(m.view); if (m.t === 'meant') finder?.meant(); if (m.t === 'words') finder?.pace(m.pace); if (m.t === 'maybe') show(m.view); if (m.t === 'heard' && m.text) heard.push(m.text); } };
   session(line, { rooms, counters: desk, service: () => ({ ...service, empty: () => false }) }); const say = (m) => line.onmessage(JSON.stringify(m)); say({ t: 'hi', id: here.id, key: here.key }); await wait(20); say({ t: 'listen' });
   const bytes = (x) => Buffer.from(Int16Array.from(x, (v) => Math.max(-1, Math.min(1, v)) * 32767).buffer);
   finder = new Finder({ start: (x) => { say({ t: 'talk' }); line.onmessage(bytes(x)); }, more: (x) => line.onmessage(bytes(x)), end: () => say({ t: 'over' }), noise: () => say({ t: 'noise' }) }); finder.near = NEAR;
