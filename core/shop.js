@@ -5,7 +5,7 @@
 // and every line of a bill knows the sentences it came from.
 
 import { amount, isUpiId, latin, sum, total, upi } from './bill.js';
-import { hear } from './hear.js';
+import { clauses, hear } from './hear.js';
 import { alphabet, loose, sound } from './letters.js';
 import { goodsIndex, LANGUAGES } from './lexicon.js';
 
@@ -36,7 +36,16 @@ export function moment(shop) {
     total: bill.status === 'paying' ? total(bill) : 0, asked: shop.asked,
   };
 }
-export const understand = (shop, text) => hear(text, moment(shop), shelfOf(shop));
+export function understand(shop, text) {
+  const shelf = shelfOf(shop), whole = hear(text, moment(shop), shelf), parts = clauses(text, shelf.index); if (!parts) return whole;
+  let now = shop; const all = []; // each part finds the shop as the part before has left it
+  for (const part of parts) { const r = hear(part, moment(now), shelf); if (!r.sure && !r.nothing) return whole; all.push({ ...r, facts: r.facts.map((f) => (f.do === 'cheaper' && !f.good && now.topic ? { ...f, good: now.topic } : f)) }); if (r.facts.length) now = apply(now, { n: now.n + 1, at: 0, facts: r.facts }); }
+  let facts = all.flatMap((r) => r.facts); facts = facts.filter((f, i) => !facts.slice(i + 1).some((g) => JSON.stringify(f) === JSON.stringify(g) || (g.good === f.good && ['want', 'only'].includes(f.do) && ['want', 'only'].includes(g.do)))); // what is said last counts
+  const did = (kind) => facts.some((f) => f.do === kind), named = facts.filter((f) => f.do === 'price'), counts = facts.some((f) => !['topic', 'yes', 'no', 'refuse', 'cheaper'].includes(f.do));
+  if (facts.length > 1) facts = facts.filter((f) => ({ topic: false, no: !counts, refuse: !counts || (bargaining(shop) && !named.some((p) => p.by === 'shop')), cheaper: !named.length && !did('only'), yes: !named.length && bargaining(shop) })[f.do] ?? true); // "I have no change, where can I scan?"
+  const join = (key) => all.flatMap((r) => [...r[key]]), words = parts.map((p) => p.split(/\s+/).length), sum = words.reduce((a, b) => a + b, 0);
+  return { ...whole, facts, sure: true, share: all.reduce((a, r, i) => a + r.share * words[i], 0) / sum, numbers: join('numbers'), goods: join('goods'), strange: join('strange'), kinds: new Set(join('kinds')), say: new Set(join('say')), complete: whole.complete && did('want'), nothing: all.every((r) => r.nothing), parts: parts.length };
+}
 export const buying = (shop) => shop.bill.lines.length > 0 && shop.bill.status !== 'paid';
 /** Is a price being talked over that nobody has agreed to yet? */
 export const bargaining = (shop) => Object.values(shop.talk).some((t) => t.open) || Boolean(shop.bill.ask);

@@ -1,8 +1,8 @@
 // What does Beram make of the sentences in sim/sentences.js? The rules read them first, the rest goes to the language
 // model. Answers are kept in data/minds, so only new questions cost something.
 //
-//   node sim/talk.js all [first … fourth]     with the model (needs a key; the first run costs about half a rupee)
-//   node sim/talk.js rules [first … fourth]   how far do the rules come alone?
+//   node sim/talk.js all [first … fifth]      with the model (needs a key; the first run costs about half a rupee)
+//   node sim/talk.js rules [first … fifth]    how far do the rules come alone?
 //   node sim/talk.js all third third              the same sentences, spoken in loud shops: see sim/spoken.js. third-te: a
 //                                                  Telugu shop has heard the Hindi, Tamil and English ones
 
@@ -28,7 +28,7 @@ const service = real && { async mind(messages, o = {}) {
 } };
 const byEar = (name) => loose(sound(name)).replace(/m\b/g, 'n').replace(/[aeiou]+\b/g, ''); // सुनीता is సునీత
 const FIELDS = ['about', 'good', 'name', 'qty', 'rupees', 'how', 'by'], short = (f) => [f.do, ...FIELDS.filter((k) => f[k] !== undefined && !(k === 'by' && f.do !== 'price')).map((k) => (k === 'name' ? byEar(f[k]) : f[k]))].join(' ');
-const same = (facts, right) => { const got = facts.filter((f) => !f.nod && f.do !== 'topic').map(short).sort().join(' & ') || '-'; const extra = (s) => s.split(' & ').map((x) => x.trim()).sort().join(' & '); return right.map((r) => r.replace(/^((?:tell )?(?:book|back|new)) ([^\d]+?)(?=$| \d)/, (_, a, n) => `${a} ${byEar(n)}`)).some((r) => extra(r) === got || extra(`${r} & yes`) === got || extra(`${r} & code`) === got); };
+const same = (facts, right) => { const got = facts.filter((f) => !f.nod && f.do !== 'topic').map(short).sort().join(' & ') || '-'; const extra = (s) => s.split(' & ').map((x) => x.trim()).sort().join(' & '); return right.map((r) => r.split(' & ').map((x) => x.trim().replace(/^((?:tell )?(?:book|back|new)) ([^\d]+?)(?=$| \d)/, (_, a, n) => `${a} ${byEar(n)}`)).join(' & ')).some((r) => extra(r) === got || extra(`${r} & yes`) === got || extra(`${r} & code`) === got); };
 let good = 0; const wrong = [];
 await Promise.all(list.map(async ({ where, text, said, right }) => {
   let shop = openShop({ ...kind, name: 'S', language: 'te', upi: 's@upi', date: '2026-12-25' }); shop.book = { 'రాములమ్మ': 300, 'సీత': 60 }; const quiet = where === 'empty'; MOMENT[where].forEach((f, i) => { shop = apply(shop, { n: i + 1, at: i, facts: [f] }); });

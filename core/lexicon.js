@@ -40,7 +40,7 @@ for (const l of Object.values(LANGUAGES)) {
   for (const word of list(l.sent)) learn(word, is('sent')); // or was sent, says the customer
   if (l.both) learn(l.both, is('sign', { s: 'want' }));
 }
-const FOR = ['ki', 'ku', 'ke', 'kku', 'ukku', 'kki', 'nnu']; // నలభైకి: for forty; முப்பத்தெட்டுன்னு: "to thirty-eight"
+const FOR = ['ki', 'ku', 'ke', 'kku', 'ukku', 'kki', 'nnu', 'nnaa']; // నలభైకి: for forty; முப்பத்தெட்டுன்னு: "to thirty-eight"
 const ENGLISH = new Set('about after again all already also always am an any around as back bad because been before best better big both but by come could day did does down each else even every few first from fresh get go going gone good got had has have he her him his home how if in into it just know last later let like little long made many me more most mr mrs need never new next nice night no now of off old on once only or our out over own pack people put quite really right said same say see she should since small so some still such sure tell than thank thanks that the their them then there these they thing think this those through till time to today together tomorrow too try two under until up us use very want was way we week well went were what when where which while who why will with without work would year yes yet you your'.split(' '));
 
 /** Everything one spoken word can mean. `guess`: only if it was heard or written a little differently, as రాధ (a name) and రాదు (no). */
@@ -50,13 +50,13 @@ export function meanings(word) {
   if (english?.length) return english; // "ok" is no ఒక
   const found = [...(exact.get(s) ?? []), ...stems.filter(([stem]) => s.startsWith(stem) && s[stem.length] !== 'h').map(([, m]) => m)];
   if (found.length) return found;
-  const m = /n$/.test(l) && !soft.has(l) && soft.get(`${l.slice(0, -1)}m`)?.filter((x) => x.k === 'sign'); if (m?.length) return m.map((x) => ({ ...x, guess: true })); // போதும், heard as పోథుం. Kiran is no gram
-  const near = [...(soft.get(l) ?? []), ...stems.filter(([stem]) => stem.length > 3 && l.startsWith(loose(stem))).map(([, m]) => m)];
-  if (near.length) return near.map((m) => ({ ...m, guess: true }));
-  for (const end of FOR) {
+  for (const end of FOR) { // before anything that is only similar: ఎనిమిదికి is "for eight", not ఎన్ని
     const bare = s.endsWith(end) && s.slice(0, -end.length), n = bare && (exact.get(bare) ?? exact.get(`${bare}u`) ?? soft.get(loose(bare)) ?? []).filter((m) => m.k === 'number' || m.k === 'hundred');
     if (n?.length) return n.map((m) => ({ ...m, price: true, guess: undefined }));
   }
+  const m = /n$/.test(l) && !soft.has(l) && soft.get(`${l.slice(0, -1)}m`)?.filter((x) => x.k === 'sign'); if (m?.length) return m.map((x) => ({ ...x, guess: true })); // போதும், heard as పోథుం. Kiran is no gram
+  const near = [...(soft.get(l) ?? []), ...stems.filter(([stem]) => stem.length > 3 && l.startsWith(loose(stem))).map(([, m]) => m)];
+  if (near.length) return near.map((m) => ({ ...m, guess: true }));
   for (const bare of [/yaa$/.test(s) && s.slice(0, -3), /aa$/.test(s) && `${s.slice(0, -2)}u`]) { const n = bare && exact.get(bare)?.filter((m) => m.k === 'number' || m.k === 'hundred'); if (n?.length) return n; } // పదిహేనా: "fifteen?"
   const h = harden(l); return h.length > 3 ? [...(hard.get(h) ?? []), ...hardStems.filter(([stem]) => h.startsWith(stem)).map(([, m]) => m)].map((m) => ({ ...m, guess: true })) : [];
 }

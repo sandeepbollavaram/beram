@@ -236,6 +236,49 @@ buying | No wait, no onions | drop onion
 paying | Here's two hundred, do you have change? | paid cash
 empty | Tomatoes are thirty nine today | tag tomato 39
 `;
+/** Two or three things in one breath. 25 December 2026, 9:15 am. */
+const FIFTH = `
+asked | సరే ముప్పై ఎనిమిదికి ఇవ్వండి, రెండు కిలోలు వేసేయండి, ఉల్లిపాయ కూడా కిలో | price tomato 38 customer & want tomato 2 & want onion 1 | price tomato 38 both & want tomato 2 & want onion 1
+asked | టమాటా రెండు కిలోలు, బంగాళదుంప మూడు కిలోలు, ఇంకా అర కిలో క్యారెట్ ఇవ్వండి | want tomato 2 & want potato 3 & want carrot 0.5
+asked | నలభై అంటే ఎక్కువ, ముప్పై ఆరు చేసుకుంటే మూడు కిలోలు తీసుకుంటా | price tomato 36 customer & want tomato 3
+asked | కిలో ముప్పై ఐదు చొప్పున నాలుగు కిలోలు ఇవ్వండి | price tomato 35 customer & want tomato 4
+offered | సరే అమ్మా నీ మాటే, ముప్పై ఐదుకే తీసుకో, ఎన్ని కిలోలు కావాలి? | yes | price tomato 35 both | price tomato 35 shop
+offered | ముప్పై ఐదుకి రాదు కానీ ముప్పై ఏడుకి ఇస్తా | price tomato 37 shop
+buying | ఉల్లిపాయ వద్దు, దాని బదులు వంకాయ కిలో వెయ్యి, టమాటా అలాగే ఉంచు | drop onion & want brinjal 1
+buying | టమాటా ఒక కిలో తగ్గించి, బెండకాయ అర కిలో వెయ్యండి | only tomato 1 & want okra 0.5 | want tomato 1 & want okra 0.5
+buying | ఇంకో కిలో ఉల్లిపాయ వేసి మొత్తం ఎంతయిందో చెప్పండి | more onion 1 | want onion 2
+buying | నిమ్మకాయలు పది, కొత్తిమీర రెండు కట్టలు వేసి బిల్లు ఇచ్చేయండి | want lemon 10 & want coriander 2
+buying | పచ్చిమిర్చి కిలో ఎంత? పావు కిలో వెయ్యండి | want chilli 0.25 | ask chilli & want chilli 0.25
+buying | అన్నీ కలిపి ఎంత? నూట పది ఇస్తా | round 110 | code
+buying | టమాటా ఇంకో అరకిలో, ఉల్లిపాయ ఇంకో కిలో పెంచు | more tomato 0.5 & more onion 1
+paying | నూట పది తీసుకుని ఐదు రూపాయలు వదిలేయండి, ఫోన్‌పే చేస్తా | round 110
+paying | సగం క్యాష్ ఇస్తా, మిగతాది ఫోన్‌పే చేస్తా | - | code
+paying | డబ్బులు ఇంట్లో మర్చిపోయా, కమల పేరు మీద రాసుకోండి, రేపు ఇస్తా | book కమల
+empty | ఇవాళ ఇరవై కిలోల టమాటా, పది కిలోల ఉల్లిపాయ వచ్చాయి | stock tomato 20 & stock onion 10
+empty | టమాటా నలభై రెండు, ఉల్లిపాయ ముప్పై ఎనిమిది, బంగాళదుంప ముప్పై రెండు పెట్టు | tag tomato 42 & tag onion 38 & tag potato 32
+empty | క్యారెట్ అయిపోయింది, బెండకాయ మాత్రం ఐదు కిలోలు వచ్చింది | out carrot & stock okra 5
+empty | సీత పాత బాకీ అరవై ఇచ్చేసింది, రాములమ్మ ఇంకా ఎంత ఇవ్వాలి? | back సీత 60 & tell book రాములమ్మ
+asked | दो किलो टमाटर और एक किलो आलू दे दो, पर टमाटर पैंतीस के लगाना | price tomato 35 customer & want tomato 2 & want potato 1
+asked | ठीक है, पैंतीस में तीन किलो पक्का, और धनिया की एक गड्डी भी | price tomato 35 customer & want tomato 3 & want coriander 1 | price tomato 35 both & want tomato 3 & want coriander 1
+offered | पैंतीस में तो नहीं, हाँ सैंतीस में ले जाओ | price tomato 37 shop
+buying | प्याज हटा दो और भिंडी आधा किलो डाल दो, फिर हिसाब कर दो | drop onion & want okra 0.5
+buying | टमाटर तीन किलो कर दो, प्याज उतना ही रहने दो | want tomato 3 | only tomato 3
+paying | एक सौ दस ले लो, पाँच रुपये छोड़ दो | round 110
+empty | आलू बीस किलो और प्याज तीस किलो आया है | stock potato 20 & stock onion 30
+empty | टमाटर बयालीस, प्याज अड़तीस कर दो | tag tomato 42 & tag onion 38
+asked | முப்பத்தாறுக்கு குடுங்க, மூணு கிலோ போடுங்க, வெங்காயமும் ஒரு கிலோ | price tomato 36 customer & want tomato 3 & want onion 1
+offered | முப்பத்தஞ்சுக்கு முடியாது, முப்பத்தேழுன்னா எடுத்துக்கோங்க | price tomato 37 shop
+buying | வெங்காயம் வேண்டாம், உருளைக்கிழங்கு ரெண்டு கிலோ போடுங்க, அவ்ளோதான் | drop onion & want potato 2
+empty | தக்காளி பதினஞ்சு கிலோ, வெங்காயம் இருபது கிலோ வந்திருக்கு | stock tomato 15 & stock onion 20
+asked | Two kilos of tomatoes at thirty five and a kilo of potatoes | price tomato 35 customer & want tomato 2 & want potato 1
+asked | Fine, three kilos, but not more than thirty eight | price tomato 38 customer & want tomato 3
+offered | I can't do thirty five, but thirty seven is fine | price tomato 37 shop
+buying | Drop the onions, make the tomatoes three kilos and tell me the total | drop onion & want tomato 3 | drop onion & only tomato 3
+buying | Half a kilo of okra, six lemons and that's all | want okra 0.5 & want lemon 6
+paying | Keep one hundred and ten, I'm five short | round 110
+empty | Tomatoes are forty two now and we're out of okra | tag tomato 42 & out okra
+empty | Twenty kilos of potatoes came, sell them at thirty three | stock potato 20 33 | stock potato 20 & tag potato 33
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH) };
