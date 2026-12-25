@@ -6,7 +6,7 @@
 
 **Try it: [beram.bollavaramsandeep.workers.dev](https://beram.bollavaramsandeep.workers.dev).** Touch the box and bargain in Telugu, Hindi, Tamil or English, or type.
 
-[The same with sound, 36 seconds](docs/talk.mp4), filmed on the public page. The voices of the customer and the owner are computer voices.
+[The same with sound, 36 seconds](https://beram.bollavaramsandeep.workers.dev/talk.mp4), filmed on the public page. The voices of the customer and the owner are computer voices.
 
 Small shops sell loose goods at a price that is talked over. Billing software wants that price typed in. Beram listens to both people, follows the price until they agree, shows the payment code and prints the bill. When nobody is at the counter it sells by itself, and never below the lowest price the owner allows. Nobody touches a key.
 
