@@ -1,14 +1,25 @@
 // The open line to the server, and Beram's voice coming out of it. What is said on it stands at the top of server/line.js.
+//
+// A line can break at any moment: the Wi-Fi goes, the server starts again, a phone changes its network without saying
+// goodbye. So whatever is said, typed or pressed has a number and is kept until the server has written it down. On the next
+// line it is sent again, in the old order; the server knows the numbers and counts nothing twice.
 
-const KEEP = 10_000; // milliseconds: a sentence that is older is not sent again
+const KEEP = 60_000; // milliseconds: what was said longer ago was said to a customer who has left
+const SILENT = 4000, IDLE = 15_000; // nobody has answered for so long: the line is dead. So long without a word: ask
 
 export class Line {
-  /** on[message.t](message) for every message; on.sound(bytes) for Beram's voice; on.ready() for every new line. */
-  constructor(on) { this.on = on; this.tries = 0; this.socket = this.next = null; this.talk = []; this.later = []; this.since = 0; this.dial(); }
+  /**
+   * on[message.t](message) for every message; on.sound(bytes) for Beram's voice; on.ready() for every new line;
+   * on.away() when there has been none for two seconds; on.gone() when something said was too old to be sent.
+   */
+  constructor(on, { origin = location.origin, storage = null, patience = SILENT } = {}) {
+    Object.assign(this, { on, origin, storage, patience, socket: null, next: null, tries: 0, kept: [], speaking: null, number: 0, asked: 0, last: 0, since: Date.now(), told: false, leaving: 0 });
+    this.watch = setInterval(() => this.look(), 500); globalThis.addEventListener?.('online', () => this.dial()); this.dial();
+  }
 
   /** The shop of this device: { id, key, copy: { opening, journal } }. Only sample shops have a copy. */
-  get shop() { try { return JSON.parse(localStorage.getItem('beram')) ?? {}; } catch { return {}; } }
-  set shop(shop) { try { localStorage.setItem('beram', JSON.stringify(shop)); } catch { /* private window: then the shop lasts as long as the line */ } }
+  get shop() { try { return JSON.parse((this.storage ?? localStorage).getItem('beram')) ?? {}; } catch { return this.memory ?? {}; } }
+  set shop(shop) { this.memory = shop; try { (this.storage ?? localStorage).setItem('beram', JSON.stringify(shop)); } catch { /* private window: then the shop lasts as long as the page */ } }
   note({ t, id, key, opening, entry }) {
     if (t === 'shop') this.shop = { id, key, ...(opening && { copy: { opening, journal: [] } }) }; else if (t === 'opening') this.shop = { ...this.shop, copy: { opening, journal: [] } };
     else if (t === 'entry') { const shop = this.shop; if (shop.copy) { shop.copy.journal.push(entry); this.shop = shop; } }
@@ -16,33 +27,51 @@ export class Line {
 
   dial() {
     if (this.next) return;
-    const s = this.next = new WebSocket(`${location.origin.replace('http', 'ws')}/line`); s.binaryType = 'arraybuffer';
-    s.onopen = () => s.send(JSON.stringify({ t: 'hi', ...this.shop, language: this.language }));
+    const s = this.next = new WebSocket(`${this.origin.replace('http', 'ws')}/line`), late = setTimeout(() => s.close(), 8000); let known; s.binaryType = 'arraybuffer';
+    s.onopen = () => { const { shop } = this; known = shop.copy?.journal.length; s.send(JSON.stringify({ t: 'hi', ...shop, language: this.language })); };
     s.onmessage = ({ data }) => {
+      this.last = Date.now(); if (s === this.socket) this.asked = 0;
       if (typeof data !== 'string') { this.on.sound(data); return; }
-      const m = JSON.parse(data); this.note(m);
-      if (m.t === 'anew') this.dial(); else if (m.t === 'heard') this.talk = [];
+      const m = JSON.parse(data); this.note(m); if (m.t === 'shop') known = undefined; else if (m.t === 'entry' && this.next === s) known++;
+      if (m.t === 'done') this.kept = this.kept.filter((x) => x.k !== m.k); else if (m.t === 'anew') this.leaving = Date.now();
       if (m.t === 'view' && this.next === s) { // the line is ready, the one before may go
-        const old = this.socket; this.socket = s; this.next = null; this.tries = 0; old?.close(); this.on.ready?.();
-        for (const x of [...this.later.splice(0), ...(Date.now() - this.since < KEEP ? this.talk : [])]) s.send(x);
+        clearTimeout(late); if (known !== undefined && this.shop.copy.journal.length !== known) { this.next = null; s.onclose = null; s.close(); this.dial(); return; } // meanwhile the old line has written something down that the new one does not know
+        const old = this.socket; Object.assign(this, { socket: s, next: null, tries: 0, asked: 0, told: false, leaving: 0 }); if (old) { old.onclose = old.onmessage = null; old.close(); }
+        this.on.ready?.(); const fresh = this.kept.filter((x) => !x.spoken || x === this.speaking || Date.now() - x.at < KEEP); if (fresh.length < this.kept.length) this.on.gone?.();
+        this.kept = fresh; for (const x of fresh) for (const part of x.parts) s.send(part);
       }
       this.on[m.t]?.(m);
     };
     s.onclose = ({ code }) => {
-      if (this.next === s) this.next = null; else if (this.socket === s) this.socket = null; else return;
-      if (code !== 4000 && !this.socket) setTimeout(() => { if (!this.socket) this.dial(); }, Math.min(8000, 300 * 2 ** this.tries++)); // 4000: nobody was there. The next word opens a new line
+      clearTimeout(late); if (this.next === s) this.next = null; else if (this.socket === s) { this.socket = null; this.since = Date.now(); } else return;
+      if (code !== 4000 && !this.socket) setTimeout(() => { if (!this.socket) this.dial(); }, Math.min(8000, 300 * 2 ** this.tries++)); else if (code === 4000) this.told = true; // nobody was there. The next word opens a new line
     };
   }
+  /** Twice a second: is somebody still there? */
+  look() {
+    const now = Date.now(), { socket } = this;
+    if (socket && this.asked && now - this.asked > this.patience) { socket.onclose = socket.onmessage = null; socket.close(); this.socket = null; this.asked = 0; this.since = now; this.dial(); return; }
+    if (socket && !this.asked && now - this.last > IDLE) this.ask();
+    if (this.leaving && (!this.kept.length || now - this.leaving > 15_000)) { this.leaving = 0; this.dial(); } // between two sentences
+    if (!socket && !this.told && now - this.since > 2000) { this.told = true; this.on.away?.(); }
+  }
+  ask() { if (this.socket?.readyState === WebSocket.OPEN) { this.asked = Date.now(); this.socket.send('{"t":"ping"}'); } }
+
   send(message) {
-    const bytes = message instanceof ArrayBuffer, data = bytes ? message : JSON.stringify(message), kind = message.t;
-    if (kind === 'talk') { this.talk = [data]; this.since = Date.now(); this.speaking = true; } else if (this.speaking) this.talk.push(data);
-    if (kind === 'over') this.speaking = false; if (kind === 'noise') { this.speaking = false; this.talk = []; }
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(data); else { if (['text', 'press'].includes(kind)) this.later.push(data); this.dial(); }
+    const bytes = message instanceof ArrayBuffer, { t } = message;
+    if (['talk', 'text', 'press'].includes(t)) { // these must arrive
+      const k = message.k ?? (this.number = Math.max(this.number + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000))), one = { k, at: Date.now(), spoken: t === 'talk', parts: [] };
+      message = { ...message, k }; this.kept.push(one); if (one.spoken) this.speaking = one; else one.parts.push(JSON.stringify(message));
+    }
+    const data = bytes ? message : JSON.stringify(message), part = bytes || ['talk', 'over', 'noise'].includes(t);
+    if (part) { this.speaking?.parts.push(data); if (t === 'noise') this.kept = this.kept.filter((x) => x !== this.speaking); if (t === 'over' || t === 'noise') { if (this.speaking) this.speaking.at = Date.now(); this.speaking = null; } }
+    if (this.socket?.readyState === WebSocket.OPEN) { this.socket.send(data); if (['over', 'text', 'press'].includes(t) && !this.asked) this.ask(); } else this.dial();
   }
   /** Samples from -1 to 1, sent as 16 bit. */
   sound(samples) { const out = new Int16Array(samples.length); for (let i = 0; i < samples.length; i++) out[i] = Math.max(-1, Math.min(1, samples[i])) * 32767; this.send(out.buffer); }
   /** Another language: a new sample shop. */
-  anew(language) { this.language = language; this.shop = {}; const old = [this.socket, this.next]; this.socket = this.next = null; for (const s of old) s?.close(); this.dial(); }
+  anew(language) { this.language = language; this.shop = {}; this.kept = []; this.speaking = null; const old = [this.socket, this.next]; this.socket = this.next = null; for (const s of old) s?.close(); this.dial(); }
+  close() { clearInterval(this.watch); for (const s of [this.socket, this.next]) if (s) { s.onclose = null; s.close(); } this.socket = this.next = null; }
 }
 
 /** Plays a voice while it is still being made. */
@@ -56,7 +85,12 @@ export class Voice {
     const node = this.context.createBufferSource(); node.buffer = buffer; node.connect(this.context.destination);
     this.end = Math.max(this.end, this.context.currentTime + (this.end ? 0 : 0.04)); node.start(this.end); this.end += buffer.duration; this.nodes.add(node); node.onended = () => this.nodes.delete(node);
   }
+  /** No sound has come: perhaps the device itself can speak this language. Otherwise the words on the screen are enough. */
+  own(text, language, over) {
+    const voice = globalThis.speechSynthesis?.getVoices().find((v) => v.lang.replace('_', '-').startsWith(language.slice(0, 2))); if (!voice) { over(); return; }
+    const said = new SpeechSynthesisUtterance(text); Object.assign(said, { voice, lang: voice.lang, onend: over, onerror: over }); speechSynthesis.cancel(); speechSynthesis.speak(said);
+  }
   /** Milliseconds it still speaks. */
   get left() { return this.context ? Math.max(0, (this.end - this.context.currentTime) * 1000) : 0; }
-  stop() { for (const n of this.nodes) n.stop(); this.nodes.clear(); this.end = 0; }
+  stop() { for (const n of this.nodes) n.stop(); this.nodes.clear(); this.end = 0; globalThis.speechSynthesis?.cancel(); }
 }

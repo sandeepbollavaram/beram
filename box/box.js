@@ -9,6 +9,8 @@ const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show
 const HINT = { te: ['పెట్టెను తాకి, మామూలుగా మాట్లాడండి', 'లేదా ఇక్కడ రాయండి'], hi: ['डिब्बे को छुएँ और आम बात करें', 'या यहाँ लिखें'], ta: ['பெட்டியைத் தொட்டு, சாதாரணமா பேசுங்க', 'அல்லது இங்கே எழுதுங்க'], en: ['Touch the box and talk as you always do', 'or type here'] };
 const ENOUGH = { te: 'ఈరోజుకి వినడం అయిపోయింది. ఇక్కడ రాయండి.', hi: 'आज का सुनना पूरा हुआ। यहाँ लिखिए।', ta: 'இன்னைக்கு கேட்டது போதும். இங்க எழுதுங்க.', en: 'Enough listening for today. Please type.' };
 const PAY = { te: 'నమూనా చెల్లింపు', hi: 'नमूना भुगतान', ta: 'மாதிரி கட்டணம்', en: 'Pretend to pay' };
+const AGAIN = { te: 'ఇంకోసారి చెప్పండి', hi: 'एक बार फिर बोलिए', ta: 'இன்னொரு தடவை சொல்லுங்க', en: 'Please say that once more' };
+const AWAY = { te: 'ఇంటర్నెట్ కోసం చూస్తున్నాను…', hi: 'इंटरनेट का इंतज़ार…', ta: 'இன்டர்நெட்டுக்காகக் காத்திருக்கேன்…', en: 'Waiting for the internet…' };
 const WAIT = { te: 'ఒక్క క్షణం…', hi: 'एक पल…', ta: 'ஒரு நிமிஷம்…', en: 'One moment…' };
 const el = (tag, className, ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.filter((x) => x !== null && x !== undefined && x !== false)); return e; };
 let view = null, maybe = null, bill = null, quiet = 0, saying = '', stood = ['', false];
@@ -39,27 +41,30 @@ async function paper() {
 const write = (text, mine = false, passing = false) => { words.textContent = text; words.classList.toggle('mine', mine); if (!passing) stood = [text, mine]; };
 
 // ---------- the line ----------
-const silent = () => { clearTimeout(quiet); saying = ''; mark('speaks', false); mic.finder?.strict(false); };
+const silent = () => { clearTimeout(quiet); saying = ''; mark('speaks', false); mic.finder?.strict(false); }, tell = (what) => write(what[view?.language ?? 'te'], true, true);
+let tongue = 'te';
 const line = new Line({
-  ready: () => { if (mic.open) line.send({ t: 'listen' }); },
+  ready: () => { if (mic.open) line.send({ t: 'listen' }); if (scene.classList.contains('lost')) { mark('lost', false); write(...stood); } },
+  away: () => { mark('lost', true); mark('busy', false); tell(AWAY); }, gone: () => tell(AGAIN),
   view: ({ view: next }) => { const first = !view || view.language !== next.language; view = next; maybe = null; if (first) { if (!mic.open) write(HINT[view.language][0], true); input.placeholder = HINT[view.language][1]; document.querySelectorAll('.tongues button').forEach((b) => b.classList.toggle('now', b.dataset.l === view.language)); } draw(); paper(); },
   words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise
   meant: () => mic.finder?.meant(),
-  say: ({ text, rate }) => { write(text, true); if (!rate) return; saying = text; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
-  sound: (bytes) => { if (saying) voice.add(bytes); }, said: () => { clearTimeout(quiet); quiet = setTimeout(silent, voice.left + 200); },
-  trouble: ({ why }) => { if (why === 'no_key') input.focus(); else if (why === 'enough') { write(ENOUGH[view.language], true); listen(false); input.focus(); } else if (why === 'busy' || why === 'ear_lost') write(WAIT[view?.language ?? 'te'], true, true); console.warn('Beram:', why); },
+  say: ({ text, language, rate }) => { write(text, true); if (!rate) return; saying = text; tongue = language; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
+  sound: (bytes) => { if (saying) voice.add(bytes); }, said: ({ silent: none }) => { clearTimeout(quiet); if (none && saying) voice.own(saying, tongue, () => { line.send({ t: 'quiet' }); silent(); }); else quiet = setTimeout(silent, voice.left + 200); },
+  trouble: ({ why }) => { if (why === 'no_key') input.focus(); else if (why === 'enough') { write(ENOUGH[view.language], true); listen(false); input.focus(); } else if (why === 'again') tell(AGAIN); else if (why === 'busy' || why === 'ear_lost') tell(WAIT); console.warn('Beram:', why); },
 });
 line.language = (navigator.language ?? 'te').slice(0, 2);
 const mic = new Mic({
-  start: (sound) => { line.send({ t: 'talk', k: Date.now() }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over' }),
+  start: (sound) => { line.send({ t: 'talk' }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over' }),
   noise: () => { line.send({ t: 'noise' }); mark('busy', false); if (maybe) { maybe = null; draw(); } }, level: (v) => scene.style.setProperty('--loud', v.toFixed(2)), gone: () => mark('on', false),
+  away: () => { mark('on', false); mark('lost', true); }, back: () => { mark('lost', false); mark('on', true); line.send({ t: 'listen' }); },
 });
-async function listen(on) { if (on && !mic.open) { try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.open) { mic.stop(); mark('on', false); mark('busy', false); } }
+async function listen(on) { if (on && !mic.open) { try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.wanted) { mic.stop(); for (const m of ['on', 'busy', 'lost']) mark(m, false); } }
 
 // ---------- hands ----------
-$('.box').addEventListener('click', (e) => { if (e.target.closest('.mute')) listen(!mic.open); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
+$('.box').addEventListener('click', (e) => { if (e.target.closest('.mute')) listen(!mic.wanted); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
 phone.addEventListener('click', () => { if (phone.classList.contains('done')) return; phone.classList.add('done'); line.send({ t: 'pay' }); setTimeout(() => { phone.classList.remove('up'); setTimeout(() => phone.classList.remove('done'), 600); }, 1500); });
 $('.type').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', text }); input.value = ''; });
 $('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) { view = null; bill = null; line.anew(l); } });

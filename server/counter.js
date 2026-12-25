@@ -15,30 +15,28 @@ const LATE = 30_000; // so long Beram waits for a payment before it says that no
 export function counters({ rooms }) {
   const turns = new Map(); // how often Beram has spoken in a shop: it does not always use the same words
   const tongues = new Map(); // the language of the last customer
+  const watched = new Set(); // bills that are about to close
   const show = (id, shop) => rooms.tell(id, { t: 'view', view: view(shop) });
 
   const aloud = (id, shop, plan) => { const l = tongues.get(id) ?? shop.language; rooms.speak(id, say(plan, l), l); };
   /** After "he gave the money": if nobody objects, the bill is closed. The server watches the clock, so it also works when the page is gone. */
   function watch(id, shop) {
-    const { closing } = shop; if (!closing) return;
-    const later = (ms, what) => setTimeout(() => what().catch(console.error), ms).unref?.(), same = (now) => now?.closing?.n === closing.n;
+    const { closing } = shop, name = `${id} ${closing?.n}`; if (!closing || watched.has(name)) return;
+    const later = (ms, what) => { watched.add(name); setTimeout(() => { watched.delete(name); what().catch(console.error); }, ms); }, same = (now) => now?.closing?.n === closing.n;
     if (closing.until === 'money') later(LATE, async () => { const now = rooms.look(id); if (same(now)) aloud(id, now, { act: 'late', sum: closing.total }); });
     else if (shop.settings.check === 'moment') later(MOMENT, async () => { const { after, entry } = await rooms.write(id, (now) => (same(now) ? { by: 'beram', facts: [{ do: 'confirm' }] } : null)); if (entry) { show(id, after); aloud(id, after, { act: 'thanks' }); } });
   }
   /** Writes facts, then Beram's own answer to them. -> { after, plan } */
   async function write(id, make) {
-    const { before, after, entry } = await rooms.write(id, make);
-    if (!entry) return { after, plan: null };
-    const reply = answer(before, after, entry, entry);
-    let shop = after;
-    if (reply?.facts.length) shop = (await rooms.write(id, () => ({ by: 'beram', facts: reply.facts }))).after;
-    show(id, shop); watch(id, shop);
-    return { after: shop, plan: reply?.plan ?? null };
+    const { after, entry, reply, saved } = await rooms.write(id, make, answer);
+    if (entry) { show(id, after); watch(id, after); }
+    return { after, plan: reply?.plan ?? null, saved };
   }
 
-  /** A new product gets its names in the other languages, while the talk goes on. */
-  async function christen(id, shop, service) {
-    const g = shop.goods.at(-1), [[own, said]] = Object.entries(g.names), { names: all, also } = await names(said, service);
+  /** A new product gets its names in the other languages, while the talk goes on. If nobody can say them now, then later. */
+  async function christen(id, g, service, tries = 0) {
+    const [[own, said]] = Object.entries(g.names), found = await names(said, service).catch((e) => { if (tries < 4) setTimeout(() => christen(id, g, service, tries + 1).catch(console.error), 5000 * 6 ** tries).unref?.(); else console.error(e.message); return null; }); if (!found || !rooms.look(id)) return;
+    const { names: all, also } = found;
     const { after, entry } = await rooms.write(id, (now) => { const it = now.goods.find((x) => x.id === g.id); return it && Object.keys(all).length ? { by: 'beram', facts: [{ do: 'good', value: { ...it, names: { ...all, [own]: said }, also: [...new Set([...(it.also ?? []), ...(all[own] && all[own] !== said ? [all[own]] : []), ...also])] } }] } : null; });
     if (entry) show(id, after);
   }
@@ -50,15 +48,17 @@ export function counters({ rooms }) {
       const meant = await think(text, shop, { service, by, before });
       const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
       tongues.set(id, language);
-      const { after, plan } = await write(id, () => ({ said: text, by, ...(k && { k }), facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
-      if (service && after.goods.length > shop.goods.length) christen(id, after, service).catch((e) => console.error(e.message));
+      const { after, plan, saved } = await write(id, () => ({ said: text, by, ...(k && { k }), facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
+      if (service && after.goods.length > shop.goods.length) christen(id, after.goods.at(-1), service).catch(console.error);
       const did = meant.facts.some((f) => !f.nod);
-      if (!plan) return { text: null, language, did };
+      if (!plan) return { text: null, language, did, saved };
       const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn);
-      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, did };
+      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, did, saved };
     },
     /** A button, or the owner's page. */
-    async press(id, facts, by = null) { const { after, plan } = await write(id, () => ({ by, facts })); return { text: plan && say(plan, after.language), language: after.language }; },
+    async press(id, facts, { by = null, k = null } = {}) { const { after, plan, saved } = await write(id, () => ({ by, ...(k && { k }), facts })); return { text: plan && say(plan, after.language), language: after.language, saved }; },
+    /** The server was away: a bill that was about to close still does. */
+    wake: (id) => { const shop = rooms.look(id); if (shop) watch(id, shop); },
 
     /** The owner's phone reports money: { rupees, ref } */
     async money(id, notice) { const { after, plan } = await write(id, () => ({ by: 'phone', facts: [{ do: 'money', rupees: notice.rupees, ...(notice.ref && { ref: notice.ref }) }] })); if (plan) aloud(id, after, plan); return after; },

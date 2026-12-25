@@ -75,21 +75,45 @@ export class Finder {
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length, spread = (list) => { const m = mean(list); return Math.sqrt(mean(list.map((x) => (x - m) ** 2))); };
 function join(frames) { const all = new Float32Array(frames.length * FRAME); frames.forEach((f, i) => all.set(f, i * FRAME)); return all; }
 
-/** The microphone of a browser. */
+/**
+ * The microphone of a browser. It comes back by itself: when a call has taken it, when somebody has pulled the plug for a
+ * moment, when the phone was asleep. on.away() and on.back() tell of it, on.gone() that it may not be used any more.
+ */
 export class Mic {
-  constructor(on) { this.on = on; }
+  constructor(on) {
+    this.on = on; this.wanted = false; this.near = null;
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.open) this.stay(); });
+  }
   get open() { return Boolean(this.stream); }
   /** A soft microphone is turned up, equally for the whole sentence. */
   louder(samples) { return this.gain > 1 ? samples.map((x) => Math.max(-1, Math.min(1, x * this.gain))) : samples; }
-  async start() {
+  async start() { this.wanted = true; try { await this.begin(); } catch (e) { this.wanted = false; throw e; } }
+  stop() { this.wanted = false; this.end(); }
+
+  async begin() {
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false } }); // the browser would make far people as loud as near ones
     try {
       this.context = new AudioContext({ sampleRate: RATE }); await this.context.audioWorklet.addModule('/worklet.js'); this.context.resume();
-      this.finder = new Finder({ ...this.on, start: (s) => { this.gain = this.finder.near === null ? 1 : Math.max(1, Math.min(8, 10 ** ((-20 - this.finder.near) / 20))); this.on.start(this.louder(s)); }, more: (s) => this.on.more(this.louder(s)) }); const node = new AudioWorkletNode(this.context, 'sound', { numberOfOutputs: 0 });
-      node.port.onmessage = ({ data }) => this.finder?.push(data); this.context.createMediaStreamSource(this.stream).connect(node);
-      this.stream.getTracks()[0].onended = () => { this.stop(); this.on.gone?.(); };
-      this.awake = await navigator.wakeLock?.request('screen').catch(() => null); // the counter's screen stays on
-    } catch (e) { this.stop(); throw e; }
+      this.finder = new Finder({ ...this.on, start: (s) => { this.gain = this.finder.near === null ? 1 : Math.max(1, Math.min(8, 10 ** ((-20 - this.finder.near) / 20))); this.on.start(this.louder(s)); }, more: (s) => this.on.more(this.louder(s)) }); this.finder.near = this.near;
+      const node = new AudioWorkletNode(this.context, 'sound', { numberOfOutputs: 0 }); let last = Date.now();
+      node.port.onmessage = ({ data }) => { last = Date.now(); this.finder?.push(data); }; this.context.createMediaStreamSource(this.stream).connect(node);
+      this.stream.getTracks()[0].onended = () => this.revive();
+      this.watch = setInterval(() => { if (this.context.state !== 'running') this.context.resume(); if (document.hidden) last = Date.now(); else if (Date.now() - last > 3000) this.revive(); }, 1000); // no sound at all, not even silence
+      await this.stay();
+    } catch (e) { this.end(); throw e; }
   }
-  stop() { if (this.finder?.speaking) this.on.end(); this.stream?.getTracks().forEach((t) => t.stop()); this.context?.close(); this.awake?.release(); this.stream = this.context = this.finder = this.awake = null; this.on.level?.(0); }
+  /** The counter's screen stays on. */
+  async stay() { this.awake = await navigator.wakeLock?.request('screen').catch(() => null); }
+  end() {
+    if (this.finder?.speaking) this.on.end(); this.near = this.finder?.near ?? this.near; clearInterval(this.watch);
+    this.stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); this.context?.close().catch(() => {}); this.awake?.release().catch(() => {}); this.stream = this.context = this.finder = this.awake = null; this.on.level?.(0);
+  }
+  async revive() {
+    if (this.reviving) return; this.reviving = true; this.end(); this.on.away?.();
+    for (let wait = 200; this.wanted && !this.stream; wait = Math.min(5000, wait * 2)) {
+      await new Promise((r) => { setTimeout(r, wait); }); if (!this.wanted) break;
+      try { await this.begin(); this.on.back?.(); } catch (e) { if (e.name === 'NotAllowedError') { this.wanted = false; this.on.gone?.(); } }
+    }
+    this.reviving = false;
+  }
 }
