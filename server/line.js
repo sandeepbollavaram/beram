@@ -5,6 +5,8 @@
 //             {t:'talk', k} bytes … {t:'over'}  somebody speaks (16 kHz, 16 bit, mono). {t:'noise'}: it was nothing
 //             {t:'quiet'}                    somebody interrupts Beram
 //             {t:'text', text} {t:'press', facts}
+//             {t:'pay'}                      sample shops only: somebody pretends to pay the bill
+//             {t:'pair'}                     a key for the owner's phone, please
 //   server -> {t:'shop', id, key, opening}   the sample shop that was opened
 //             {t:'entry', entry}             the journal of a sample shop: its phone keeps a copy and brings it along next time
 //             {t:'view', view}               the counter as it is; every device of the shop gets it
@@ -12,6 +14,7 @@
 //             {t:'heard', text, ms}          the whole sentence
 //             {t:'say', text, rate} bytes … {t:'said'}     Beram speaks
 //             {t:'trouble', why}             no_key, bad_key, busy, ear_lost, enough (the purse is empty), broken
+//             {t:'paired', key}              what the owner's phone has to send along with a payment message
 //             {t:'anew'}                     this line ends soon: please open the next one. Closed with 4000: nobody was there
 //
 // If a line breaks in the middle of a sentence, the device sends the sentence again on the next one. `k` is its number, so
@@ -19,6 +22,7 @@
 
 import { LANGUAGES } from '../core/lexicon.js';
 import { loose, rewrite, sound } from '../core/letters.js';
+import { total } from '../core/bill.js';
 import { pieces, split } from '../core/hear.js';
 import { bargaining, shelfOf, tidy } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
@@ -97,13 +101,14 @@ export function session(line, { rooms, counters, service = null, sample, limits 
     if (turn || waiting.length) return;
     if (limits.idle && clock() - used > limits.idle * 1000) line.close(4000); else if (limits.life && clock() - born > limits.life * 1000) { born = Infinity; send({ t: 'anew' }); }
   }, 1000); let born = clock(); watch.unref?.();
-  line.onclose = () => { clearInterval(watch); ear?.close(); room?.watchers.delete(send); saying.stop(); };
+  const mouth = (text, language) => speak(text, language, 0).catch(console.error);
+  line.onclose = () => { clearInterval(watch); ear?.close(); room?.watchers.delete(send); if (room?.mouth === mouth) room.mouth = null; saying.stop(); };
   line.onmessage = (data) => {
     used = clock();
     if (typeof data !== 'string') { if (turn) ear?.sound(data); return; }
     let m; try { m = JSON.parse(data); } catch { return; }
     if (m.t === 'hi' && !room) { hello(m).catch((e) => { console.error(e); line.close(1011); }); return; }
-    if (!room) return;
-    if (m.t === 'talk') begin({ k: Number(m.k) || null }); else if (m.t === 'listen') listen(); else if (m.t === 'over') end({ by: m.by ?? null }); else if (m.t === 'noise') end({ noise: true }); else if (m.t === 'quiet') { saying.stop(); saying.until = 0; } else if (m.t === 'text' && typeof m.text === 'string') { const at = clock(); work = work.then(() => take(m.text.slice(0, 300), { at, ended: at, typed: true, by: m.by ?? null })).catch(console.error); } else if (m.t === 'press' && Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && tidy(f))) counters.press(id, m.facts.map(tidy), m.by ?? null).then((r) => r.text && speak(r.text, r.language, 0)).catch(console.error);
+    if (!room) return; if (['talk', 'listen', 'text'].includes(m.t)) room.mouth = mouth;
+    if (m.t === 'talk') begin({ k: Number(m.k) || null }); else if (m.t === 'listen') listen(); else if (m.t === 'pay' && room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') counters.money(id, { rupees: total(room.shop.bill) }).catch(console.error); else if (m.t === 'pair') rooms.pair(id).then(async (key) => { await counters.press(id, [{ do: 'settings', value: { phone: true } }]); send({ t: 'paired', key }); }).catch(console.error); else if (m.t === 'over') end({ by: m.by ?? null }); else if (m.t === 'noise') end({ noise: true }); else if (m.t === 'quiet') { saying.stop(); saying.until = 0; } else if (m.t === 'text' && typeof m.text === 'string') { const at = clock(); work = work.then(() => take(m.text.slice(0, 300), { at, ended: at, typed: true, by: m.by ?? null })).catch(console.error); } else if (m.t === 'press' && Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && tidy(f))) counters.press(id, m.facts.map(tidy), m.by ?? null).then((r) => r.text && speak(r.text, r.language, 0)).catch(console.error);
   };
 }

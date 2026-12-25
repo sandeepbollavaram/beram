@@ -22,6 +22,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .open .sum { color: var(--pencil); } .is-paid .sum { color: var(--leaf); }
 .before { font-size: 16cqw; font-weight: 600; color: var(--pencil); } .before s { text-decoration: line-through .09em var(--rust); margin: 0 .16em; }
 .show svg { width: 87cqw; } .show svg ~ .sum { font-size: min(26cqw, calc(100cqw / var(--long, 3))); }
+/* sample shops: your own phone comes up from below, and you can pretend to pay */
+.phone { position: absolute; right: .7vw; bottom: -2vh; width: 7.7vw; aspect-ratio: .5; padding: 0 .4vw 2vh; border: .42vw solid #101114; border-bottom: 0; border-radius: 1.3vw 1.3vw 0 0; outline: 1px solid #ffffff38; background: #fff; color: var(--ink); display: grid; align-content: center; justify-items: center; gap: 1vh; transform: translateY(110%); transition: transform .55s cubic-bezier(.2, .8, .2, 1), background .2s; box-shadow: 0 0 5vh #0006; }
+.phone.up { transform: none; } .phone b { font: 800 clamp(16px, 2.1vw, 44px)/1 'Anek Latin'; } .phone span { font-size: clamp(10px, .95vw, 18px); line-height: 1.25; font-weight: 600; padding: .5em .8em .35em; border-radius: 9em; background: var(--ink); color: #fff; }
+.phone svg { display: none; width: 60%; } .phone path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; animation: tick .4s .1s both; } @keyframes tick { from { stroke-dashoffset: 30; } }
+.phone.done { background: var(--leaf); } .phone.done svg { display: block; } .phone.done :is(b, span) { display: none; }
+.wait.look { width: 30%; animation: look 1.1s ease-in-out infinite alternate; } @keyframes look { to { transform: translateX(233%); } }
 .wait { position: absolute; inset: auto 0 0; height: 4cqh; background: var(--sun); transform-origin: 0 0; animation: run 3s linear forwards; } @keyframes run { to { transform: scaleX(0); } }
 
 /* the bill comes out behind the signboard */
@@ -45,5 +51,6 @@ footer { position: fixed; inset: auto auto 0 0; padding: 2vh 6vw; display: flex;
   .scene:has(.bill:not(.torn)), .scene { --down: 0vh; } .wall, .case, .sign, .led, .mute { display: none; }
   .box { inset: 0 0 23vh; height: auto; aspect-ratio: auto; } .screen { inset: 0; width: auto; height: auto; border-radius: 0; } .knob { inset: auto 0 0; width: 100%; height: 8px; border-radius: 0; background: #3b372f; } .on .knob { background: var(--leaf); } .busy .knob { background: var(--sun); } .speaks .knob { background: var(--rust); }
   .talk { inset: auto 5vw 7vh; height: 15vh; } .words { min-height: 0; height: 100%; align-items: center; justify-content: center; text-align: center; font-size: clamp(18px, 5.2vw, 30px); } .chalk { display: none; }
-  .slot { inset: 0 8vw 23vh; width: auto; height: auto; z-index: 2; } footer { padding: 1vh 5vw; } .type input { width: 44vw; } footer { gap: 12px; }
+  .phone { inset: auto 12vw 27vh; width: auto; height: 6.4vh; aspect-ratio: auto; border: 0; border-radius: 9em; padding: 0; background: var(--sun); grid-auto-flow: column; justify-content: center; align-items: center; gap: .6em; opacity: 0; pointer-events: none; transform: scale(.94); transition: .25s; box-shadow: none; outline: 0; z-index: 1; } .phone.up { opacity: 1; pointer-events: auto; } .phone b { font-size: 24px; } .phone span { font-size: 17px; background: none; color: inherit; padding: .2em 0 0; } .phone svg { width: 34px; }
+  .slot { inset: 0 8vw 23vh; width: auto; height: auto; z-index: 2; } footer { padding: 1vh 5vw; } .type input { width: 38vw; } footer { gap: 12px; }
 }

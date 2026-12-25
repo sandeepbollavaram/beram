@@ -33,7 +33,8 @@ for (const l of Object.values(LANGUAGES)) {
   }
   for (const [s, words] of Object.entries(l.signs)) for (const word of list(words)) learn(word, is('sign', { s }));
   for (const k of ['money', 'cash', 'gave', 'joined', 'pending', 'alone', 'fill']) for (const word of list(l[k])) learn(word, is(k));
-  for (const word of list(l.came)) learn(word, is('landed')); // money that has arrived
+  for (const word of list(l.came)) learn(word, is('landed')); // money that has arrived, says the owner
+  for (const word of list(l.sent)) learn(word, is('sent')); // or was sent, says the customer
   if (l.both) learn(l.both, is('sign', { s: 'want' }));
 }
 const FOR = ['ki', 'ku', 'ke', 'kku', 'ukku', 'kki']; // నలభైకి: for forty

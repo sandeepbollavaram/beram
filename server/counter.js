@@ -10,16 +10,20 @@ import { paid } from '../core/money.js';
 import { names, think } from './mind.js';
 
 const MOMENT = 3000; // milliseconds to say "no" before a bill is closed
+const LATE = 30_000; // so long Beram waits for a payment before it says that nothing has come
 
 export function counters({ rooms }) {
   const turns = new Map(); // how often Beram has spoken in a shop: it does not always use the same words
+  const tongues = new Map(); // the language of the last customer
   const show = (id, shop) => rooms.tell(id, { t: 'view', view: view(shop) });
 
-  /** After "he gave the money": if nobody objects, the bill is closed. The server watches the clock, so it also works when the phone is gone. */
+  const aloud = (id, shop, plan) => { const l = tongues.get(id) ?? shop.language; rooms.speak(id, say(plan, l), l); };
+  /** After "he gave the money": if nobody objects, the bill is closed. The server watches the clock, so it also works when the page is gone. */
   function watch(id, shop) {
-    if (!shop.closing || shop.settings.check !== 'moment') return;
-    const { n } = shop.closing;
-    setTimeout(() => rooms.write(id, (now) => (now.closing?.n === n ? { by: 'beram', facts: [{ do: 'confirm' }] } : null)).then(({ after, entry }) => { if (entry) show(id, after); }).catch(console.error), MOMENT).unref?.();
+    const { closing } = shop; if (!closing) return;
+    const later = (ms, what) => setTimeout(() => what().catch(console.error), ms).unref?.(), same = (now) => now?.closing?.n === closing.n;
+    if (closing.until === 'money') later(LATE, async () => { const now = rooms.look(id); if (same(now)) aloud(id, now, { act: 'late', sum: closing.total }); });
+    else if (shop.settings.check === 'moment') later(MOMENT, async () => { const { after, entry } = await rooms.write(id, (now) => (same(now) ? { by: 'beram', facts: [{ do: 'confirm' }] } : null)); if (entry) { show(id, after); aloud(id, after, { act: 'thanks' }); } });
   }
   /** Writes facts, then Beram's own answer to them. -> { after, plan } */
   async function write(id, make) {
@@ -45,6 +49,7 @@ export function counters({ rooms }) {
     async sentence(id, text, { by = null, k = null, before = [], shop, service = null }) {
       const meant = await think(text, shop, { service, by, before });
       const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
+      tongues.set(id, language);
       const { after, plan } = await write(id, () => ({ said: text, by, ...(k && { k }), facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
       if (service && after.goods.length > shop.goods.length) christen(id, after, service).catch((e) => console.error(e.message));
       if (!plan) return { text: null, language };
@@ -53,6 +58,9 @@ export function counters({ rooms }) {
     },
     /** A button, or the owner's page. */
     async press(id, facts, by = null) { const { after, plan } = await write(id, () => ({ by, facts })); return { text: plan && say(plan, after.language), language: after.language }; },
+
+    /** The owner's phone reports money: { rupees, ref } */
+    async money(id, notice) { const { after, plan } = await write(id, () => ({ by: 'phone', facts: [{ do: 'money', rupees: notice.rupees, ...(notice.ref && { ref: notice.ref }) }] })); if (plan) aloud(id, after, plan); return after; },
 
     /**
      * While somebody still speaks: what the rules are already sure of. The last word may be half a word, and after a

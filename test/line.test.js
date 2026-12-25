@@ -88,3 +88,17 @@ test('when the purse is empty Beram goes on in writing', async () => {
   p.talk(); await until(() => p.bill()?.length); p.talk(); await until(() => p.why().includes('enough')); const before = p.sound; p.line.send({ t: 'text', text: 'ఉల్లిపాయ కిలో' }); await until(() => p.bill().length === 2); await wait(100); assert.equal(p.sound, before, 'it stays silent');
   const one = purse({ mind: async () => ({ text: '', rupees: 3 }) }, { day: 5 }), a = one({}), b = one({}); await a.mind(); assert.equal(b.empty(), false); await b.mind(); assert.equal(a.empty(), true); await assert.rejects(() => a.mind());
 });
+test('"I have paid" waits until the money has arrived, and the bill closes by itself', async () => {
+  const p = await phone(await start(track(app()))), say = (text) => p.line.send({ t: 'text', text }), spoken = () => p.all.filter((m) => m.t === 'say').map((m) => m.text);
+  say('టమాటా 2 కిలోలు'); await until(() => p.bill()?.length); say('ఫోన్‌పే చేశాను'); await until(() => p.view.closing); assert.deepEqual([p.view.closing.until, p.view.bill.status], ['money', 'paying']); await until(() => spoken().some((t) => /చూస్తున్నాను/.test(t)));
+  p.line.send({ t: 'pay' }); await until(() => p.view.bill.status === 'paid'); assert.equal(p.view.bill.how, 'phone'); await until(() => spoken().some((t) => /^80 రూపాయలు వచ్చాయి/.test(t)));
+});
+test('the owner\'s phone reports a payment', async () => {
+  const port = await start(track(app())), p = await phone(port), say = (text) => p.line.send({ t: 'text', text });
+  p.line.send({ t: 'pair' }); const { key } = await until(() => p.all.find((m) => m.t === 'paired')); say('టమాటా 2 కిలోలు'); await until(() => p.bill()?.length);
+  const report = (body, k = key) => fetch(`http://127.0.0.1:${port}/money`, { method: 'POST', headers: { authorization: `Bearer ${k}` }, body }).then(async (r) => [r.status, r.ok ? await r.json() : null]);
+  assert.deepEqual(await report('₹80 received', 'wrong.key'), [401, null]); assert.deepEqual(await report('You paid ₹80 to Ramesh'), [200, { rupees: null }]);
+  assert.deepEqual(await report('Rs.50.00 credited to A/c XX1234 from ramesh@ybl (UPI 612345678900)'), [200, { rupees: 50 }]); await wait(50); assert.equal(p.view.bill.status, 'open', 'another sum closes nothing');
+  assert.deepEqual(await report(JSON.stringify({ title: 'Money received', text: 'Ramesh has sent ₹80 to your bank account', ref: '612345678901' })), [200, { rupees: 80 }]); await until(() => p.view.bill.status === 'paid');
+  say('ఉల్లిపాయ కిలో, టమాటా కిలో, నిమ్మకాయ ఒకటి'); await until(() => p.view.bill.total === 80); await report('Rs.80 credited to A/c XX1234 (UPI 612345678901)'); await wait(80); assert.equal(p.view.bill.status, 'open', 'the bank reports the same payment again');
+});

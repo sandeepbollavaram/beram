@@ -3,7 +3,7 @@
 // and a plan of what to say. It never goes below the lowest price the owner allows.
 
 import { amount, sum, total } from './bill.js';
-import { shelfOf } from './shop.js';
+import { buying, shelfOf } from './shop.js';
 
 const lowest = (g) => (g.floor > 0 ? Math.min(g.floor, g.price) : g.price);
 
@@ -16,6 +16,12 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   if (last.nod && JSON.stringify(before.talk) === JSON.stringify(after.talk)) return null;
 
   // what the shop itself was told
+  if (last.do === 'money') { // the owner's phone has reported something
+    if (bill.status === 'paid' && before.bill.status !== 'paid') return tell('settled', { sum: last.rupees });
+    if (after.arrived.length === before.arrived.length || after.arrived.at(-1)?.used) return null;
+    return buying(after) ? tell('other', { price: last.rupees, sum: total(bill) }) : tell('arrived', { sum: last.rupees });
+  }
+  if (after.closing?.until && !before.closing?.until) return tell('waiting', { sum: after.closing.total });
   if (after.closing && !before.closing) return tell('check', { how: after.closing.how, sum: after.closing.total, name: after.closing.name, ask: after.settings.check === 'ask' });
   if (after.asked === 'name' && before.asked !== 'name') return tell('whose');
   if (bill.status === 'paid' && before.bill.status !== 'paid') return tell('thanks');

@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { arrived } from '../core/notice.js';
 import { counters } from './counter.js';
 import { session } from './line.js';
 import { purse } from './purse.js';
@@ -32,9 +33,22 @@ function file(url, res) {
  */
 export function app({ service = null, folder = null, limits = {} } = {}) {
   const rooms = shops({ folder }), desk = counters({ rooms }), bag = service && purse(service, limits);
-  /** A shop for somebody who only wants to look. Its name is made up, and Beram may come down a little in price. */
-  const sample = (language) => rooms.create({ ...kind, goods: kind.goods.map((g) => ({ ...g, floor: Math.ceil(g.price * 0.88) })), name: NAMES[language], language, upi: 'sample@upi', sample: true });
-  const server = createServer((req, res) => { try { if (req.method === 'GET') file(req.url, res); else res.writeHead(405).end(); } catch { res.writeHead(400).end(); } });
+  /** A shop for somebody who only wants to look. Its name is made up, Beram may come down a little in price, and one can pretend to pay. */
+  const sample = (language) => rooms.create({ ...kind, goods: kind.goods.map((g) => ({ ...g, floor: Math.ceil(g.price * 0.88) })), name: NAMES[language], language, upi: 'sample@upi', sample: true, settings: { phone: true } });
+  /** The owner's phone passes on what the bank or the payment app says. Nothing but the sum is kept. */
+  async function money(req, res) {
+    const key = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1], id = key && await rooms.byPhone(key), parts = []; let size = 0;
+    if (!id) { res.writeHead(401, SAFE).end(); return; }
+    for await (const part of req) { size += part.length; if (size > 8000) { res.writeHead(413, SAFE).end(); return; } parts.push(part); }
+    let text = Buffer.concat(parts).toString(); try { const all = JSON.parse(text); if (all && typeof all === 'object') text = Object.values(all).filter((x) => typeof x === 'string').join(' '); } catch { /* it was plain text */ }
+    const notice = arrived(text); if (notice) await desk.money(id, notice);
+    res.writeHead(200, { ...SAFE, 'content-type': 'application/json' }).end(JSON.stringify({ rupees: notice?.rupees ?? null }));
+  }
+  const server = createServer((req, res) => {
+    try {
+      if (req.method === 'GET') file(req.url, res); else if (req.method === 'POST' && req.url === '/money') money(req, res).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); }); else res.writeHead(405).end();
+    } catch { res.writeHead(400).end(); }
+  });
   server.on('upgrade', (req, socket, head) => {
     if (!/^\/(api\/)?line$/.test(new URL(req.url, 'http://beram').pathname)) { socket.destroy(); return; }
     const line = upgrade(req, socket, head); if (line) session(line, { rooms, counters: desk, service: bag, sample, limits });

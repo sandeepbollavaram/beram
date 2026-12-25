@@ -9,12 +9,13 @@ import { hear } from './hear.js';
 import { alphabet, loose, sound } from './letters.js';
 import { goodsIndex, LANGUAGES } from './lexicon.js';
 
+const RECENT = 180_000; // milliseconds: a payment that came longer ago belongs to somebody else
 const newBill = (no) => ({ no, lines: [], off: 0, ask: null, status: 'open', way: null, how: null, name: null, at: null });
 
-export function openShop({ kind, name, language, upi: id = '', goods, date, sample = false }) {
+export function openShop({ kind, name, language, upi: id = '', goods, date, sample = false, settings = {} }) {
   return {
-    n: 0, kind, name, language, upi: id, sample, settings: { check: 'moment', print: true, answers: 'always', voice: true },
-    goods: structuredClone(goods), bill: newBill(1), talk: {}, topic: null, asked: null, closing: null, book: {}, day: { date, bills: [] }, last: null,
+    n: 0, kind, name, language, upi: id, sample, settings: { check: 'moment', print: true, answers: 'always', voice: true, phone: false, ...settings },
+    goods: structuredClone(goods), bill: newBill(1), talk: {}, topic: null, asked: null, closing: null, arrived: [], book: {}, day: { date, bills: [] }, last: null,
   };
 }
 
@@ -50,8 +51,8 @@ export function product(g) {
   if (!word(id) || !UNITS.includes(unit) || !number(price) || !number(stock) || !number(floor) || !Object.keys(own).length || !Array.isArray(also)) return null;
   return { id, unit, price, stock, ...(floor > 0 && { floor }), names: own, also: also.filter(word).slice(0, 20) };
 }
-const SETTINGS = { name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo };
-const FIELDS = { do: word, good: word, id: word, name: word, unit: one(...UNITS), qty: number, rupees: number, how: one('cash', 'phone', 'book'), way: one('cash', 'phone'), by: one('shop', 'customer', 'both'), about: one('today', 'stock', 'book'), sure: yesNo, nod: yesNo, perhaps: yesNo, goods: (x) => Array.isArray(x) && x.length < 9 && x.every(word) };
+const SETTINGS = { name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo, phone: yesNo };
+const FIELDS = { do: word, good: word, id: word, name: word, unit: one(...UNITS), qty: number, rupees: number, how: one('cash', 'phone', 'book'), way: one('cash', 'phone'), by: one('shop', 'customer', 'both'), about: one('today', 'stock', 'book'), sure: yesNo, landed: yesNo, ref: (x) => typeof x === 'string' && /^\d{4,22}$/.test(x), nod: yesNo, perhaps: yesNo, goods: (x) => Array.isArray(x) && x.length < 9 && x.every(word) };
 /** A fact from outside (a button, the journal a phone has kept): every field is known and of its own kind. -> fact or null */
 export function tidy(fact) {
   const { value, ...rest } = fact ?? {}; if (!word(rest.do) || !Object.entries(rest).every(([k, v]) => Object.hasOwn(FIELDS, k) && FIELDS[k](v))) return null;
@@ -137,6 +138,7 @@ function step(shop, f, entry) {
     case 'paid':
       if (!buying(shop)) break;
       shop.bill.status = 'paying'; for (const t of Object.values(shop.talk)) t.open = false;
+      if (f.how === 'phone' && shop.settings.phone && !f.landed) { shop.closing = { how: 'phone', name: null, total: total(shop.bill), n: entry.n, until: 'money' }; settle(shop, entry); break; } // the customer says so. The owner's phone will tell
       if (shop.settings.check === 'none' || f.sure) close(shop, f, entry); else shop.closing = { how: f.how, name: f.name ?? null, total: total(shop.bill), n: entry.n };
       break;
     case 'confirm': if (shop.closing) close(shop, shop.closing, entry); break;
@@ -145,7 +147,11 @@ function step(shop, f, entry) {
       if (!buying(shop)) { if (f.name) step(shop, { do: 'person', name: f.name }, entry); break; }
       if (f.name) step(shop, { do: 'paid', how: 'book', name: f.name }, entry); else { shop.bill.status = 'paying'; shop.asked = 'name'; }
       break;
-    case 'money': if (buying(shop) && Math.abs(total(shop.bill) - f.rupees) < 0.01) close(shop, { how: 'phone' }, entry); break; // the owner's phone reports it
+    case 'money': { // the owner's phone reports it
+      if (f.ref && shop.arrived.some((a) => a.ref === f.ref)) break; // the same message twice
+      shop.arrived = [...shop.arrived.filter((a) => entry.at - a.at < RECENT * 20), { rupees: f.rupees, ref: f.ref ?? null, at: entry.at, used: false }]; settle(shop, entry);
+      break;
+    }
     case 'person': { // the right name, a moment after a wrong one, or a new one
       const last = shop.day.bills.at(-1);
       if (last?.how === 'book' && shop.bill.status === 'paid' && last.no === shop.bill.no && last.name !== f.name) {
@@ -180,10 +186,16 @@ function step(shop, f, entry) {
   }
 }
 
-function close(shop, { how, name = null }, entry) {
+/** Money that has arrived finds its bill: the open one, or one that was closed on somebody's word a moment ago. */
+function settle(shop, entry) {
+  const fits = (sum) => shop.arrived.find((a) => !a.used && entry.at - a.at < RECENT && Math.abs(a.rupees - sum) < 0.005);
+  if (buying(shop) && !bargaining(shop)) { const a = fits(total(shop.bill)); if (a) { a.used = true; close(shop, { how: 'phone', seen: true }, entry); } return; }
+  const last = shop.day.bills.at(-1), a = last?.how === 'phone' && !last.seen && entry.at - last.at < RECENT && fits(last.total); if (a) { a.used = true; last.seen = true; }
+}
+function close(shop, { how, name = null, seen = false }, entry) {
   const { bill } = shop, all = total(bill);
   Object.assign(bill, { status: 'paid', how, name, ask: null, at: entry.at });
-  shop.day.bills.push({ no: bill.no, at: entry.at, lines: bill.lines.map((l) => ({ good: l.good, qty: l.qty, unit: shop.goods.find((g) => g.id === l.good).unit, price: l.price, amount: amount(l), first: l.offers[0], from: l.from })), off: bill.off, total: all, how, name });
+  shop.day.bills.push({ no: bill.no, at: entry.at, lines: bill.lines.map((l) => ({ good: l.good, qty: l.qty, unit: shop.goods.find((g) => g.id === l.good).unit, price: l.price, amount: amount(l), first: l.offers[0], from: l.from })), off: bill.off, total: all, how, name, ...(seen && { seen }) });
   if (how === 'book') shop.book[name] = (shop.book[name] ?? 0) + all;
   shop.goods = shop.goods.map((g) => { const l = bill.lines.find((x) => x.good === g.id); return l ? { ...g, stock: Math.max(0, Math.round(((g.stock ?? 0) - l.qty) * 1000) / 1000) } : g; });
   shop.closing = null; shop.asked = null; shop.talk = {}; shop.topic = null;
@@ -194,13 +206,13 @@ export function counter(shop) {
   const { bill } = shop, shelf = shelfOf(shop).goods, all = total(bill), named = (id) => ({ names: shelf.get(id)?.names, unit: shelf.get(id)?.unit });
   const open = bill.lines.some((l) => l.open) || Boolean(bill.ask), topic = shop.topic, t = topic && shop.talk[topic];
   return {
-    n: shop.n, name: shop.name, language: shop.language,
+    n: shop.n, name: shop.name, language: shop.language, sample: shop.sample,
     bill: {
       no: bill.no, status: bill.status, how: bill.how, who: bill.name, total: bill.ask ?? all, was: bill.ask ? all : bill.off ? sum(bill) : null, open,
       lines: bill.lines.map((l) => ({ good: l.good, ...named(l.good), qty: l.qty, price: l.price, offers: l.offers, amount: amount(l), open: l.open, from: l.from })),
       upi: shop.upi && all > 0 && bill.status !== 'paid' && !open ? upi({ to: shop.upi, name: shop.name, rupees: all, note: `${shop.day.date}-${bill.no}` }) : null,
     },
     talk: t && bill.status === 'open' && !bill.lines.some((l) => l.good === topic) ? { good: topic, ...named(topic), offers: t.offers, open: t.open } : null,
-    closing: shop.closing && { how: shop.closing.how, name: shop.closing.name, wait: shop.settings.check === 'moment' ? 3000 : null }, asked: shop.asked,
+    closing: shop.closing && { how: shop.closing.how, name: shop.closing.name, until: shop.closing.until ?? null, wait: shop.settings.check === 'moment' && !shop.closing.until ? 3000 : null }, asked: shop.asked,
   };
 }

@@ -40,7 +40,7 @@ export function pieces(words, index) {
     const good = !has(i, 'number') && goodAt(texts, i, index);
     if (good) { i = put(i, good.size, { k: 'good', id: good.ids.length === 1 ? good.ids[0] : null, ids: good.ids, guess: good.guess }); continue; }
     const pair = words[i + 1] && !words[i + 1].cut && (!has(i, 'number') || /^[a-z']+$/i.test(texts[i])) && together(texts[i], texts[i + 1]); // "do you" is not दो
-    if (pair) { i = put(i, 2, { k: 'sign', is: new Set(pair.map((m) => m.s)) }); continue; }
+    if (pair) { i = put(i, 2, { k: 'sign', is: new Set(pair.map((m) => m.s).filter(Boolean)), kinds: new Set(pair.map((m) => m.k)) }); continue; }
     const n = number(i);
     if (n) { i = put(i, n.size, { ...n, guess: n.size === 1 && mean[i].every((m) => m.guess) }); continue; }
     const amount = has(i, 'amount');

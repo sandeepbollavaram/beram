@@ -11,7 +11,7 @@ export default {
     no: 'cancel remove leave dont don\'t', cannot: 'cannot can\'t cant no not impossible never', last: 'last final', only: 'only enough just', more: 'more another extra', total: 'total bill altogether',
     code: 'qr code scanner scan', phone: 'phonepe phone_pe gpay google_pay paytm upi', khata: 'khata account credit', came: 'came arrived bought', add: 'add stock', out: 'finished over sold', undo: 'undo wrong', next: 'next_customer new_bill', print: 'print', and: 'and also plus',
   },
-  money: 'money cash payment amount note change', cash: 'cash note', gave: 'gave given handed', came: 'came come received got sent done complete successful through', alone: 'paid',
+  money: 'money cash payment amount note change', cash: 'cash note', gave: 'gave given handed', came: 'came come received got arrived', sent: 'sent done complete successful through', alone: 'paid',
   pending: 'not didn\'t didnt hasn\'t hasnt no did will if when yesterday tomorrow later old be to',
   fill: 'a an of the is it are me i you we have please sir madam brother uncle aunty all in on my your his her he she this that these those how what where show and so then now here good fresh today some let us up',
   endings: 's es',

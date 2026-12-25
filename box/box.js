@@ -5,9 +5,10 @@ import { Line, Voice } from './line.js';
 import { Mic } from './mic.js';
 import { printed } from './paper.js';
 
-const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show'), words = $('.words'), chalk = $('.chalk'), slot = $('.slot'), input = $('.type input');
+const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show'), words = $('.words'), chalk = $('.chalk'), slot = $('.slot'), input = $('.type input'), phone = $('.phone');
 const HINT = { te: ['పెట్టెను తాకి, మామూలుగా మాట్లాడండి', 'లేదా ఇక్కడ రాయండి'], hi: ['डिब्बे को छुएँ और आम बात करें', 'या यहाँ लिखें'], ta: ['பெட்டியைத் தொட்டு, சாதாரணமா பேசுங்க', 'அல்லது இங்கே எழுதுங்க'], en: ['Touch the box and talk as you always do', 'or type here'] };
 const ENOUGH = { te: 'ఈరోజుకి వినడం అయిపోయింది. ఇక్కడ రాయండి.', hi: 'आज का सुनना पूरा हुआ। यहाँ लिखिए।', ta: 'இன்னைக்கு கேட்டது போதும். இங்க எழுதுங்க.', en: 'Enough listening for today. Please type.' };
+const PAY = { te: 'నమూనా చెల్లింపు', hi: 'नमूना भुगतान', ta: 'மாதிரி கட்டணம்', en: 'Pretend to pay' };
 const WAIT = { te: 'ఒక్క క్షణం…', hi: 'एक पल…', ta: 'ஒரு நிமிஷம்…', en: 'One moment…' };
 const el = (tag, className, ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.filter((x) => x !== null && x !== undefined && x !== false)); return e; };
 let view = null, maybe = null, bill = null, quiet = 0, saying = '', stood = ['', false];
@@ -23,8 +24,9 @@ function draw() {
     const all = [rupees(b.total)]; show.style.setProperty('--long', Math.max(3, String(b.total).length));
     if (b.was && !b.upi) all.unshift(el('p', 'before', el('s', '', String(b.was))));
     if (b.upi) { const rows = qr(b.upi), n = rows.length, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', `-3 -3 ${n + 6} ${n + 6}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `UPI ₹${b.total}`); svg.innerHTML = `<path d="${qrPath(rows)}" fill="#0b1424" shape-rendering="crispEdges"/>`; all.unshift(svg); }
-    if (view.closing?.wait && !maybe) all.push(el('i', 'wait')); show.replaceChildren(...all);
+    if (view.closing?.wait && !maybe) all.push(el('i', 'wait')); else if (view.closing?.until) all.push(el('i', 'wait look')); show.replaceChildren(...all);
   }
+  if (!phone.classList.contains('done')) { phone.classList.toggle('up', Boolean(view.sample && b.upi && b.status === 'paying')); phone.querySelector('b').textContent = `₹${b.total}`; phone.querySelector('span').textContent = PAY[now.language]; }
   chalk.replaceChildren(...b.lines.map((l) => { const old = chalk.querySelector(`[data-good="${l.good}"]`), row = el('li', l.pencil || l.open ? 'pencil' : '', el('b', '', nameOf(l, now.language)), el('span', '', `${amountOf(l.qty, l.unit, now.language)} × `, ...l.offers.slice(0, -1).slice(-2).filter((o) => o !== l.price).map((o) => el('s', '', String(o))), String(l.price)), el('b', '', l.amount.toLocaleString('en-IN'))); row.dataset.good = l.good; if (old) row.style.animation = 'none'; return row; }));
 }
 /** The bill comes out behind the signboard. The next customer tears it off. */
@@ -57,6 +59,7 @@ async function listen(on) { if (on && !mic.open) { try { await mic.start(); line
 
 // ---------- hands ----------
 $('.box').addEventListener('click', (e) => { if (e.target.closest('.mute')) listen(!mic.open); else if (e.target.closest('.knob') && mic.open) line.send({ t: 'press', facts: [{ do: 'next' }] }); else listen(true); });
+phone.addEventListener('click', () => { if (phone.classList.contains('done')) return; phone.classList.add('done'); line.send({ t: 'pay' }); setTimeout(() => { phone.classList.remove('up'); setTimeout(() => phone.classList.remove('done'), 600); }, 1500); });
 $('.type').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', text }); input.value = ''; });
 $('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) { view = null; bill = null; line.anew(l); } });
 
