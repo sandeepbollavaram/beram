@@ -31,7 +31,7 @@ if (process.argv[2] === 'server') { // Beram itself, in a process of its own, so
 } else {
   const [many = '120', bad = '1', first = '1'] = process.argv.slice(2), worse = Number(bad), chance = (p) => Math.random() < p * worse;
   const { Line } = await import('../box/line.js'), { morning } = await import('./people.js'), { state } = await import('./play.js');
-  const texts = [], count = { cuts: 0, frozen: 0, killed: 0, torn: 0, refused: 0, dropped: 0, mute: 0, late: 0, errors: 0, nonsense: 0, again: 0, dark: 0 }, folder = mkdtempSync(join(tmpdir(), 'beram-storm-'));
+  const texts = [], count = { cuts: 0, frozen: 0, killed: 0, torn: 0, refused: 0, dropped: 0, mute: 0, late: 0, errors: 0, nonsense: 0, again: 0, asked: 0, dark: 0 }, folder = mkdtempSync(join(tmpdir(), 'beram-storm-'));
 
   // ---------- a pretend Sarvam. The "sound" of sentence number 7 is the sample value 7 ----------
   let dark = false; const ends = new Set();
@@ -77,7 +77,8 @@ if (process.argv[2] === 'server') { // Beram itself, in a process of its own, so
   const bad3 = setInterval(async () => { if (dark || !chance(0.12)) return; count.dark++; dark = true; for (const s of ends) s.destroy(); await wait(1500); dark = false; }, 1000);
   await Promise.all(mornings.map(async (story, i) => {
     const kept = new Map([['beram', JSON.stringify(keys[i])]]); let again = false;
-    const line = new Line({ sound() {}, trouble: ({ why }) => { if (why === 'again') again = true; }, gone: () => { again = true; }, ready: () => line.send({ t: 'listen' }) }, { origin: `http://127.0.0.1:${door}`, storage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, patience: 700 });
+    const line = new Line({ sound() {}, trouble: ({ why }) => { if (why === 'again') again = true; }, ready: () => line.send({ t: 'listen' }) }, { origin: `http://127.0.0.1:${door}`, storage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }, patience: 700, keep: i % 2 ? 1500 : 600_000 }); // every second device is impatient: what is older than 1.5 seconds is not sent again, it only asks
+    const old = line.again.bind(line); line.again = (x, s) => { if (x.spoken && Date.now() - x.at > line.longest) count.asked++; old(x, s); };
     for (const step of story.steps) {
       const from = Date.now(), sound = new Float32Array(1600).fill((step.number + 0.5) / 32767);
       do { again = false; line.send({ t: 'quiet' }); line.send({ t: 'talk' }); line.sound(sound); line.sound(sound); line.send({ t: 'over', by: step.by }); while (line.kept.length) await wait(5); if (again) count.again++; } while (again); // "please say that once more"

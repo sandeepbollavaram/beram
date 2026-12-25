@@ -4,7 +4,9 @@
 //                                            the owner's page. With the owner's key it gets the books as well; with the
 //                                            code from the screen of the box it has to wait for the owner's yes
 //             {t:'listen'}                   the microphone is on
-//             {t:'talk', k} bytes … {t:'over'}  somebody speaks (16 kHz, 16 bit, mono). {t:'noise'}: it was nothing
+//             {t:'talk', k, ago} bytes … {t:'over'}  somebody speaks (16 kHz, 16 bit, mono). {t:'noise'}: it was nothing. ago: said
+//                                            so many milliseconds ago, when there was no line
+//             {t:'late', k}                  sentence k is too old to be sent. Is it written down?
 //             {t:'quiet'}                    somebody interrupts Beram, or the device has finished speaking for itself
 //             {t:'text', k, text} {t:'press', k, facts}
 //             {t:'ping'}                     is anybody there? The answer is {t:'pong'}
@@ -52,6 +54,7 @@ const BY = new Set(['owner', 'customer']);
 const STILL = 900; // others talk on in the background, but at the counter no new word has come: the sentence is over
 const BREATH = 1200; // "two kilos …" "… of tomatoes"
 const LATELY = 60_000; // what was said longer ago has nothing to do with this sentence
+const STALE = 8000; // who asked something so long ago does not wait for the answer any more
 const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book', 'fix', 'settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'out', 'back', 'person']), OWNER = new Set(['settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'back', 'person']); // the second: not for the counter of a shop that has an owner
 
 /**
@@ -99,10 +102,10 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   };
 
   // ---------- while somebody speaks ----------
-  function begin({ k = null, rest = false } = {}) {
+  function begin({ k = null, rest = false, ago = 0 } = {}) {
     if (!mine || mine.empty()) { if (mine) send({ t: 'trouble', why: 'enough' }); send({ t: 'done', k }); return; }
     if (k && rooms.knows(id, k)) { send({ t: 'heard', text: '' }); send({ t: 'done', k }); return; } // the line broke before the device was told
-    listen(); turn = { k, rest, at: clock(), text: '', timer: null }; ear.start();
+    listen(); turn = { k, rest, ago, at: clock(), text: '', timer: null }; ear.start();
   }
   function end(more = {}) { if (!turn) return; clearTimeout(turn.timer); Object.assign(turn, more, { ended: clock() }); waiting.push(turn); turn = null; ear?.stop(); }
   function words(text) {
@@ -131,7 +134,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms());
     if (reply.saved && t.k) send({ t: 'done', k: t.k }); // what is not on the disk yet stays with the device as well
     if (reply.did && !t.typed) send({ t: 'meant' });
-    if (reply.text) speak(reply.text, reply.language, /\s/.test(text.trim()) ? 0 : 650, reply.own); // after a single word people mostly go on: "all right … two kilos"
+    if (reply.text && !(t.ago > STALE)) speak(reply.text, reply.language, /\s/.test(text.trim()) ? 0 : 650, reply.own); // after a single word people mostly go on: "all right … two kilos"
   }
   /** own: somebody's name is in it, so nobody else may have the sound of it. */
   async function speak(text, language, pause, own = false) {
@@ -173,7 +176,8 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     const k = Number(m.k) || null, by = BY.has(m.by) ? m.by : null, may = office || !room.owner; // may: everything that only the owner may do
     switch (m.t) {
       case 'listen': listen(); break;
-      case 'talk': begin({ k }); break;
+      case 'talk': begin({ k, ago: Number(m.ago) || 0 }); break;
+      case 'late': if (k) { if (!rooms.knows(id, k)) send({ t: 'trouble', why: 'again' }); send({ t: 'done', k }); } break;
       case 'over': end({ by }); break;
       case 'noise': end({ noise: true }); break;
       case 'quiet': saying.stop(); saying.until = 0; break;

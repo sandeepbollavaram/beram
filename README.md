@@ -75,7 +75,7 @@ A shop cannot wait for somebody who understands computers. So every part has a s
 
 | When this fails | this happens |
 |---|---|
-| the Wi-Fi | whatever is said, typed or pressed is kept, sent again in its order, and counted once |
+| the Wi-Fi | whatever is said, typed or pressed is kept, for ten minutes if it must be, sent again in its order, and counted once |
 | Saaras answers nothing | the sentence goes as an ordinary request, then to an older model. If nobody can write it down, Beram asks to say it once more |
 | Sarvam-105B is slow or busy | a second model answers after 0.6 seconds; without both the rules go on alone |
 | Bulbul is silent | an older voice, then what Beram has said before, then the voice of the device, then the screen |

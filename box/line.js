@@ -4,7 +4,7 @@
 // goodbye. So whatever is said, typed or pressed has a number and is kept until the server has written it down. On the next
 // line it is sent again, in the old order; the server knows the numbers and counts nothing twice.
 
-const KEEP = 60_000; // milliseconds: what was said longer ago was said to a customer who has left
+const KEEP = 600_000; // milliseconds: so long a spoken sentence waits for a line. After that nobody remembers what it was about
 const SILENT = 4000, IDLE = 15_000; // nobody has answered for so long: the line is dead. So long without a word: ask
 
 /**
@@ -21,10 +21,10 @@ const anyName = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) 
 export class Line {
   /**
    * on[message.t](message) for every message; on.sound(bytes) for Beram's voice; on.ready() for every new line;
-   * on.away() when there has been none for two seconds; on.gone() when something said was too old to be sent.
+   * on.away() when there has been none for two seconds.
    */
-  constructor(on, { origin = location.origin, storage = null, patience = SILENT, owner = false } = {}) {
-    Object.assign(this, { on, origin, storage, patience, owner, socket: null, next: null, tries: 0, kept: [], speaking: null, number: 0, asked: 0, last: 0, since: Date.now(), told: false, leaving: 0, name: null });
+  constructor(on, { origin = location.origin, storage = null, patience = SILENT, keep = KEEP, owner = false } = {}) {
+    Object.assign(this, { on, origin, storage, patience, longest: keep, owner, socket: null, next: null, tries: 0, kept: [], speaking: null, number: 0, asked: 0, last: 0, since: Date.now(), told: false, leaving: 0, name: null });
     this.watch = setInterval(() => this.look(), 500); globalThis.addEventListener?.('online', () => this.dial()); this.dial();
   }
 
@@ -50,8 +50,7 @@ export class Line {
       if (m.t === 'view' && this.next === s) { // the line is ready, the one before may go
         clearTimeout(late); if (known !== undefined && this.shop.copy.journal.length !== known) { this.next = null; s.onclose = null; s.close(); this.dial(); return; } // meanwhile the old line has written something down that the new one does not know
         const old = this.socket; Object.assign(this, { socket: s, next: null, tries: 0, asked: 0, told: false, leaving: 0 }); if (old) { old.onclose = old.onmessage = null; old.close(); }
-        this.on.ready?.(); const fresh = this.kept.filter((x) => !x.spoken || x === this.speaking || Date.now() - x.at < KEEP); if (fresh.length < this.kept.length) this.on.gone?.();
-        this.kept = fresh; for (const x of fresh) for (const part of x.parts) s.send(part);
+        this.on.ready?.(); for (const x of this.kept) this.again(x, s);
       }
       this.on[m.t]?.(m);
     };
@@ -60,6 +59,11 @@ export class Line {
       if (code === 4003) return; // shut out: this key is of no use any more
       if (code !== 4000 && !this.socket) setTimeout(() => { if (!this.socket) this.dial(); }, Math.min(8000, 300 * 2 ** this.tries++)); else if (code === 4000) this.told = true; // nobody was there. The next word opens a new line
     };
+  }
+  /** Once more, on a new line. Perhaps the server has it already and only its answer was lost: it knows the number. */
+  again(x, s) {
+    const ago = x.spoken && x !== this.speaking ? Date.now() - x.at : 0; if (ago > this.longest) { s.send(JSON.stringify({ t: 'late', k: x.k })); return; }
+    const [first, ...more] = x.parts; s.send(x.spoken ? JSON.stringify({ ...JSON.parse(first), ago }) : first); for (const part of more) s.send(part);
   }
   /** Twice a second: is somebody still there? */
   look() {

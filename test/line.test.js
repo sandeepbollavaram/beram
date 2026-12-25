@@ -78,6 +78,11 @@ test('a sentence that arrives twice is counted once', async () => {
   const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'టమాటా కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service }))));
   p.talk(); await until(() => p.bill()?.length); const { n } = p.view; p.line.send({ t: 'talk', k: 1 }); p.line.sound(new Float32Array(1600)); p.line.send({ t: 'over' }); await wait(200); assert.equal(p.view.n, n);
 });
+test('a sentence that is too old to be sent again is only asked for: is it written down?', async () => {
+  const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service })))), done = (k) => p.all.some((m) => m.t === 'done' && m.k === k), again = () => p.why().filter((w) => w === 'again').length;
+  p.talk(); await until(() => p.bill()?.length); const { k } = p.line.shop.copy.journal.find((e) => e.k); p.line.send({ t: 'late', k }); await until(() => done(k)); assert.equal(again(), 0, 'nobody has to say it twice');
+  p.line.send({ t: 'late', k: 77 }); await until(() => done(77)); assert.equal(again(), 1); assert.equal(p.bill().length, 1);
+});
 test('what a stranger sends is looked at first', async () => {
   const p = await phone(await start(track(app())));
   assert.deepEqual(p.why(), ['no_key']); for (const facts of [[{ do: 'good', value: { id: '__proto__', unit: 'kg', price: 1, names: { en: 'x' } } }], [{ do: 'fix', good: 'tomato', qty: 'many' }], [{ do: 'paid', how: 'magic' }], [{ do: 'nonsense' }]]) p.line.send({ t: 'press', facts });
