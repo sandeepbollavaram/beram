@@ -3,9 +3,9 @@ import { amountOf, nameOf } from '/core/say.js';
 import { qr, qrPath } from '/core/qr.js';
 import { Line, Voice } from './line.js';
 import { Mic } from './mic.js';
-import { printed } from './paper.js';
+import { Paper, printed } from './paper.js';
 
-const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show'), words = $('.words'), chalk = $('.chalk'), slot = $('.slot'), input = $('.type input'), phone = $('.phone');
+const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show'), words = $('.words'), chalk = $('.chalk'), paper = new Paper($('.bill')), input = $('.type input'), phone = $('.phone');
 const HINT = { te: ['పెట్టెను తాకి, మామూలుగా మాట్లాడండి', 'లేదా ఇక్కడ రాయండి'], hi: ['डिब्बे को छुएँ और आम बात करें', 'या यहाँ लिखें'], ta: ['பெட்டியைத் தொட்டு, சாதாரணமா பேசுங்க', 'அல்லது இங்கே எழுதுங்க'], en: ['Touch the box and talk as you always do', 'or type here'] };
 const ENOUGH = { te: 'ఈరోజుకి వినడం అయిపోయింది. ఇక్కడ రాయండి.', hi: 'आज का सुनना पूरा हुआ। यहाँ लिखिए।', ta: 'இன்னைக்கு கேட்டது போதும். இங்க எழுதுங்க.', en: 'Enough listening for today. Please type.' };
 const PAY = { te: 'నమూనా చెల్లింపు', hi: 'नमूना भुगतान', ta: 'மாதிரி கட்டணம்', en: 'Pretend to pay' };
@@ -13,7 +13,7 @@ const AGAIN = { te: 'ఇంకోసారి చెప్పండి', hi: '�
 const AWAY = { te: 'ఇంటర్నెట్ కోసం చూస్తున్నాను…', hi: 'इंटरनेट का इंतज़ार…', ta: 'இன்டர்நெட்டுக்காகக் காத்திருக்கேன்…', en: 'Waiting for the internet…' };
 const WAIT = { te: 'ఒక్క క్షణం…', hi: 'एक पल…', ta: 'ஒரு நிமிஷம்…', en: 'One moment…' };
 const el = (tag, className, ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.filter((x) => x !== null && x !== undefined && x !== false)); return e; };
-let view = null, maybe = null, bill = null, quiet = 0, saying = '', stood = ['', false];
+let view = null, maybe = null, done = null, quiet = 0, saying = '', stood = ['', false];
 const voice = new Voice(), mark = (name, on) => scene.classList.toggle(name, on);
 
 // ---------- the screen of the box ----------
@@ -31,12 +31,11 @@ function draw() {
   if (!phone.classList.contains('done')) { phone.classList.toggle('up', Boolean(view.sample && b.upi && b.status === 'paying')); phone.querySelector('b').textContent = `₹${b.total}`; phone.querySelector('span').textContent = PAY[now.language]; }
   chalk.replaceChildren(...b.lines.map((l) => { const old = chalk.querySelector(`[data-good="${l.good}"]`), row = el('li', l.pencil || l.open ? 'pencil' : '', el('b', '', nameOf(l, now.language)), el('span', '', `${amountOf(l.qty, l.unit, now.language)} × `, ...l.offers.slice(0, -1).slice(-2).filter((o) => o !== l.price).map((o) => el('s', '', String(o))), String(l.price)), el('b', '', l.amount.toLocaleString('en-IN'))); row.dataset.good = l.good; if (old) row.style.animation = 'none'; return row; }));
 }
-/** The bill comes out behind the signboard. The next customer tears it off. */
-async function paper() {
-  const b = view.bill, mine = `${b.no} ${b.status}`;
-  if (b.status !== 'paid') { const old = slot.querySelector('.bill:not(.torn)'); if (old) { old.classList.add('torn'); setTimeout(() => old.remove(), 700); } bill = mine; return; }
-  if (bill === mine) return; const first = bill === null; bill = mine; if (first) return;
-  slot.replaceChildren(el('div', 'bill', await printed(view)));
+/** The bill comes out in front and hangs over the edge of the counter. The scene moves up to show it. The next customer tears it off. */
+async function print() {
+  const b = view.bill, mine = `${b.no} ${b.status}`, up = (mm) => scene.style.setProperty('--bill', mm);
+  if (b.status !== 'paid') { paper.tear(); up(0); done = mine; return; }
+  if (done === mine) return; const first = done === null; done = mine; if (!first) up(paper.print(await printed(view)));
 }
 const write = (text, mine = false, passing = false) => { words.textContent = text; words.classList.toggle('mine', mine); if (!passing) stood = [text, mine]; };
 
@@ -46,7 +45,7 @@ let tongue = 'te';
 const line = new Line({
   ready: () => { if (mic.open) line.send({ t: 'listen' }); if (scene.classList.contains('lost')) { mark('lost', false); write(...stood); } },
   away: () => { mark('lost', true); mark('busy', false); tell(AWAY); }, gone: () => tell(AGAIN),
-  view: ({ view: next }) => { const first = !view || view.language !== next.language; view = next; maybe = null; if (first) { if (!mic.open) write(HINT[view.language][0], true); input.placeholder = HINT[view.language][1]; document.querySelectorAll('.tongues button').forEach((b) => b.classList.toggle('now', b.dataset.l === view.language)); } draw(); paper(); },
+  view: ({ view: next }) => { const first = !view || view.language !== next.language; view = next; maybe = null; if (first) { if (!mic.open) write(HINT[view.language][0], true); input.placeholder = HINT[view.language][1]; document.querySelectorAll('.tongues button').forEach((b) => b.classList.toggle('now', b.dataset.l === view.language)); } draw(); print().catch(console.error); },
   words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise
@@ -64,11 +63,13 @@ const mic = new Mic({
 async function listen(on) { if (on && !mic.open) { try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.wanted) { mic.stop(); for (const m of ['on', 'busy', 'lost']) mark(m, false); } }
 
 // ---------- hands ----------
-$('.box').addEventListener('click', (e) => { if (e.target.closest('.mute')) listen(!mic.wanted); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
+$('.box').addEventListener('click', (e) => { if (e.target.closest('.wall')) return; if (e.target.closest('.mute')) listen(!mic.wanted); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
 phone.addEventListener('click', () => { if (phone.classList.contains('done')) return; phone.classList.add('done'); line.send({ t: 'pay' }); setTimeout(() => { phone.classList.remove('up'); setTimeout(() => phone.classList.remove('done'), 600); }, 1500); });
 $('.type').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', text }); input.value = ''; });
-$('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) { view = null; bill = null; line.anew(l); } });
+$('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) { view = null; done = null; paper.tear(); line.anew(l); } });
 
-/** Where the screen, the slot and the buttons are on the picture of the box. */
-const at = await (await fetch('/pictures/box.json')).json(), place = (node, { x, y, w, h }) => { for (const [k, v] of Object.entries({ x: x / at.width, y: y / at.height, w: w / at.width, h: (h ?? 0) / at.height })) node.style.setProperty(`--${k}`, `${v * 100}%`); };
-scene.style.setProperty('--shape', at.width / at.height); for (const [name, s] of Object.entries({ screen: '.screen', slot: '.slot', led: '.led', mute: '.mute', knob: '.knob' })) place($(s), at[name]);
+/** Where things are on the picture of the box: the upper and the lower part of it, and in the lower part the buttons, the light and the slot. */
+const at = await (await fetch('/pictures/box.json')).json(), all = { x: 0, y: 0, w: at.width, h: at.height };
+const place = (s, { x, y, w, h }, inside = all) => { for (const [k, v] of Object.entries({ x: (x - inside.x) / inside.w, y: (y - inside.y) / inside.h, w: w / inside.w, h: h / inside.h })) $(s).style.setProperty(`--${k}`, `${v * 100}%`); };
+for (const s of ['glass', 'top', 'low']) place(`.${s}`, at[s]); place('.screen', at.screen, at.glass); for (const s of ['led', 'mute', 'knob', 'slot']) place(s === 'slot' ? '.bill' : `.${s}`, at[s], at.low);
+for (const s of ['top', 'low']) scene.style.setProperty(`--${s[0]}h`, at[s].h / at.mm); document.documentElement.classList.add('ready');

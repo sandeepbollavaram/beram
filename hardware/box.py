@@ -7,6 +7,7 @@ Millimetres. x to the right, y to the back, z up. The plate has its own axes, tu
 Sizes of bought parts come from their makers' drawings; what is only assumed is marked in README.md.
 """
 import json
+import struct
 import sys
 from math import atan2, cos, degrees, hypot, pi, radians, sin
 from pathlib import Path
@@ -19,13 +20,17 @@ HERE = Path(__file__).resolve().parent
 VIEW, OUT, WIDTH = (sys.argv[sys.argv.index('--') + 1:] + ['1600'])[:3] if '--' in sys.argv else ('front', 'out.png', '1600')
 LEAN = radians(18)
 W, H, T, R = 86, 142, 15, 13                 # the plate: width, height, thickness, corners
-FOOT, DEEP, BACK, LIP = 39, 97, 49, 19       # the foot: half its width, depth, height behind, height in front
+FOOT, DEEP, BACK, LIP = 39, 97, 52, 23.2     # the foot: half its width, depth, height behind, height in front (the printer lies under the plate)
 START = (0, 13, LIP)                         # where the lower front edge of the plate stands
 WALL = 2.2
 GLASS = (61, 92.44, 1.1, 6, 24)              # width, height, thickness, corners, how high it sits: Waveshare ESP32-S3-Touch-LCD-3.5
 LIT = (48.96, 73.44, 33.5)                   # the part of it that shows a picture
 SIGN = (56, 16, 121)                         # width, height, how high
 KNOB, MUTE, LAMP, EAR = (30, 12), (-30, 11), (-30, 20.6), 34.4
+HOLD = [(s * 37.2, z) for s in (-1, 1) for z in (40, 108)]          # screws from behind: back and front of the plate
+STAND = [(s * 30, z) for s in (-1, 1) for z in (5.5, 30.5)]         # screws from inside the plate: its back and the foot
+UNDER = [(-33.4, 42), (33.4, 42), (-20, 91), (20, 91)]              # screws from below: the floor of the foot
+CELL, ROLL = (44.2, 32.6), (73.6, 27)                               # where battery and paper lie in the foot (y, z)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -52,9 +57,9 @@ def paint(name, color, rough=.45, metal=0., grain=0., glow=0., clear=0., picture
 
 
 CREAM = paint('front', (.83, .77, .62), .42, grain=.25); TEAL = paint('foot', (.012, .115, .098), .5, grain=.3); DARK = paint('dark', (.012, .012, .014), .5); RUBBER = paint('rubber', (.015, .015, .016), .85)
-SUN = paint('sign', (.8, .33, .004), .4, glow=.05); RED = paint('letters', (.3, .008, .005), .5); BRASS = paint('brass', (.72, .45, .13), .22, 1); STEEL = paint('steel', (.6, .6, .6), .3, 1); PALE = paint('pale plastic', (.8, .78, .72), .5)
-BLACK = paint('glass', (.004, .004, .005), .05, coat=1); SHOWN = paint('picture', (1, 1, 1), .2, glow=1.0, picture='screen.png'); BLUE = paint('board', (.01, .06, .27), .35, coat=.4); GREEN = paint('green board', (.01, .16, .06), .35, coat=.4); CRIMSON = paint('red board', (.33, .015, .012), .35, coat=.4); VIOLET = paint('ear board', (.1, .02, .22), .35, coat=.4)
-GOLD = paint('gold', (.85, .6, .2), .3, 1); PAPER = paint('paper', (.86, .85, .8), .8); BILL = paint('bill', (1, 1, 1), .75, picture='bill.png'); CELL = paint('cell', (.02, .3, .32), .4); LED = paint('light', (1, .62, .12), .3, glow=9 if VIEW == 'page' else 1.6); ON = paint('on', (.1, 1, .35), .3, glow=6)
+SUN = paint('sign', (.8, .33, .004), .4, glow=.05 if VIEW == 'page' else .12); RED = paint('letters', (.3, .008, .005), .5); BRASS = paint('brass', (.72, .45, .13), .22, 1); STEEL = paint('steel', (.6, .6, .6), .3, 1); PALE = paint('pale plastic', (.8, .78, .72), .5)
+BLACK = paint('glass', (.004, .004, .005), .05, coat=VIEW != 'page'); BLACK.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = .06 if VIEW == 'page' else .5; SHOWN = paint('picture', (1, 1, 1), .2, glow=1.0, picture='screen.png'); BLUE = paint('board', (.01, .06, .27), .35, coat=.4); GREEN = paint('green board', (.01, .16, .06), .35, coat=.4); CRIMSON = paint('red board', (.33, .015, .012), .35, coat=.4); VIOLET = paint('ear board', (.1, .02, .22), .35, coat=.4)
+GOLD = paint('gold', (.85, .6, .2), .3, 1); PAPER = paint('paper', (.86, .85, .8), .8); BILL = paint('bill', (1, 1, 1), .75, picture='bill.png'); BATTERY = paint('cell', (.02, .3, .32), .4); LED = paint('light', (1, .62, .12), .3, glow=9 if VIEW == 'page' else 1.6); ON = paint('on', (.1, 1, .35), .3, glow=6)
 WIRE = {k: paint(f'wire {k}', c, .4) for k, c in {'plus': (.75, .02, .01), 'minus': (.01, .01, .012), 'sound': (.95, .5, .02), 'ears': (.03, .2, .8), 'data': (.02, .5, .12), 'light': (.8, .7, .03), 'hand': (.42, .06, .55), 'flat': (.8, .78, .7)}.items()}
 
 
@@ -94,6 +99,13 @@ def rod(name, radius, a, b, mat, to, sides=40, inner=0):
         if inner: bm.faces.new((i0[j], i0[i], i1[i], i1[j])); bm.faces.new((o0[j], o0[i], i0[i], i0[j])); bm.faces.new((o1[i], o1[j], i1[j], i1[i]))
     if not inner: bm.faces.new(o0[::-1]); bm.faces.new(o1)
     ob = body(name, bm, mat, to); smooth(ob); return ob
+
+
+def cone(name, r0, r1, a, b, to=None):
+    """The room for the head of a screw."""
+    a, b = Vector(a), Vector(b); bm = bmesh.new(); turn = (b - a).to_track_quat('Z', 'Y').to_matrix(); rings = [[bm.verts.new(p + turn @ Vector((r * cos(2 * pi * i / 24), r * sin(2 * pi * i / 24), 0))) for i in range(24)] for p, r in ((a, r0), (b, r1))]
+    for i in range(24): j = (i + 1) % 24; bm.faces.new((rings[0][i], rings[0][j], rings[1][j], rings[1][i]))
+    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[1]); return body(name, bm, DARK, to or plate)
 
 
 def smooth(ob, limit=32):
@@ -140,24 +152,32 @@ def in_foot(x, y, z):
 def side():
     """The foot from the side (y, z), against the clock."""
     arc = lambda cy, cz, r, a, b, n: [(cy + r * cos(radians(a + (b - a) * i / n)), cz + r * sin(radians(a + (b - a) * i / n))) for i in range(n + 1)]
-    _, y0, z0 = in_foot(0, T, 0); y1 = y0 + (BACK - z0) * sin(LEAN) / cos(LEAN)
+    _, y0, z0 = in_foot(0, T + .2, 0); y1 = y0 + (BACK - z0) * sin(LEAN) / cos(LEAN)
     return [(0, 0)] + arc(DEEP - 4, 4, 4, -90, 0, 5) + arc(DEEP - 24, BACK - 24, 24, 0, 90, 14) + [(y1, BACK), (y0, z0), (START[1], LIP)] + arc(4.5, LIP - 4.5, 4.5, 90, 180, 6)
 
 
 def case():
-    front = soft(sheet('front', W, H, 0, T - 2, R, CREAM, plate), 1.9)
+    front = soft(sheet('front', W, H, 0, T - 2.05, R, CREAM, plate), 1.9)
     slots = [sheet(f'slot{i}', 1.7, 10, -5, 5, .84, DARK, plate, 7, x) for i, x in enumerate(range(-12, 13, 4))]
     ears = [rod(f'hole{s}{i}', .7, (s * EAR + x, -3, 129 + z), (s * EAR + x, 6, 129 + z), DARK, plate, 14) for s in (-1, 1) for i, (x, z) in enumerate(((-2, 0), (0, 0), (2, 0), (-1, 1.8), (1, 1.8), (-1, -1.8), (1, -1.8)))]
-    minus(front, sheet('room', W - 2 * WALL, H - 2 * WALL, WALL, 30, R - WALL, DARK, plate, WALL), sheet('bed', GLASS[0] + .5, GLASS[1] + .5, -3, 1.3, GLASS[3] + .2, DARK, plate, GLASS[4] - .25), brick('way', (-28.4, 28.4), (-3, 9), (29, 112.4), DARK, plate),
+    minus(front, sheet('room', W - 2 * WALL, H - 2 * WALL, WALL, 30, R - WALL, DARK, plate, WALL), sheet('bed', GLASS[0] + .5, GLASS[1] + .5, -3, 1.3, GLASS[3] + .2, DARK, plate, GLASS[4] - .25), brick('way', (-28.4, 28.4), (-3, 9), (26.6, 113.8), DARK, plate),
           sheet('window', SIGN[0], SIGN[1], -3, 9, 4, DARK, plate, SIGN[2]), rod('hand hole', 6.9, (KNOB[0], -3, KNOB[1]), (KNOB[0], 9, KNOB[1]), DARK, plate), sheet('mute hole', 7.4, 13.4, -3, 9, 3.6, DARK, plate, MUTE[1] - 6.7, MUTE[0]), rod('lamp hole', 1.65, (LAMP[0], -3, LAMP[1]), (LAMP[0], 9, LAMP[1]), DARK, plate, 20), *slots, *ears)
-    smooth(front)
-    back = soft(sheet('back', W, H, T - 2, T, R, TEAL, plate), .8, 3); minus(back, brick('neck', (-25, 25), (T - 5, T + 3), (5, 31), DARK, plate)); smooth(back)
+    join(front, 'UNION', *[rod(f'hold{i}', 3.1, (x, 1, z), (x, T - 2.1, z), CREAM, plate, 28) for i, (x, z) in enumerate(HOLD)]); minus(front, *[rod(f'thread{i}', 1.05, (x, 4, z), (x, T, z), DARK, plate, 16) for i, (x, z) in enumerate(HOLD)]); smooth(front)
+    back = soft(sheet('back', W, H, T - 2, T, R, TEAL, plate), .8, 3)
+    minus(back, brick('neck', (-22, 22), (T - 5, T + 3), (9, 28), DARK, plate), *[rod(f'way{i}', 1.4, (x, T - 5, z), (x, T + 3, z), DARK, plate, 20) for i, (x, z) in enumerate(HOLD)], *[cone(f'sink{i}', 1.4, 2.9, (x, T - 1.4, z), (x, T + .1, z)) for i, (x, z) in enumerate(HOLD)],
+          *[rod(f'foot way{i}', 1.65, (x, T - 5, z), (x, T + 3, z), DARK, plate, 20) for i, (x, z) in enumerate(STAND)], *[cone(f'foot sink{i}', 3.2, 1.65, (x, T - 2.1, z), (x, T - .5, z)) for i, (x, z) in enumerate(STAND)]); smooth(back)
     hull = side(); shell = soft(body('foot case', extrude(hull, -FOOT, FOOT, 'x'), TEAL, foot), 2.6, 4, 50)
-    minus(shell, body('space', extrude(inset(hull, WALL), WALL - FOOT, FOOT - WALL, 'x'), DARK, foot), brick('mouth', (-30, 30), (-3, 7), (10.4, 12.8), DARK, foot), brick('floor', (3 - FOOT, FOOT - 3), (3, DEEP - 3), (-1, WALL + .1), DARK, foot),
-          brick('neck 2', (-25, 25), (T - 6, T + 9), (5, 31), DARK, plate), sheet('socket', 9.4, 3.6, DEEP - 6, DEEP + 3, 1.7, DARK, foot, 8, -30.5))
+    minus(shell, sheet('room for the plate', W + .4, H + .4, -.2, T + .2, R, DARK, plate, -.15), body('space', extrude(inset(hull, WALL), WALL - FOOT, FOOT - WALL, 'x'), DARK, foot), brick('mouth', (-30, 30), (-3, 7), (10.4, 12.8), DARK, foot), brick('floor', (3 - FOOT, FOOT - 3), (3, DEEP - 3), (-1, WALL + .1), DARK, foot),
+          brick('neck 2', (-22, 22), (T - 6, T + 9), (9, 28), DARK, plate), sheet('socket', 9.4, 3.6, DEEP - 6, DEEP + 3, 1.7, DARK, foot, 8, -30.5))
+    join(shell, 'UNION', *[rod(f'boss{i}', 3.4, (x, T + .7, z), (x, T + 6, z), TEAL, plate, 28) for i, (x, z) in enumerate(STAND)], *[rod(f'leg{i}', 3, (x, y, WALL + .2), (x, y, 11.4), TEAL, foot, 28) for i, (x, y) in enumerate(UNDER)])
+    ribs = [((min(x, s * (FOOT - 1)), max(x, s * (FOOT - 1))), (y - 1, y + 1)) if abs(x) > 30 else ((x - 1, x + 1), (y, DEEP - 1)) for x, y in UNDER for s in [1 if x > 0 else -1]]
+    join(shell, 'UNION', *[brick(f'rib{i}', x, y, (WALL + .2, 10), TEAL, foot) for i, (x, y) in enumerate(ribs)])
+    minus(shell, brick('room for the printer', (-35.7, 35.7), (4.2, 38), (1, 18.4), DARK, foot), *[rod(f'insert{i}', 2, (x, T - 1, z), (x, T + 5.4, z), DARK, plate, 20) for i, (x, z) in enumerate(STAND)], *[rod(f'leg way{i}', 1.25, (x, y, 0), (x, y, 10), DARK, foot, 16) for i, (x, y) in enumerate(UNDER)])
     lid = bpy.data.objects.new('lid', shell.data.copy()); scene.collection.objects.link(lid); lid.parent = foot; part['lid'] = lid
-    minus(shell, brick('lid room', (-60, 60), (54, 120), (15, 80), DARK, foot)); join(lid, 'INTERSECT', brick('lid cut', (-60, 60), (54.25, 120), (15.25, 80), DARK, foot)); smooth(shell); smooth(lid)
-    floor = brick('floor plate', (3.3 - FOOT, FOOT - 3.3), (3.3, DEEP - 3.3), (0, WALL), DARK, foot); soft(floor, .5, 2)
+    minus(shell, brick('lid room', (-60, 60), (54, 120), (15, 80), DARK, foot)); join(lid, 'INTERSECT', brick('lid cut', (-60, 60), (54.25, 120), (15.25, 80), DARK, foot))
+    ring = lambda name, d: body(name, extrude(inset(hull, WALL + d), WALL + d - FOOT, FOOT - WALL - d, 'x'), TEAL, foot) # a lip inside the lid: it holds, and no light gets through
+    lip = join(ring('lip', .15), 'INTERSECT', brick('lip cut', (-60, 60), (51.4, 57), (17, 80), DARK, foot)); minus(lip, ring('lip room', 1.35)); join(lid, 'UNION', lip); smooth(shell); smooth(lid)
+    floor = brick('floor plate', (3.3 - FOOT, FOOT - 3.3), (3.3, DEEP - 3.3), (0, WALL), DARK, foot); soft(floor, .5, 2); minus(floor, *[rod(f'floor way{i}', 1.65, (x, y, -1), (x, y, 4), DARK, foot, 20) for i, (x, y) in enumerate(UNDER)], *[cone(f'floor sink{i}', 3.2, 1.65, (x, y, -.1), (x, y, 1.5), foot) for i, (x, y) in enumerate(UNDER)])
     for i, (x, y) in enumerate(((-29, 11), (29, 11), (-29, 86), (29, 86))): soft(rod(f'pad{i}', 6, (x, y, -1.8), (x, y, 0), RUBBER, foot), .6, 2)
     steel = sheet('tear', 60, 3, -1.1, -.3, .3, STEEL, foot, 13.2)
 
@@ -183,7 +203,7 @@ def board():
     brick('usb', (-4.5, 4.5), (7.5, 10.7), (29.8, 37.2), STEEL, plate); brick('header', (-26, -21), (7.5, 16 - 4.4), (46, 87), DARK, plate)
     for i in range(16):
         for j in (-24.8, -22.2): brick(f'pin{i}{j}', (j - .5, j + .5), (11.55, 11.68), (47 + i * 2.54, 48 + i * 2.54), GOLD, plate)
-    for n, x, y, zz, mat in (('chip', (-6, 1.2), (7.5, 8.4), (91, 98), DARK), ('flash', (6, 11.3), (7.5, 9.2), (92, 97), DARK), ('card', (9, 23.5), (7.5, 9.4), (89, 103.5), STEEL), ('power chip', (11, 16), (7.5, 8.4), (41, 46), DARK), ('codec', (-10, -6.5), (7.5, 8.3), (39, 42.5), DARK),
+    for n, x, y, zz, mat in (('chip', (-6, 1.2), (7.5, 8.4), (91, 98), DARK), ('flash', (2.6, 7.9), (7.5, 9.2), (92, 97), DARK), ('card', (9, 23.5), (7.5, 9.4), (89, 103.5), STEEL), ('power chip', (11, 16), (7.5, 8.4), (41, 46), DARK), ('codec', (-10, -6.5), (7.5, 8.3), (39, 42.5), DARK),
                          ('flex 1', (2, 20), (7.5, 9.3), (52, 57), PALE), ('flex 2', (-13, 3), (7.5, 9.3), (80, 85), PALE), ('flex 3', (-13, -5), (7.5, 9.3), (55, 59), PALE), ('plug sound', (20.5, 26), (7.5, 11.4), (64, 71), PALE), ('plug cell', (-26, -20.5), (7.5, 11.4), (37, 43.5), PALE),
                          ('key 1', (24.5, 28.2), (7.5, 9.5), (44, 48.5), STEEL), ('key 2', (24.5, 28.2), (7.5, 9.5), (52, 56.5), STEEL), ('key 3', (24.5, 28.2), (7.5, 9.5), (58.5, 63), STEEL), ('coil', (15, 18.5), (7.5, 9.6), (47.5, 50.8), DARK)): brick(n, x, y, zz, mat, plate)
 
@@ -204,17 +224,17 @@ def insides():
     brick('strip', (-25, 25), (8.6, 9.4), (124, 134), PALE, plate)
     for i in range(5): brick(f'led{i}', (i * 10 - 22.5, i * 10 - 17.5), (7.1, 8.6), (126.5, 131.5), LED, plate)
     knob = soft(rod('knob', 6.4, (KNOB[0], -4.2, KNOB[1]), (KNOB[0], 3, KNOB[1]), BRASS, plate, 64), 1.1, 4); smooth(knob); dome(knob, KNOB, -4.2, 5.1, .9); rod('knob ring', 8, (KNOB[0], -.9, KNOB[1]), (KNOB[0], .3, KNOB[1]), BRASS, plate, 64, 6.7); brick('knob switch', (KNOB[0] - 6, KNOB[0] + 6), (4, 10), (KNOB[1] - 6, KNOB[1] + 6), DARK, plate)
-    soft(sheet('mute', 6.6, 6.6, -1.7, 3, 3.2, DARK, plate, MUTE[1] - .2, MUTE[0]), .6, 3); sheet('mute mark', 7.4, 13.4, 1.6, 2, 3.6, paint('off', (.6, .03, .015), .5), plate, MUTE[1] - 6.7, MUTE[0]); brick('mute switch', (MUTE[0] - 4.5, MUTE[0] + 4.5), (4, 11), (MUTE[1] - 7, MUTE[1] + 7), STEEL, plate)
+    join(soft(sheet('mute', 8.8, 7.6, -2.4, -.15, 2.4, DARK, plate, MUTE[1] - .6, MUTE[0]), .7, 3), 'UNION', brick('mute stem', (MUTE[0] - 2.5, MUTE[0] + 2.5), (-1, 1.4), (MUTE[1] + .7, MUTE[1] + 5.7), DARK, plate)); brick('mute mark', (MUTE[0] - 3.9, MUTE[0] + 3.9), (2.25, 2.7), (MUTE[1], MUTE[1] + 7), paint('off', (.6, .03, .015), .5), plate); brick('mute mark on', (MUTE[0] - 3.9, MUTE[0] + 3.9), (2.25, 2.7), (MUTE[1] - 7, MUTE[1]), paint('listens', (.03, .38, .1), .5), plate); brick('mute switch', (MUTE[0] - 4.5, MUTE[0] + 4.5), (4, 11), (MUTE[1] - 7, MUTE[1] + 7), STEEL, plate)
     rod('lamp', 1.5, (LAMP[0], -.35, LAMP[1]), (LAMP[0], 4, LAMP[1]), ON, plate, 24)
     # in the foot
-    rod('cell', 9.2, (-32.5, 43, 32), (31, 43, 32), CELL, foot, 64); rod('cell end', 9.0, (31, 43, 32), (32.4, 43, 32), STEEL, foot, 48); rod('cell tip', 3, (32.4, 43, 32), (33.6, 43, 32), STEEL, foot, 24)
-    brick('head', (-28, 28), (13, 17), (3.6, 17), STEEL, foot); brick('head frame', (-34.8, -29.5), (4.8, 37.4), (3, 18.5), DARK, foot); brick('head gears', (29.5, 34.8), (4.8, 37.4), (3, 18.5), DARK, foot); brick('head floor', (-29.5, 29.5), (17, 37.4), (3, 6.4), DARK, foot)
-    rod('roller', 4.3, (-28.6, 8.8, 7.6), (28.6, 8.8, 7.6), RUBBER, foot); rod('motor', 5.8, (12, 29, 12.3), (28.6, 29, 12.3), STEEL, foot)
-    for i, (y, z, r) in enumerate(((9, 8, 5), (17.5, 9.4, 3.6), (25, 11, 4.6))): rod(f'gear{i}', r, (34.8, y, z), (36.2, y, z), PALE, foot, 22)
-    rod('roll', 20, (-28.7, 73, 26.4), (28.7, 73, 26.4), PAPER, foot, 96, 6)
-    brick('driver', (33.2, 34.6), (52, 93), (5, 31), GREEN, foot)
-    for n, y, z, mat in (('driver chip', (62, 69), (14, 21), DARK), ('driver plug 1', (54, 58), (9, 19), PALE), ('driver plug 2', (76, 86), (24, 28.5), PALE), ('driver plug 3', (76, 84), (7, 11.5), PALE)): brick(n, (30.6, 33.2), y, z, mat, foot)
-    brick('power', (-36, -34.6), (62, 94), (4.4, 26), CRIMSON, foot); brick('power usb', (-34.6, -25.8), (87.6, 95), (8.2, 11.4), STEEL, foot); brick('fuse', (-34.6, -32.4), (76, 82), (6, 10), GOLD, foot); rod('store', 3.9, (-30.6, 66, 16), (-30.6, 83, 16), DARK, foot, 32); brick('power plug', (-34.6, -31), (64, 70), (20, 25), PALE, foot)
+    y, z = CELL; rod('cell', 9.2, (-32.5, y, z), (31, y, z), BATTERY, foot, 64); rod('cell end', 9.0, (31, y, z), (32.4, y, z), STEEL, foot, 48); rod('cell tip', 3, (32.4, y, z), (33.6, y, z), STEEL, foot, 24)
+    brick('head', (-28, 28), (13, 17), (3.2, 16.6), STEEL, foot); brick('head frame', (-34.8, -29.5), (4.8, 37.4), (2.5, 18), DARK, foot); brick('head gears', (29.5, 34.8), (4.8, 37.4), (2.5, 18), DARK, foot); brick('head floor', (-29.5, 29.5), (17, 37.4), (2.5, 5.9), DARK, foot)
+    rod('roller', 4.3, (-28.6, 8.8, 7.6), (28.6, 8.8, 7.6), RUBBER, foot); rod('motor', 5.4, (12, 29, 11.9), (28.6, 29, 11.9), STEEL, foot)
+    for i, (y, z, r) in enumerate(((9, 8, 5), (17.5, 9.4, 3.6), (25.4, 11, 4.2))): rod(f'gear{i}', r, (34.8, y, z), (36.2, y, z), PALE, foot, 22)
+    y, z = ROLL; rod('roll', 20, (-28.7, y, z), (28.7, y, z), PAPER, foot, 96, 6)
+    brick('driver', (33.6, 35), (54, 94), (5, 31), GREEN, foot)
+    for n, y, z, mat in (('driver chip', (62, 69), (14, 21), DARK), ('driver plug 1', (55, 59), (9, 19), PALE), ('driver plug 2', (78, 88), (24, 28.5), PALE), ('driver plug 3', (76, 84), (7, 11.5), PALE)): brick(n, (31, 33.6), y, z, mat, foot)
+    brick('power', (-36, -34.6), (62, 94), (4.4, 26), CRIMSON, foot); brick('power usb', (-34.6, -26.4), (87.4, 94.7), (8.2, 11.4), STEEL, foot); brick('fuse', (-34.6, -32.4), (76, 82), (6, 10), GOLD, foot); rod('store', 3.9, (-24, 46.5, 6.8), (-7, 46.5, 6.8), DARK, foot, 32); brick('power plug', (-34.6, -31), (64, 70), (20, 25), PALE, foot)
 
 
 def ribbon(name, path, wide, mat, to):
@@ -238,7 +258,7 @@ def curve(points, n=14):
 
 
 def paper():
-    ribbon('way of the paper', [(y, z) for y, z, _ in curve([(60, 11.6, 0), (48, 11.8, 0), (30, 12.4, 0), (12, 12.1, 0), (0, 11.6, 0)])], 57.4, PAPER, foot)
+    ribbon('way of the paper', [(y, z) for y, z, _ in curve([(61, 11.6, 0), (48, 11.8, 0), (30, 12.4, 0), (12, 12.1, 0), (0, 11.6, 0)])], 57.4, PAPER, foot)
 
 
 def bill(points): ribbon('bill', [(y, z) for y, z, _ in curve([(*p, 0) for p in points], 10)], 57.4, BILL, foot)
@@ -255,7 +275,7 @@ def wire(name, kind, points, thick=.75, to=None):
 
 
 def screws():
-    for i, (x, z) in enumerate(((-36, 38), (36, 38), (-36, 131), (36, 131))): rod(f'screw{i}', 2.3, (x, T - .5, z), (x, T + .15, z), STEEL, plate, 28); rod(f'screw slot{i}', .95, (x, T + .1, z), (x, T + .2, z), DARK, plate, 6)
+    for i, (x, z) in enumerate(HOLD): rod(f'screw{i}', 2.5, (x, T - .7, z), (x, T + .02, z), STEEL, plate, 28); rod(f'screw slot{i}', .95, (x, T - .02, z), (x, T + .06, z), DARK, plate, 6)
 
 
 def wires():
@@ -301,7 +321,7 @@ def place():
     for y, z in edge: rows.append([bm.verts.new((s * 2, y, z - .0018)) for s in (-1, 1)])
     for a, b in zip(rows, rows[1:]): bm.faces.new((a[0], a[1], b[1], b[0]))
     top = body('counter', bm, red, None); [setattr(p, 'use_smooth', True) for p in top.data.polygons]; flat('panel below', [(-2, -.018, -.034), (2, -.018, -.034), (2, -.018, -1), (-2, -.018, -1)], painted('panel', (.05, .2, .17), .85, .3, 6, .3))
-    bars = paint('bars', (.02, .02, .02), 1); left, right, low, high, far = -3.95 * K, -2.75 * K, 2.5 * K, 3.72 * K, wall - 3.9 * K
+    bars = paint('bars', (.02, .02, .02), 1); left, right, low, high, far = .17 - 3.95 * K, .17 - 2.75 * K, 2.5 * K, 3.72 * K, wall - 3.9 * K
     def bar(x0, x1, z0, z1): flat('bar', [(x0, far, z0), (x1, far, z0), (x1, far, z1), (x0, far, z1)], bars).visible_camera = False
     for b in ((-3, left, -1, 3), (right, 3, -1, 3), (left, right, high, 3), (left, right, -1, low)): bar(*b)
     for i in range(1, 6): x = left + (right - left) * i / 6; bar(x - .034 * K, x + .034 * K, low, high)
@@ -321,33 +341,35 @@ def straight(x0, x1, y0, y1):
 
 
 def page(folder, width):
-    """The layers of the web page: the box with its shadow, its sign lit up and its sign while it speaks, and where things are. With `place` only the empty counter."""
-    folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); place(); case_parts = [o for o in scene.objects if o.type in ('MESH', 'CURVE') and o.parent]; around = [o for o in scene.objects if o.type == 'MESH' and not o.parent]
-    for o in case_parts: o.hide_render = True
-    if VIEW == 'place': straight(-300, 300, -150, 262); scene.view_settings.exposure = .5; render(folder / 'place.png', 2400, 2400 * 412 / 600, 64); return
-    for o in case_parts: o.hide_render = o.name in ('lit',)
-    even = paint('even', (.3, .3, .3), .9)
-    for o in around: o.hide_render = not o.name.startswith(('wall', 'counter')); o.is_shadow_catcher = True; o.data.materials[0] = even
+    """The layers of the web page. `place`: the counter, with the shadow of a box that is not there. `page`: the box with its ear off, the same while it hears and while it speaks, and where things are."""
+    folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); place(); own = [o for o in scene.objects if o.type in ('MESH', 'CURVE') and o.parent]; around = [o for o in scene.objects if o.type == 'MESH' and not o.parent]; part['lit'].hide_render = True
+    if VIEW == 'place':
+        for o in own: o.visible_camera = False
+        straight(-460, 300, -150, 262); scene.view_settings.exposure = .5; render(folder / 'place.png', width, width * 412 / 760, 96); return
+    for o in around: o.visible_camera, o.hide_render = False, not o.name.startswith(('wall', 'counter')) # their colours still shine on the box
     for o in list(scene.objects):
         if o.type == 'LIGHT': bpy.data.objects.remove(o)
-    lamp('window', 'AREA', 4.6, (-.5, -.5, .62), (0, .02, .07), .3, (1, .94, .85)); lamp('door', 'AREA', 1.5, (.62, -.5, .3), (0, .02, .07), .4, (.85, .94, 1)); lamp('shine', 'AREA', 1.1, (-.16, -1.05, .72), (.03, 0, .03), .34, (1, .95, .85)); room((.6, .7, .72), .34)
-    x0, x1, y0, y1 = -62, 62, -16, 172; to = straight(x0, x1, y0, y1); high = width * (y1 - y0) / (x1 - x0); scene.view_settings.exposure = 0; glow = SUN.node_tree.nodes['Principled BSDF'].inputs; render(folder / 'box.png', width, high, 192, True)
-    glow['Emission Color'].default_value = (1, .47, .01, 1); glow['Emission Strength'].default_value = .62; render(folder / 'lit.png', width, high, 192, True)
+    lamp('window', 'AREA', 4.6, (-.5, -.5, .62), (0, .02, .07), .3, (1, .94, .85)); lamp('door', 'AREA', 1.5, (.62, -.5, .3), (0, .02, .07), .4, (.85, .94, 1)); lamp('shine', 'AREA', 1.1, (-.16, -1.05, .72), (.03, 0, .03), .34, (1, .95, .85)); lamp('soft', 'AREA', 1.1, (.04, -1.15, .5), (0, .02, .08), .95, (1, .96, .9)); room((.75, .76, .72), .34)
+    x0, x1, y0, y1 = -62, 62, -16, 172; to = straight(x0, x1, y0, y1); high = width * (y1 - y0) / (x1 - x0); scene.view_settings.exposure = -.06
+    (glow, light), slide = (m.node_tree.nodes['Principled BSDF'].inputs for m in (SUN, ON)), part['mute']; bright = light['Emission Strength'].default_value
+    light['Emission Strength'].default_value = 0; light['Base Color'].default_value = (.01, .07, .025, 1); slide.location.z -= 6.4; render(folder / 'box.png', width, high, 192, True)
+    light['Emission Strength'].default_value = bright; slide.location.z += 6.4; glow['Emission Color'].default_value = (1, .47, .01, 1); glow['Emission Strength'].default_value = .62; render(folder / 'lit.png', width, high, 192, True)
     glow['Emission Color'].default_value = (1, .12, .01, 1); glow['Base Color'].default_value = (.7, .1, .01, 1); glow['Emission Strength'].default_value = .5; render(folder / 'talk.png', width, high, 192, True)
     s = width / (x1 - x0); P = in_foot
     def spot(a, b): (l, t), (r, d) = to(P(a[0], 0, b[1])), to(P(b[0], 0, a[1])); return {'x': round(l * s, 1), 'y': round(t * s, 1), 'w': round((r - l) * s, 1), 'h': round((d - t) * s, 1)}
     ring = lambda at, r: spot((at[0] - r, at[1] - r), (at[0] + r, at[1] + r)); x, y = to((-28.7, 0, 11.6))
-    where = {'width': width, 'height': round(high), 'tall': y1 - y0, 'foot': round(-y0 * s, 1), 'screen': spot((-LIT[0] / 2, LIT[2]), (LIT[0] / 2, LIT[2] + LIT[1])), 'slot': {'x': round(x * s, 1), 'y': round(y * s, 1), 'w': round(57.4 * s, 1), 'h': 0}, 'knob': ring(KNOB, 8), 'led': ring(LAMP, 1.6), 'mute': spot((MUTE[0] - 7, MUTE[1] - 9), (MUTE[0] + 7, MUTE[1] + 9))}
+    where = {'width': width, 'height': round(high), 'tall': y1 - y0, 'foot': round(-y0 * s, 1), 'plate': spot((-W / 2, 0), (W / 2, H)), 'sign': spot((-W / 2, 117), (W / 2, H)), 'switch': spot((MUTE[0] - 5.5, MUTE[1] - 8), (MUTE[0] + 5.5, LAMP[1] + 3)),
+             'screen': spot((-LIT[0] / 2, LIT[2]), (LIT[0] / 2, LIT[2] + LIT[1])), 'slot': {'x': round(x * s, 1), 'y': round(y * s, 1), 'w': round(57.4 * s, 1), 'h': 0}, 'knob': ring(KNOB, 8), 'led': ring(LAMP, 1.6), 'mute': spot((MUTE[0] - 7, MUTE[1] - 9), (MUTE[0] + 7, MUTE[1] + 9))}
     (folder / 'box.json').write_text(json.dumps(where, indent=1))
 
 
-def studio(back=(.55, .53, .47), turn=0, low=-1.8):
+def studio(back=(.62, .52, .36), turn=0, low=-1.8):
     """A plain round background."""
     bm = bmesh.new(); arc = [(-900, 0), (300, 0)] + [(300 + 260 * sin(radians(a)), 260 - 260 * cos(radians(a))) for a in range(8, 91, 8)] + [(560, 1600)]; rows = [[bm.verts.new((s * 1800, y, z + low)) for s in (-1, 1)] for y, z in arc]
     for a, b in zip(rows, rows[1:]): bm.faces.new((a[0], a[1], b[1], b[0]))
     ob = body('ground', bm, paint('ground', back, .8), foot); ob.rotation_euler = (0, 0, radians(turn)); [setattr(p, 'use_smooth', True) for p in ob.data.polygons]
     lamp('key', 'AREA', 5.2, (-.42, -.5, .62), (0, .03, .07), .4, (1, .95, .88)); lamp('fill', 'AREA', 1.9, (.6, -.35, .35), (0, .03, .07), .5, (.85, .93, 1)); lamp('rim', 'AREA', 3.4, (.25, .55, .5), (0, .05, .08), .3)
-    room((.8, .82, .85), .35)
+    room((.8, .82, .85), .35); scene.view_settings.exposure = -.42
 
 
 def render(out, width, high, samples=128, clear=False):
@@ -355,6 +377,12 @@ def render(out, width, high, samples=128, clear=False):
     try: cards = bpy.context.preferences.addons['cycles'].preferences; cards.compute_device_type = 'OPTIX'; cards.get_devices(); [setattr(d, 'use', True) for d in cards.devices]; c.device = 'GPU'
     except Exception as e: print('on the processor:', e)
     r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA' if clear else 'RGB'; r.resolution_x, r.resolution_y, r.filepath = int(width), int(high), str(out); bpy.ops.render.render(write_still=True); print('done', out)
+
+
+def points(places, out, width, high):
+    """Where points of the box are in the picture, for the lines of the measures."""
+    from bpy_extras.object_utils import world_to_camera_view as seen
+    bpy.context.view_layer.update(); at = {k: seen(scene, scene.camera, Vector(p) * .001) for k, p in places.items()}; Path(str(out).replace('.png', '.json')).write_text(json.dumps({k: [round(p.x * width), round((1 - p.y) * high)] for k, p in at.items()}, indent=1))
 
 
 def marks(names, out, width, high):
@@ -367,29 +395,68 @@ def marks(names, out, width, high):
 
 
 APART = [ # what moves together, and where to: on the plate (x, y, z of the plate) or in the foot
-    (('knob', 'knob ring', 'mute', 'mute mark'), (0, -150, 0)), (('front',), (0, -104, 0)), (('sign', 'word'), (0, -128, 0)), (('glass', 'lit', 'panel', 'board', 'post', 'usb', 'header', 'pin', 'chip', 'flash', 'card', 'power chip', 'codec', 'flex', 'plug', 'key', 'coil'), (0, -48, 0)),
-    (('speaker', 'cone', 'cap'), (0, -30, -8)), (('ear',), (0, -30, 6)), (('strip', 'led'), (0, -14, 6)), (('knob switch', 'mute switch', 'lamp'), (0, -78, 0)), (('back', 'screw'), (0, 34, 0)),
-    (('foot case', 'tear'), (0, 0, -62)), (('floor plate', 'pad'), (0, 0, -100)), (('head', 'roller', 'motor', 'gear'), (0, -92, -30)), (('cell',), (0, 34, -4)), (('roll',), (0, 74, -8)), (('driver',), (78, 20, -20)), (('power', 'power usb', 'fuse', 'store', 'power plug'), (-78, 20, -20)), (('lid',), (0, 150, -14))]
+    (('sign', 'word'), (0, -190, 0)), (('knob', 'knob ring', 'mute', 'mute mark'), (0, -190, 0)), (('front',), (0, -150, 0)), (('glass', 'lit', 'panel', 'board', 'post', 'usb', 'header', 'pin', 'chip', 'flash', 'card', 'power chip', 'codec', 'flex', 'plug', 'key', 'coil'), (0, -72, 0)),
+    (('speaker', 'cone', 'cap', 'ear', 'strip', 'led', 'knob switch', 'mute switch', 'lamp'), (0, -34, 0)), (('back', 'screw'), (0, 14, 0)),
+    (('head', 'roller', 'motor', 'gear'), (0, -112, 0)), (('tear',), (0, -60, 0)), (('foot case',), (0, 0, 0)), (('floor plate', 'pad'), (0, 0, -46)), (('cell',), (0, 62, 0)), (('roll',), (0, 92, 0)), (('lid',), (0, 176, 0)), (('store',), (-92, 14, 0)), (('driver',), (34, -196, 0)), (('power', 'power usb', 'fuse', 'power plug'), (-62, 40, 0))]
 
 
 def apart():
     for name, ob in part.items():
         fits = [(len(key), move) for keys, move in APART for key in keys if name.startswith(key)]
         if fits: ob.location = Vector(ob.location) + Vector(max(fits, key=lambda f: f[0])[1])
-    part['way of the paper'].hide_render = True; plate.location = Vector(START) + Vector((0, 0, 44))
+    part['way of the paper'].hide_render = True; plate.location = Vector(START) + Vector((0, 0, 74))
 
 
 def build(): case(); sign(); board(); insides(); paper(); screws()
 
 
+PRINTED = ('front', 'back', 'foot case', 'lid', 'floor plate', 'sign', 'mute')
+TOUCH = {('sign', 'word'), ('knob', 'knob switch'), ('knob', 'knob ring'), ('mute', 'mute switch'), ('mute', 'mute mark'), ('front', 'knob ring'), ('front', 'mute mark'), ('back', 'screw'), ('front', 'screw'), ('sign', 'strip'), ('head', 'roller'), ('head', 'motor'), ('head', 'gear'), ('gear', 'gear'), ('floor plate', 'pad'), ('speaker', 'cone'), ('cone', 'cap')}  # these belong together
+
+
+def mesh_of(name):
+    """A part in the axes of the whole box, in millimetres."""
+    bpy.context.view_layer.update(); ob = part[name]; bm = bmesh.new(); bm.from_mesh(ob.data); bm.transform(root.matrix_world.inverted() @ ob.matrix_world)
+    if name in PRINTED: bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.003); bmesh.ops.dissolve_degenerate(bm, dist=.003, edges=bm.edges); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if len(e.link_faces) == 1], sides=8)
+    return bm
+
+
+def check():
+    """Does everything fit? Every printed part must be closed, and no two parts may be in the same place."""
+    names = [n for n in part if n not in ('lit', 'way of the paper', 'word') and not n.startswith(('pin', 'to ', 'power to'))]; boxes, solids, bad = {}, {}, 0
+    for n in names:
+        bm = mesh_of(n); vs = [v.co for v in bm.verts]; boxes[n] = [(min(v[i] for v in vs), max(v[i] for v in vs)) for i in range(3)]
+        if n in PRINTED: loose = sum(len(e.link_faces) != 2 for e in bm.edges); bad += loose > 0; print(f"check {n:12} {' x '.join(f'{b - a:.1f}' for a, b in boxes[n])} mm, {bm.calc_volume() / 1000:.1f} cm3{', open edges: ' + str(loose) if loose else ''}")
+        mesh = bpy.data.meshes.new('solid ' + n); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(mesh); bm.free(); ob = bpy.data.objects.new('solid ' + n, mesh); scene.collection.objects.link(ob); solids[n] = ob
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            if any(min(p[1], q[1]) - max(p[0], q[0]) < .05 for p, q in zip(boxes[a], boxes[b])) or any({a.rstrip('0123456789- '), b.rstrip('0123456789- ')} == {x, y} for x, y in TOUCH): continue
+            m = solids[a].modifiers.new('cut', 'BOOLEAN'); m.operation, m.solver, m.object = 'INTERSECT', 'EXACT', solids[b]; bpy.context.view_layer.update(); both = bmesh.new(); both.from_mesh(bpy.data.meshes.new_from_object(solids[a].evaluated_get(bpy.context.evaluated_depsgraph_get()))); solids[a].modifiers.clear()
+            if both.verts:
+                size = [max(v.co[k] for v in both.verts) - min(v.co[k] for v in both.verts) for k in range(3)]; v = abs(both.calc_volume())
+                if v > 1: bad += 1; print(f"cut {a} / {b}: {v:.0f} mm3, {' x '.join(f'{s:.1f}' for s in size)} at {' '.join(f'{sum(v.co[k] for v in both.verts) / len(both.verts):.0f}' for k in range(3))}")
+            both.free()
+    print('check: everything fits' if not bad else f'check: {bad} things to repair'); return not bad
+
+
+def stl(folder):
+    """What has to be printed, each part by itself."""
+    folder = Path(folder); folder.mkdir(parents=True, exist_ok=True)
+    for n in PRINTED:
+        bm = mesh_of(n); bmesh.ops.triangulate(bm, faces=bm.faces); out = bytearray(80) + struct.pack('<I', len(bm.faces))
+        for f in bm.faces: out += struct.pack('<12fH', *f.normal, *(c for v in f.verts for c in v.co), 0)
+        (folder / f"{n.replace(' ', '-')}.stl").write_bytes(out)
+
+
 if __name__ == '__main__':
     build(); w = int(WIDTH)
     if VIEW == 'front': studio(); bill(ON_TABLE); eye((330, -470, 235), (4, 22, 66), 74); render(OUT, w, w * .75)
-    elif VIEW == 'side': studio(turn=-90); eye((760, 45, 120), (0, 45, 72), 105); render(OUT, w, w * .75)
-    elif VIEW == 'back': studio(turn=150); eye((-330, 480, 260), (0, 40, 66), 78); render(OUT, w, w * .75)
+    elif VIEW == 'side': studio(turn=90); c = eye((500, 48, 142), (0, 48, 77), 50); c.data.type, c.data.ortho_scale = 'ORTHO', .3; render(OUT, w, w * .75); points({'top': in_foot(W / 2, 0, H), 'front': (FOOT, 0, 0), 'behind': (FOOT, DEEP, 0), 'foot top': (FOOT, DEEP, BACK), 'plate a': in_foot(W / 2, 0, 90), 'plate b': in_foot(W / 2, T, 90)}, OUT, w, w * .75)
+    elif VIEW == 'back': studio(turn=-146); eye((-330, 480, 260), (0, 40, 66), 78); render(OUT, w, w * .75)
     elif VIEW == 'inside':
-        wires(); studio((.8, .79, .75), 150)
+        wires(); studio((.86, .78, .62), -146)
         for n in ('front', 'back', 'foot case', 'lid'): part[n].hide_render = n in ('back', 'lid'); part[n].data.materials[0] = paint('clear', (.8, .9, .9), .1, clear=1)
-        eye((-300, 440, 330), (0, 44, 74), 78); render(OUT, w, w * .8); marks(['board', 'ear-1', 'ear1', 'strip', 'cell', 'roll', 'driver', 'power', 'header', 'glass'], OUT, w, w * .8)
-    elif VIEW == 'apart': apart(); studio((.8, .79, .75), -40, -112); eye((-560, -760, 420), (-6, 6, 32), 84); render(OUT, w, w * .84); marks([n for n in part if n != 'ground'], OUT, w, w * .84)
+        eye((-300, 440, 330), (0, 44, 74), 78); render(OUT, w, w * .8); marks([n for n in part if n != 'ground'], OUT, w, w * .8)
+    elif VIEW == 'apart': apart(); studio((.86, .78, .62), -52, -52); eye((-900, -640, 470), (-6, -10, 88), 80); render(OUT, w, w * .8); marks([n for n in part if n != 'ground'], OUT, w, w * .8)
     elif VIEW in ('place', 'page'): page(OUT, w)
+    elif VIEW == 'print': check(); stl(OUT)

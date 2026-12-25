@@ -1,4 +1,5 @@
-// The printed bill, 384 dots wide as on the 58 mm paper of small printers. It is drawn as a picture, because such printers know no Telugu.
+// The printed bill, 384 dots wide as on the 58 mm paper of small printers. It is drawn as a picture, because such printers
+// know no Telugu. And the way of the paper: out of the slot, over the edge of the counter, down.
 import { amountOf, nameOf } from '/core/say.js';
 
 const WIDE = 384, EDGE = 14, FONT = "'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', sans-serif";
@@ -23,4 +24,30 @@ export async function printed(view) {
     y += r.high;
   }
   return canvas;
+}
+
+const PAPER = 57.4, FINE = 8, FAST = 55, BEND = 42; // millimetres; dots for each on the screen; millimetres a second; so far from the slot the paper hangs straight down
+const step = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+/** How far down a point of the paper is, seen from the front, when it is s millimetres out: at first it lies almost flat. */
+const down = (s) => { const t = Math.min(1, s / BEND); return 0.42 * Math.min(s, BEND) + 0.53 * BEND * (t ** 3 - t ** 4 / 2) + 0.95 * Math.max(0, s - BEND); };
+
+export class Paper {
+  constructor(canvas) { this.canvas = canvas; this.run = 0; }
+  get out() { return this.canvas.classList.contains('out'); }
+  /** Prints a picture of a bill. It comes out foot first, so that it can be read while it hangs. -> how far down it will reach, in millimetres */
+  print(picture) {
+    const { canvas } = this, run = ++this.run, dot = PAPER / picture.width, long = picture.height * dot, deep = down(long), rows = []; canvas.width = PAPER * FINE; canvas.height = Math.ceil(deep * FINE);
+    for (let y = 0, s = 0; y < canvas.height; y++) { while (down(s) < y / FINE) s += 0.05; rows.push(s); }
+    const pen = canvas.getContext('2d'), shade = pen.createLinearGradient(0, 0, 0, canvas.height); for (const [s, dark] of [[0, 0.5], [2.5, 0.06], [16, 0], [30, 0.05], [48, 0.17], [long + 1, 0.1]]) if (s <= long + 1) shade.addColorStop(Math.min(1, down(s) / deep), `rgba(20, 14, 4, ${dark})`);
+    canvas.classList.remove('torn'); canvas.classList.add('out'); const start = performance.now();
+    const draw = (now) => {
+      if (run !== this.run) return; const far = Math.min(long, Math.max(0, now - start) / 1000 * FAST);
+      pen.globalCompositeOperation = 'source-over'; pen.clearRect(0, 0, canvas.width, canvas.height); pen.imageSmoothingQuality = 'high';
+      for (const [y, s] of rows.entries()) { if (s > far) break; pen.drawImage(picture, 0, Math.min(picture.height - 1.5, (s + long - far) / dot), picture.width, 1.5, 0, y, canvas.width, 1.2); }
+      const end = down(far) * FINE; pen.globalCompositeOperation = 'destination-out'; pen.beginPath(); for (let x = 0; x <= canvas.width; x += 10) { pen.moveTo(x, end - 5); pen.lineTo(x + 5, end + 2); pen.lineTo(x - 5, end + 2); } pen.fill(); // the teeth of the tear edge
+      pen.globalCompositeOperation = 'source-atop'; pen.fillStyle = shade; pen.fillRect(0, 0, canvas.width, canvas.height); if (far < long) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw); return deep;
+  }
+  tear() { if (!this.out) return; this.run++; this.canvas.classList.add('torn'); this.canvas.classList.remove('out'); }
 }

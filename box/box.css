@@ -1,43 +1,40 @@
-/* The box stands on a counter. On a wide screen you see all of it; on a phone the page is only its screen. */
-:root { --paper: #fbfaf4; --ink: #13213b; --pencil: #8f8979; --rust: #a5331b; --leaf: #12695c; --sun: #ffc833; --chalk: #f3efe0; --down: 0vh; }
+/* The box stands on a counter. On a wide screen you see all of it. A phone is the box itself, with a longer screen. */
+:root { --paper: #fbfaf4; --ink: #13213b; --pencil: #8f8979; --rust: #a5331b; --leaf: #12695c; --sun: #ffc833; --chalk: #f3efe0; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #14110e; font-family: 'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', sans-serif; -webkit-user-select: none; user-select: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.scene { position: fixed; inset: 0; transform: translateY(var(--down)); transition: transform 1s cubic-bezier(.3, 0, .15, 1); }
-.wall { position: absolute; inset: -40vh 0 -8vh; background: #1d443f url(/pictures/counter.webp) 50% 100% / cover; }
-.scene:has(.bill:not(.torn)) { --down: 32vh; }
+.scene { position: fixed; inset: 0; --mm: calc(80vh / 188); --low: 4.5vh; --mid: 72vw; transform: translateY(min(0px, calc(var(--low) + 22 * var(--mm) - var(--bill, 0) * var(--mm)))); transition: transform 1.1s cubic-bezier(.3, 0, .15, 1); }
 
-.box { position: absolute; right: 9vw; bottom: 3.5vh; height: 88vh; aspect-ratio: var(--shape, .8); }
-.case, .sign { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.screen, .led, .mute, .knob { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
-.screen { background: var(--paper); color: var(--ink); overflow: hidden; container-type: size; border-radius: .4vh; }
-.led { border-radius: 50%; background: #c33; box-shadow: 0 0 1.2vh #c33; transition: .2s; } .on .led { background: #46e884; box-shadow: 0 0 1.6vh #46e884; } .lost .led { background: #ffb020; box-shadow: 0 0 1.6vh #ffb020; }
-.knob { border-radius: 50%; }
-.sign { background: #fff3c4; opacity: 0; mix-blend-mode: soft-light; -webkit-mask: url(/pictures/sign.webp) 0 0 / 100% 100%; mask: url(/pictures/sign.webp) 0 0 / 100% 100%; transition: opacity .12s; }
-.on .sign { opacity: calc(.12 + .88 * var(--loud, 0)); } .busy .sign { opacity: 1; } .speaks .sign { opacity: 1; background: #ff7038; mix-blend-mode: multiply; }
+/* one millimetre of the box is --mm. The wall and the counter are one picture with the shadow of the box in it, so it stays where it is */
+.box { position: absolute; left: calc(var(--mid) - 62 * var(--mm)); bottom: var(--low); width: calc(124 * var(--mm)); height: calc(188 * var(--mm)); }
+.wall { position: absolute; z-index: -1; left: calc(50% - 460 * var(--mm)); bottom: calc(-134 * var(--mm)); width: calc(760 * var(--mm)); height: calc(412 * var(--mm)); background: #1a4a44 url(/pictures/place.webp) 0 0 / 100% 100%; }
+.case { position: absolute; inset: 0; background: url(/pictures/box.webp) 0 0 / 100% 100%; }
+.glass, .top, .low, .screen, .led, .mute, .knob { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
+.screen { background: var(--paper); color: var(--ink); overflow: hidden; container-type: size; }
+.top, .low { pointer-events: none; } .low button { pointer-events: auto; border-radius: 1vh; } .knob { border-radius: 50%; }
+.top i, .low .open { position: absolute; inset: 0; background: 0 0 / 100% 100%; opacity: 0; transition: opacity .12s; } .hears { background-image: url(/pictures/hears.webp) !important; } .says { background-image: url(/pictures/says.webp) !important; } .low .open { background-image: url(/pictures/open.webp); }
+.on .hears { opacity: calc(.15 + .85 * var(--loud, 0)); } .busy .hears { opacity: 1; } .speaks .says, .on .low .open { opacity: 1; }
+.led { border-radius: 50%; } .lost .led { background: #ffb020; box-shadow: 0 0 1.6vh .3vh #ffb020; }
+
+/* the bill */
+.bill { position: absolute; left: var(--x); top: var(--y); width: var(--w); visibility: hidden; pointer-events: none; filter: drop-shadow(.5vh .9vh .7vh #0008); z-index: 3; } .bill.out { visibility: visible; } .bill.torn { visibility: visible; animation: torn .7s ease-in forwards; } @keyframes torn { to { transform: translate(14%, 70vh) rotate(-8deg); visibility: hidden; } }
 
 .show { height: 100%; display: grid; place-items: center; align-content: center; gap: 3cqh; text-align: center; }
 .name { font: 800 25cqw/1.3 'Anek Telugu'; color: var(--rust); }
 .sum { font-weight: 800; font-size: min(39cqw, calc(130cqw / var(--long, 3))); line-height: 1; white-space: nowrap; } .sum small { font-size: .5em; vertical-align: .5em; }
 .open .sum { color: var(--pencil); } .is-paid .sum { color: var(--leaf); }
 .before { font-size: 16cqw; font-weight: 600; color: var(--pencil); } .before s { text-decoration: line-through .09em var(--rust); margin: 0 .16em; }
-.show svg { width: 87cqw; } .show svg ~ .sum { font-size: min(26cqw, calc(100cqw / var(--long, 3))); }
+.show svg { width: min(87cqw, 66cqh); } .show svg ~ .sum { font-size: min(26cqw, calc(100cqw / var(--long, 3))); }
 /* sample shops: your own phone comes up from below, and you can pretend to pay */
-.phone { position: absolute; right: .7vw; bottom: -2vh; width: 7.7vw; aspect-ratio: .5; padding: 0 .4vw 2vh; border: .42vw solid #101114; border-bottom: 0; border-radius: 1.3vw 1.3vw 0 0; outline: 1px solid #ffffff38; background: #fff; color: var(--ink); display: grid; align-content: center; justify-items: center; gap: 1vh; transform: translateY(110%); transition: transform .55s cubic-bezier(.2, .8, .2, 1), background .2s; box-shadow: 0 0 5vh #0006; }
+.phone { position: absolute; right: .7vw; bottom: -2vh; width: 7.7vw; aspect-ratio: .5; padding: 0 .4vw 2vh; border: .42vw solid #101114; border-bottom: 0; border-radius: 1.3vw 1.3vw 0 0; outline: 1px solid #ffffff38; background: #fff; color: var(--ink); display: grid; align-content: center; justify-items: center; gap: 1vh; transform: translateY(calc(110% + 60vh)); transition: transform .55s cubic-bezier(.2, .8, .2, 1), background .2s; box-shadow: 0 0 5vh #0006; }
 .phone.up { transform: none; } .phone b { font: 800 clamp(16px, 2.1vw, 44px)/1 'Anek Latin'; } .phone span { font-size: clamp(10px, .95vw, 18px); line-height: 1.25; font-weight: 600; padding: .5em .8em .35em; border-radius: 9em; background: var(--ink); color: #fff; }
 .phone svg { display: none; width: 60%; } .phone path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; animation: tick .4s .1s both; } @keyframes tick { from { stroke-dashoffset: 30; } }
 .phone.done { background: var(--leaf); } .phone.done svg { display: block; } .phone.done :is(b, span) { display: none; }
 .wait.look { width: 30%; animation: look 1.1s ease-in-out infinite alternate; } @keyframes look { to { transform: translateX(233%); } }
 .wait { position: absolute; inset: auto 0 0; height: 4cqh; background: var(--sun); transform-origin: 0 0; animation: run 3s linear forwards; } @keyframes run { to { transform: scaleX(0); } }
 
-/* the bill comes out behind the signboard */
-.slot { position: absolute; left: var(--x); width: var(--w); bottom: calc(100% - var(--y) - 3.2%); height: 90vh; overflow: hidden; pointer-events: none; }
-.bill { position: absolute; inset: auto 0 0; padding: 0 2% 10%; background: #fdfcf6; box-shadow: inset 0 -30px 24px -16px #0005, inset 12px 0 14px -12px #0002, inset -12px 0 14px -12px #0002; animation: out 2s steps(28) both; }
-.bill canvas { display: block; width: 100%; mix-blend-mode: multiply; } @keyframes out { from { transform: translateY(100%); } }
-.bill.torn { transform-origin: 80% 100%; animation: torn .7s ease-in forwards; } @keyframes torn { to { transform: translate(18%, -120%) rotate(9deg); } }
-
 /* what is said, and what it does */
-.talk { position: absolute; left: 6vw; right: calc(100vw - 6vw - 88vh * var(--shape, .8) - 9vw); right: calc(9vw + 88vh * var(--shape, .8) + 4vw); left: 6vw; top: 9vh; bottom: 24vh; display: flex; flex-direction: column; gap: 3vh; }
+.talk { position: absolute; left: 6vw; right: calc(100vw - var(--mid) + 43 * var(--mm) + 4vw); top: 9vh; bottom: calc(var(--low) + 58 * var(--mm)); display: flex; flex-direction: column; gap: 3vh; pointer-events: none; }
 .words { min-height: 26vh; display: flex; align-items: flex-end; font-size: clamp(24px, min(6.4vh, 4.2vw), 78px); font-weight: 700; line-height: 1.36; color: var(--chalk); text-wrap: balance; text-shadow: .03em .04em .1em #0007; } .words.mine { color: var(--sun); text-shadow: .04em .05em 0 #7a200d; }
 .chalk { list-style: none; padding: 0; display: grid; gap: .5vh; font-size: clamp(17px, 3.1vh, 36px); line-height: 1.4; color: var(--chalk); max-width: 30em; }
 .chalk li { display: grid; grid-template-columns: 1fr auto auto; gap: .8em; align-items: baseline; border-bottom: 1px solid #ffffff2e; padding: .3vh 0; animation: write .35s; } .chalk li.pencil { opacity: .55; } .chalk b { font-weight: 700; } .chalk span { opacity: .8; } .chalk s { text-decoration: line-through .08em #ff8a66; opacity: .75; margin-right: .3em; } @keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -46,11 +43,14 @@ footer { position: fixed; inset: auto auto 0 0; padding: 2vh 6vw; display: flex;
 .type input { font: inherit; width: min(34vw, 420px); color: var(--chalk); background: #0003; border: 0; border-bottom: 2px solid #ffffff55; padding: .5em .6em .3em; outline: 0; } .type input:focus { border-color: var(--sun); } .type input::placeholder { color: #fff9; }
 .tongues { display: flex; gap: .3em; } .tongues button { min-width: 2.4em; padding: .45em .5em .25em; opacity: .65; } .tongues .now { opacity: 1; border-bottom: 2px solid var(--sun); }
 
-/* a phone is the box itself */
+/* a phone is the box itself, with a longer screen */
 @media (max-aspect-ratio: 1/1) {
-  .scene:has(.bill:not(.torn)), .scene { --down: 0vh; } .wall, .case, .sign, .led, .mute { display: none; }
-  .box { inset: 0 0 23vh; height: auto; aspect-ratio: auto; } .screen { inset: 0; width: auto; height: auto; border-radius: 0; } .knob { inset: auto 0 0; width: 100%; height: 8px; border-radius: 0; background: #3b372f; } .on .knob { background: var(--leaf); } .busy .knob { background: var(--sun); } .speaks .knob { background: var(--rust); }
-  .talk { inset: auto 5vw 7vh; height: 15vh; } .words { min-height: 0; height: 100%; align-items: center; justify-content: center; text-align: center; font-size: clamp(18px, 5.2vw, 30px); } .chalk { display: none; }
-  .phone { inset: auto 12vw 27vh; width: auto; height: 6.4vh; aspect-ratio: auto; border: 0; border-radius: 9em; padding: 0; background: var(--sun); grid-auto-flow: column; justify-content: center; align-items: center; gap: .6em; opacity: 0; pointer-events: none; transform: scale(.94); transition: .25s; box-shadow: none; outline: 0; z-index: 1; } .phone.up { opacity: 1; pointer-events: auto; } .phone b { font-size: 24px; } .phone span { font-size: 17px; background: none; color: inherit; padding: .2em 0 0; } .phone svg { width: 34px; }
-  .slot { inset: 0 8vw 23vh; width: auto; height: auto; z-index: 2; } footer { padding: 1vh 5vw; } .type input { width: 38vw; } footer { gap: 12px; }
+  .scene { --wide: min(82vw, 41dvh); --mm: calc(var(--wide) / 86); --low: calc(22dvh - 9 * var(--mm)); --mid: 50vw; } .case { display: none; }
+  .box { width: var(--wide); left: calc(50vw - var(--wide) / 2); height: auto; top: 1.8dvh; }
+  .box::before { content: ''; position: absolute; inset: calc(var(--th) * var(--mm) - 1px) 0 calc(var(--lh) * var(--mm) - 1px); background: url(/pictures/side.webp) 0 0 / 100% 100%; }
+  .top, .low { left: 0; width: 100%; background: 0 0 / 100% 100%; } .top { top: 0; height: calc(var(--th) * var(--mm)); background-image: url(/pictures/top.webp); } .low { top: auto; bottom: 0; height: calc(var(--lh) * var(--mm)); background-image: url(/pictures/low.webp); }
+  .glass { left: calc(6 * var(--mm)); right: calc(6 * var(--mm)); width: auto; top: calc((var(--th) - .4) * var(--mm)); bottom: calc((var(--lh) + .8) * var(--mm)); height: auto; background: #121212; border-radius: calc(6 * var(--mm)); } .screen { inset: calc(3.4 * var(--mm)); width: auto; height: auto; border-radius: calc(1 * var(--mm)); }
+  .talk { inset: auto 5vw 8.5dvh; height: 13dvh; } .words { min-height: 0; height: 100%; align-items: center; justify-content: center; text-align: center; font-size: clamp(18px, 5.2vw, 30px); } .chalk { display: none; }
+  .phone { inset: auto calc(50vw - 30 * var(--mm)) calc(var(--low) + 17 * var(--mm)); width: auto; height: 6.4dvh; aspect-ratio: auto; border: 0; border-radius: 9em; padding: 0; background: var(--sun); grid-auto-flow: column; justify-content: center; align-items: center; gap: .6em; opacity: 0; pointer-events: none; transform: scale(.94); transition: .25s; box-shadow: none; outline: 0; z-index: 1; } .phone.up { opacity: 1; pointer-events: auto; } .phone b { font-size: 24px; } .phone span { font-size: 17px; background: none; color: inherit; padding: .2em 0 0; } .phone svg { width: 34px; }
+  footer { padding: 1dvh 5vw; gap: 12px; } .type input { width: 38vw; } .words, footer { transition: opacity .3s; } .scene:has(.bill.out) .words, .scene:has(.bill.out) ~ footer { opacity: 0; }
 }
