@@ -1,7 +1,7 @@
 // The box as a page: its screen, its signboard, its paper, and the words of the people around it.
 import { amountOf, nameOf } from '/core/say.js';
 import { qr, qrPath } from '/core/qr.js';
-import { Line, Voice } from './line.js';
+import { adopt, Line, Voice } from './line.js';
 import { Mic } from './mic.js';
 import { Paper, printed } from './paper.js';
 
@@ -11,21 +11,23 @@ const ENOUGH = { te: 'ఈరోజుకి వినడం అయిపోయ�
 const PAY = { te: 'నమూనా చెల్లింపు', hi: 'नमूना भुगतान', ta: 'மாதிரி கட்டணம்', en: 'Pretend to pay' };
 const AGAIN = { te: 'ఇంకోసారి చెప్పండి', hi: 'एक बार फिर बोलिए', ta: 'இன்னொரு தடவை சொல்லுங்க', en: 'Please say that once more' };
 const AWAY = { te: 'ఇంటర్నెట్ కోసం చూస్తున్నాను…', hi: 'इंटरनेट का इंतज़ार…', ta: 'இன்டர்நெட்டுக்காகக் காத்திருக்கேன்…', en: 'Waiting for the internet…' };
+const OWNER = { te: 'యజమాని ఫోన్‌తో స్కాన్ చేయండి', hi: 'मालिक के फ़ोन से स्कैन करें', ta: 'உரிமையாளர் ஃபோனில் ஸ்கேன் செய்க', en: 'Scan with the owner\'s phone' };
 const WAIT = { te: 'ఒక్క క్షణం…', hi: 'एक पल…', ta: 'ஒரு நிமிஷம்…', en: 'One moment…' };
 const el = (tag, className, ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.filter((x) => x !== null && x !== undefined && x !== false)); return e; };
-let view = null, maybe = null, done = null, quiet = 0, saying = '', stood = ['', false];
+let view = null, maybe = null, done = null, quiet = 0, saying = '', stood = ['', false], door = 0;
+const code = (text, label) => { const rows = qr(text), n = rows.length, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', `-3 -3 ${n + 6} ${n + 6}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label); svg.innerHTML = `<path d="${qrPath(rows)}" fill="#0b1424" shape-rendering="crispEdges"/>`; return svg; };
 const voice = new Voice(), mark = (name, on) => scene.classList.toggle(name, on);
 
 // ---------- the screen of the box ----------
 function draw() {
-  const now = maybe ?? view; if (!now) return;
+  const now = maybe ?? view; if (!now || door) return;
   const b = now.bill, talk = now.talk, offers = talk?.offers ?? [], rupees = (n) => el('p', 'sum', el('small', '', '₹'), n.toLocaleString('en-IN'));
   document.documentElement.lang = now.language; show.className = `show is-${b.status} ${b.open || talk?.open ? 'open' : ''}`;
   if (talk && offers.length) { show.replaceChildren(...[offers.length > 1 && el('p', 'before', ...offers.slice(0, -1).slice(-3).map((o) => el('s', '', String(o)))), rupees(offers.at(-1))].filter(Boolean)); show.style.setProperty('--long', 3); } else if (!b.lines.length) show.replaceChildren(el('p', 'name', 'బేరం'));
   else {
     const all = [rupees(b.total)]; show.style.setProperty('--long', Math.max(3, String(b.total).length));
     if (b.was && !b.upi) all.unshift(el('p', 'before', el('s', '', String(b.was))));
-    if (b.upi) { const rows = qr(b.upi), n = rows.length, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', `-3 -3 ${n + 6} ${n + 6}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `UPI ₹${b.total}`); svg.innerHTML = `<path d="${qrPath(rows)}" fill="#0b1424" shape-rendering="crispEdges"/>`; all.unshift(svg); }
+    if (b.upi) all.unshift(code(b.upi, `UPI ₹${b.total}`));
     if (view.closing?.wait && !maybe) all.push(el('i', 'wait')); else if (view.closing?.until) all.push(el('i', 'wait look')); show.replaceChildren(...all);
   }
   if (!phone.classList.contains('done')) { phone.classList.toggle('up', Boolean(view.sample && b.upi && b.status === 'paying')); phone.querySelector('b').textContent = `₹${b.total}`; phone.querySelector('span').textContent = PAY[now.language]; }
@@ -40,6 +42,7 @@ async function print() {
 const write = (text, mine = false, passing = false) => { words.textContent = text; words.classList.toggle('mine', mine); if (!passing) stood = [text, mine]; };
 
 // ---------- the line ----------
+adopt();
 const silent = () => { clearTimeout(quiet); saying = ''; mark('speaks', false); mic.finder?.strict(false); }, tell = (what) => write(what[view?.language ?? 'te'], true, true);
 let tongue = 'te';
 const line = new Line({
@@ -52,6 +55,7 @@ const line = new Line({
   meant: () => mic.finder?.meant(),
   say: ({ text, language, rate }) => { write(text, true); if (!rate) return; saying = text; tongue = language; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: ({ silent: none }) => { clearTimeout(quiet); if (none && saying) voice.own(saying, tongue, () => { line.send({ t: 'quiet' }); silent(); }); else quiet = setTimeout(silent, voice.left + 200); },
+  door: ({ url }) => { const { id, key } = line.shop; door = setTimeout(shut, 60_000); show.className = 'show'; show.replaceChildren(code(`${url}/owner#${id}.${key}`, 'Owner')); tell(OWNER); },
   trouble: ({ why }) => { if (why === 'no_key') input.focus(); else if (why === 'enough') { write(ENOUGH[view.language], true); listen(false); input.focus(); } else if (why === 'again') tell(AGAIN); else if (why === 'busy' || why === 'ear_lost') tell(WAIT); console.warn('Beram:', why); },
 });
 line.language = (navigator.language ?? 'te').slice(0, 2);
@@ -63,7 +67,10 @@ const mic = new Mic({
 async function listen(on) { if (on && !mic.open) { try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.wanted) { mic.stop(); for (const m of ['on', 'busy', 'lost']) mark(m, false); } }
 
 // ---------- hands ----------
-$('.box').addEventListener('click', (e) => { if (e.target.closest('.wall')) return; if (e.target.closest('.mute')) listen(!mic.wanted); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
+/** Who holds the knob for a second gets the code for the owner's page. */
+let held = 0; const knob = $('.knob'), shut = () => { clearTimeout(door); door = 0; write(...stood); draw(); };
+knob.addEventListener('pointerdown', () => { clearTimeout(held); held = setTimeout(() => { held = -1; line.send({ t: 'door' }); }, 1000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) knob.addEventListener(e, () => { if (held > 0) { clearTimeout(held); held = 0; } }); knob.addEventListener('contextmenu', (e) => e.preventDefault());
+$('.box').addEventListener('click', (e) => { if (e.target.closest('.wall')) return; if (held < 0) { held = 0; return; } if (door) { shut(); return; } if (e.target.closest('.mute')) listen(!mic.wanted); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
 phone.addEventListener('click', () => { if (phone.classList.contains('done')) return; phone.classList.add('done'); line.send({ t: 'pay' }); setTimeout(() => { phone.classList.remove('up'); setTimeout(() => phone.classList.remove('done'), 600); }, 1500); });
 $('.type').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', text }); input.value = ''; });
 $('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) { view = null; done = null; paper.tear(); line.anew(l); } });

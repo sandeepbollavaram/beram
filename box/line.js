@@ -7,13 +7,20 @@
 const KEEP = 60_000; // milliseconds: what was said longer ago was said to a customer who has left
 const SILENT = 4000, IDLE = 15_000; // nobody has answered for so long: the line is dead. So long without a word: ask
 
+/** A link like /owner#shop.key brings a device into a shop. The shop that was here before is remembered. */
+export function adopt() {
+  const [, id, key] = /^#([\w-]{8,40})\.([\w-]{10,60})$/.exec(location.hash) ?? []; if (!id) return;
+  try { const old = JSON.parse(localStorage.getItem('beram')); if (old?.id && old.id !== id && !old.copy) localStorage.setItem('beram-before', JSON.stringify([{ id: old.id, key: old.key }, ...(JSON.parse(localStorage.getItem('beram-before')) ?? [])].slice(0, 9))); if (old?.id !== id) localStorage.setItem('beram', JSON.stringify({ id, key })); } catch { /* private window */ }
+  history.replaceState(null, '', location.pathname);
+}
+
 export class Line {
   /**
    * on[message.t](message) for every message; on.sound(bytes) for Beram's voice; on.ready() for every new line;
    * on.away() when there has been none for two seconds; on.gone() when something said was too old to be sent.
    */
-  constructor(on, { origin = location.origin, storage = null, patience = SILENT } = {}) {
-    Object.assign(this, { on, origin, storage, patience, socket: null, next: null, tries: 0, kept: [], speaking: null, number: 0, asked: 0, last: 0, since: Date.now(), told: false, leaving: 0 });
+  constructor(on, { origin = location.origin, storage = null, patience = SILENT, owner = false } = {}) {
+    Object.assign(this, { on, origin, storage, patience, owner, socket: null, next: null, tries: 0, kept: [], speaking: null, number: 0, asked: 0, last: 0, since: Date.now(), told: false, leaving: 0 });
     this.watch = setInterval(() => this.look(), 500); globalThis.addEventListener?.('online', () => this.dial()); this.dial();
   }
 
@@ -28,7 +35,7 @@ export class Line {
   dial() {
     if (this.next) return;
     const s = this.next = new WebSocket(`${this.origin.replace('http', 'ws')}/line`), late = setTimeout(() => s.close(), 8000); let known; s.binaryType = 'arraybuffer';
-    s.onopen = () => { const { shop } = this; known = shop.copy?.journal.length; s.send(JSON.stringify({ t: 'hi', ...shop, language: this.language })); };
+    s.onopen = () => { const { shop } = this; known = shop.copy?.journal.length; s.send(JSON.stringify({ t: 'hi', ...shop, language: this.language, ...(this.owner && { owner: true }) })); };
     s.onmessage = ({ data }) => {
       this.last = Date.now(); if (s === this.socket) this.asked = 0;
       if (typeof data !== 'string') { this.on.sound(data); return; }

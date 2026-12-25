@@ -19,9 +19,9 @@ const parse = (text) => { try { return JSON.parse(text); } catch { return null; 
 
 /** folder: where shops are kept; without one they live in memory only. report: see health.js */
 export function shops({ folder = null, clock = () => new Date(), report = () => {}, again = AGAIN } = {}) {
-  const open = new Map(), coming = new Map(); // id -> { shop, opening, journal, key, watchers, queue, unsaved }
+  const open = new Map(), coming = new Map(); // id -> { shop, opening, journal, key, watchers, owners, queue, unsaved }
   const file = (id, name) => join(folder, id, name);
-  const room = (more) => ({ journal: [], phone: null, watchers: new Set(), queue: Promise.resolve(), unsaved: [], torn: false, used: Date.now(), ...more });
+  const room = (more) => ({ journal: [], phone: null, watchers: new Set(), owners: new Set(), queue: Promise.resolve(), unsaved: [], torn: false, used: Date.now(), ...more });
 
   // ---------- the disk ----------
   const flush = async (path, how, text) => { const f = await openFile(path, how); try { await f.appendFile(text); await f.datasync(); } finally { await f.close(); } };
@@ -95,6 +95,8 @@ export function shops({ folder = null, clock = () => new Date(), report = () => 
     async pair(id) { const it = open.get(id), secret = randomBytes(18).toString('base64url'); it.phone = hash(secret); await save(id, it, keep(id, it)); return `${id}.${secret}`; },
     async byPhone(token) { const [id, secret] = String(token).split('.'), it = await load(id); return it?.phone && secret && timingSafeEqual(it.phone, hash(secret)) ? id : null; },
     look: (id) => open.get(id)?.shop ?? null,
+    /** What the owner's page shows goes to those who have asked for it. */
+    owners: (id) => open.get(id)?.owners ?? new Set(), said: (id) => new Map((open.get(id)?.journal ?? []).filter((e) => e.said).map((e) => [e.n, e.said])),
     /** Beram says something that nobody has asked for just now. The device that listens speaks. */
     speak(id, text, language) { open.get(id)?.mouth?.(text, language); },
     knows: (id, k) => open.get(id)?.journal.some((e) => e.k === k) ?? false,

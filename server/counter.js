@@ -12,11 +12,21 @@ import { names, think } from './mind.js';
 const MOMENT = 3000; // milliseconds to say "no" before a bill is closed
 const LATE = 30_000; // so long Beram waits for a payment before it says that nothing has come
 
-export function counters({ rooms }) {
+export function counters({ rooms, state = null }) {
   const turns = new Map(); // how often Beram has spoken in a shop: it does not always use the same words
   const tongues = new Map(); // the language of the last customer
   const watched = new Set(); // bills that are about to close
-  const show = (id, shop) => rooms.tell(id, { t: 'view', view: view(shop) });
+  const show = (id, shop) => { rooms.tell(id, { t: 'view', view: view(shop) }); const owners = rooms.owners(id); if (owners.size) { const all = { t: 'books', books: books(id) }; for (const send of owners) send(all); } };
+
+  /** What the owner may see: the shelf, the day with the sentences behind every line, the account book, how the parts are doing. */
+  function books(id) {
+    const shop = rooms.look(id), said = rooms.said(id), goods = shelfOf(shop).goods, { name, language, upi, sample, settings, book, day } = shop;
+    return {
+      name, language, upi, sample, settings, book, goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, names }) => ({ id: g, unit, price, stock, floor, names })),
+      day: { date: day.date, bills: day.bills.map((b) => ({ no: b.no, at: b.at, total: b.total, off: b.off, how: b.how, name: b.name, lines: b.lines.map((l) => ({ ...l, from: undefined, names: goods.get(l.good)?.names ?? { en: l.good }, said: l.from.map((n) => said.get(n)).filter(Boolean) })) })) },
+      health: Object.fromEntries(Object.entries(state?.view.parts ?? {}).map(([part, p]) => [part, p.state])),
+    };
+  }
 
   const aloud = (id, shop, plan) => { const l = tongues.get(id) ?? shop.language; rooms.speak(id, say(plan, l), l); };
   /** After "he gave the money": if nobody objects, the bill is closed. The server watches the clock, so it also works when the page is gone. */
@@ -42,10 +52,10 @@ export function counters({ rooms }) {
   }
 
   return {
-    view,
-    /** A sentence. -> { text, language } to be spoken, or null */
-    async sentence(id, text, { by = null, k = null, before = [], shop, service = null }) {
-      const meant = await think(text, shop, { service, by, before });
+    view, books,
+    /** A sentence. office: it was said on the owner's page, far from the customers. -> { text, language } to be spoken, or null */
+    async sentence(id, text, { by = null, k = null, before = [], shop, service = null, office = false }) {
+      const meant = await think(text, shop, { service, by, before }); if (office) meant.facts = meant.facts.map((f) => (f.do === 'price' ? { do: 'tag', good: f.good, rupees: f.rupees } : ['want', 'more'].includes(f.do) ? { do: 'stock', good: f.good, qty: f.qty } : f));
       const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
       tongues.set(id, language);
       const { after, plan, saved } = await write(id, () => ({ said: text, by, ...(k && { k }), facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));

@@ -13,7 +13,7 @@ A code on a screen says nothing about whether somebody has paid. There are three
 ## Connect the owner's phone
 
 1. Start Beram so that the phone can reach it: `HOST=0.0.0.0 npm start`, phone and computer in the same Wi-Fi.
-2. Get a key: open the owner's page, "Connect the phone".
+2. Get a key: on the owner's page (hold the brass knob, scan the code), back of the box, "Connect the phone".
 3. On the phone, take an app that can send a notification to an address (for example MacroDroid, or the open [NotificationForwarder](https://github.com/ItsAzni/NotificationForwarder)). Let it watch only the bank and the payment app.
 4. Address: `http://<computer>:4830/money`, method POST, header `Authorization: Bearer <key>`, body: title and text of the message.
 

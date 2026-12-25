@@ -74,7 +74,7 @@ export const replay = (opening, journal) => journal.filter((e) => !e.off).reduce
 
 function step(shop, f, entry) {
   const good = (id) => shop.goods.find((g) => g.id === id), line = (id) => shop.bill.lines.find((l) => l.good === id);
-  const talkOf = (id) => (shop.talk[id] ??= { offers: [], shop: null, open: false, asked: false });
+  const talkOf = (id) => (shop.talk[id] ??= { offers: [], shop: null, open: false, asked: false, from: [] });
   const change = (id, more) => { shop.goods = shop.goods.map((g) => (g.id === id ? { ...g, ...more } : g)); };
   const fresh = () => { if (shop.bill.status === 'paid') next(); else if (shop.bill.status === 'paying') Object.assign(shop.bill, { status: 'open', off: 0, ask: null }); };
   const next = () => { shop.bill = newBill(shop.bill.no + 1); shop.talk = {}; shop.topic = null; shop.asked = null; shop.closing = null; };
@@ -85,13 +85,14 @@ function step(shop, f, entry) {
     if (!l) { if (!more?.qty) return; l = { good: id, qty: 0, price: 0, offers: [], open: false, from: [] }; shop.bill.lines.push(l); }
     const offers = shop.talk[id]?.offers ?? [];
     Object.assign(l, { worth: undefined, ...more, price, offers: offers.length ? [...offers] : [good(id).price] });
-    if (l.from.at(-1) !== entry.n) l.from.push(entry.n);
+    l.from = [...new Set([...(shop.talk[id]?.from ?? []), ...l.from, entry.n])].sort((a, b) => a - b); // the bargaining belongs to it
   };
   const agree = (id) => { const t = shop.talk[id]; if (!t) return; t.open = false; t.shop = t.offers.at(-1) ?? t.shop; if (line(id)) write(id); };
   if (f.good && !good(f.good)) return;
   if (['ask', 'price', 'want', 'more', 'only', 'worth'].includes(f.do)) fresh();
   if (f.good && !['stock', 'tag', 'floor', 'out'].includes(f.do)) shop.topic = f.good;
   if (!['book', 'person', 'yes', 'good'].includes(f.do)) shop.asked = null;
+  if (['ask', 'price', 'cheaper', 'yes', 'refuse'].includes(f.do) && !f.nod) { const t = f.do === 'ask' || f.do === 'price' ? (buying(shop) || shop.talk[f.good] || f.do === 'ask' || f.by === 'customer') && talkOf(f.good) : shop.talk[f.good ?? shop.topic]; if (t && t.from.at(-1) !== entry.n) t.from.push(entry.n); }
 
   switch (f.do) {
     // ---------- buying and bargaining ----------

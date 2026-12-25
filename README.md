@@ -19,7 +19,7 @@ cp .env.example .env      # put your Sarvam key in it
 npm start
 ```
 
-Open http://localhost:4830, touch the box and talk. Without a key you can type.
+Open http://localhost:4830, touch the box and talk. Without a key you can type. For a phone in the same Wi-Fi start it with `HOST=0.0.0.0 npm start`.
 
 ## How it is made
 
@@ -47,6 +47,14 @@ hardware/ the box itself: its 3D model, parts, wires
 sim/      invented people who know how the day must end, loud shops, and a storm
 api/      the same line for a host like Vercel
 ```
+
+## The owner's side
+
+![Three phones. The day as bills on a wire, longer bills for larger sums, and the goods as price slates. One bill, with the bargaining it came from under every line. The red account book, and the settings on the back of the box](docs/owner.webp)
+
+Hold the brass knob for a second, scan the code with your phone, and the shop is in your pocket. Whatever can be tapped there can also be said: "tomato 45", "ten kilos of onions came", "how much does Ramesh owe?" Under every line of a bill stands the bargaining it came from. Nobody has to believe the machine.
+
+`Open your own shop` asks for a name and a UPI ID. Then the box shows your code, not ours.
 
 ## It takes care of itself
 

@@ -1,6 +1,8 @@
 // What Beram says. The shop decides what is said, these are only the words; so no number can be wrong.
 //   {g} product  {p} price  {n} sum  {a} amount  {x} name
 
+import { alphabet, rewrite } from './letters.js';
+
 const WORDS = {
   te: {
     price: ['{g} కిలో {p} రూపాయలండి.', '{g} {p} రూపాయలు.', '{p} రూపాయలండి, {g}.'], priceEach: ['{g} ఒకటి {p} రూపాయలు.', '{g} {p} రూపాయలండి.'], out: ['{g} అయిపోయాయండి.', 'ఈరోజు {g} లేవండి.'],
@@ -31,8 +33,13 @@ const WORDS = {
 };
 const own = (all, language) => all[language] ?? all.en;
 
-export const nameOf = (good, language) => good.names[language] ?? good.names.en ?? Object.values(good.names)[0];
-export function amountOf(qty, unit, language) {
+/** In the letters of the language, even if nobody has said yet what it is called in it. */
+export const nameOf = (good, language) => good.names[language] ?? good.names.en ?? inLetters(Object.values(good.names)[0], language);
+export const inLetters = (name, language) => (language === 'en' || ['en', language].includes(alphabet(name) ?? 'en') ? name : rewrite(name, language));
+/** "2 kilos" on a screen. */
+export const amountOf = (qty, unit, language) => spoken(qty, unit, language).replace(/ of$/, '');
+/** "2 kilos of", in a sentence. */
+function spoken(qty, unit, language) {
   const w = own(WORDS, language);
   return (unit === 'kg' && w.half[qty]) || `${Math.round(qty * 100) / 100} ${w.units[unit] ?? ''}`.trim();
 }
@@ -40,6 +47,6 @@ export function amountOf(qty, unit, language) {
 export function say(plan, language, turn = 0) {
   const w = own(WORDS, language), { act, good } = plan;
   const list = act === 'check' ? [`${w.check[plan.how]}${plan.ask ? ` ${w.sure}` : ''}`] : act === 'price' && !['kg', 'litre'].includes(good?.unit) ? w.priceEach : w[act];
-  const fill = { g: good && nameOf(good, language), p: plan.price, n: plan.sum, a: typeof plan.qty === 'number' && good ? amountOf(plan.qty, good.unit, language) : plan.qty, x: Array.isArray(plan.name) ? plan.name.join(` ${w.and} `) : plan.name };
+  const fill = { g: good && nameOf(good, language), p: plan.price, n: plan.sum, a: typeof plan.qty === 'number' && good ? spoken(plan.qty, good.unit, language) : plan.qty, x: Array.isArray(plan.name) ? plan.name.join(` ${w.and} `) : plan.name };
   return list[turn % list.length].replace(/\{(\w)\}/g, (_, k) => fill[k] ?? '').replace(/\s+([.,?।])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 }

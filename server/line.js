@@ -1,6 +1,7 @@
 // One device that listens and shows: a phone, a laptop, one day the box itself. Everything goes over one open line.
 //
-//   device -> {t:'hi', id, key, language, copy}   the shop, or without a key: open a sample shop
+//   device -> {t:'hi', id, key, language, copy, owner}   the shop, or without a key: open a sample shop. owner: this is
+//                                            the owner's page, it gets the books as well
 //             {t:'listen'}                   the microphone is on
 //             {t:'talk', k} bytes … {t:'over'}  somebody speaks (16 kHz, 16 bit, mono). {t:'noise'}: it was nothing
 //             {t:'quiet'}                    somebody interrupts Beram, or the device has finished speaking for itself
@@ -8,6 +9,8 @@
 //             {t:'ping'}                     is anybody there? The answer is {t:'pong'}
 //             {t:'pay'}                      sample shops only: somebody pretends to pay the bill
 //             {t:'pair'}                     a key for the owner's phone, please
+//             {t:'open', name, language, upi}   a shop of one's own
+//             {t:'door'}                     under which address does another device in this shop reach the server?
 //   server -> {t:'shop', id, key, opening}   the sample shop that was opened
 //             {t:'entry', entry}             the journal of a sample shop: its phone keeps a copy and brings it along next time
 //             {t:'view', view}               the counter as it is; every device of the shop gets it
@@ -20,7 +23,9 @@
 //                                            device may use a voice of its own
 //             {t:'trouble', why}             no_key, bad_key, busy, ear_lost, again (that sentence is gone: please say it
 //                                            once more), enough (the purse is empty), broken
+//             {t:'books', books}             goods, day, account book, settings: after every change
 //             {t:'paired', key}              what the owner's phone has to send along with a payment message
+//             {t:'door', url}
 //             {t:'anew'}                     this line ends soon: please open the next one. Closed with 4000: nobody was there
 //
 // If a line breaks, the device sends everything again that is not done. `k` is the number of a sentence or a button, so
@@ -28,7 +33,7 @@
 
 import { LANGUAGES } from '../core/lexicon.js';
 import { loose, rewrite, sound } from '../core/letters.js';
-import { total } from '../core/bill.js';
+import { isUpiId, total } from '../core/bill.js';
 import { pieces, split } from '../core/hear.js';
 import { bargaining, shelfOf, tidy } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
@@ -39,19 +44,19 @@ const BY = new Set(['owner', 'customer']);
 const STILL = 900; // others talk on in the background, but at the counter no new word has come: the sentence is over
 const BREATH = 1200; // "two kilos …" "… of tomatoes"
 const kept = phrases();
-const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book', 'fix', 'settings', 'good', 'gone', 'stock', 'tag', 'floor', 'back', 'person']);
+const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book', 'fix', 'settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'out', 'back', 'person']);
 
 /** service: (room) => what Sarvam may do for this room, or null. spoken: see phrases.js. limits: { life, idle } in seconds, for hosts that end a line after some minutes; { breath } in milliseconds. */
-export function session(line, { rooms, counters, service = null, sample, limits = {}, spoken = kept, report = () => {}, clock = Date.now }) {
-  let id = null, room = null, mine = null, ear = null, used = clock(), turn = null, last = null, saying = { text: '', until: 0, stop: () => {} }, work = Promise.resolve();
+export function session(line, { rooms, counters, service = null, sample, create = null, door = null, limits = {}, spoken = kept, report = () => {}, clock = Date.now }) {
+  let id = null, room = null, mine = null, ear = null, office = false, used = clock(), turn = null, last = null, saying = { text: '', until: 0, stop: () => {} }, work = Promise.resolve();
   const waiting = [], said = []; // turns whose sentence has not come yet; what was said lately
   const send = (message) => line.send(message), others = (message) => rooms.tell(id, message, send);
 
-  async function hello({ id: wanted, key, language, copy }) {
+  async function hello({ id: wanted, key, language, copy, owner = false }) {
     room = wanted ? await rooms.enter(wanted, key) ?? rooms.restore(String(wanted), key, copy) : null;
     if (room) id = wanted; else { const made = await sample(Object.hasOwn(LANGUAGES, language) ? language : 'te'); id = made.id; room = await rooms.enter(id, made.key); send({ t: 'shop', ...made }); }
     if (room.opening.sample && copy) { const n = copy.journal?.at?.(-1)?.n ?? 0; for (const entry of room.journal) if (entry.n > n) send({ t: 'entry', entry: { ...entry, crossed: undefined } }); } // what another device has done meanwhile
-    room.watchers.add(send); mine = service?.(room) ?? null; send({ t: 'view', view: counters.view(room.shop) }); counters.wake(id);
+    room.watchers.add(send); mine = service?.(room) ?? null; send({ t: 'view', view: counters.view(room.shop) }); counters.wake(id); office = owner === true; if (office) { room.owners.add(send); send({ t: 'books', books: counters.books(id) }); }
     if (!mine) send({ t: 'trouble', why: 'no_key' });
   }
   const terms = () => Object.keys(room.shop.book).slice(-30); // the people with an account, but no products: see sarvam.js
@@ -94,7 +99,7 @@ export function session(line, { rooms, counters, service = null, sample, limits 
     const shelf = shelfOf(room.shop), list = pieces(split(text).words, shelf.index), goods = list.some((p) => p.k === 'good'), numbers = list.some((p) => ['number', 'amount', 'price', 'each'].includes(p.k));
     if (!t.typed && last && t.at - last.ended < (limits.breath ?? BREATH) && last.numbers && !last.goods && goods && !numbers) { if (last.changed) await counters.press(id, [{ do: 'undo' }]); text = `${last.text} ${text}`; } // one sentence, with a breath in between
     const n = room.shop.n, shown = own(text); send({ t: 'heard', text: shown, ms: clock() - t.ended }); others({ t: 'heard', text: shown });
-    const reply = await counters.sentence(id, text, { by: t.by, k: t.k, before: said, shop: room.shop, service: helper });
+    const reply = await counters.sentence(id, text, { by: t.by, k: t.k, before: said, shop: room.shop, service: helper, office });
     last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms());
     if (reply.saved && t.k) send({ t: 'done', k: t.k }); // what is not on the disk yet stays with the device as well
     if (reply.did && !t.typed) send({ t: 'meant' });
@@ -119,7 +124,7 @@ export function session(line, { rooms, counters, service = null, sample, limits 
     if (limits.idle && clock() - used > limits.idle * 1000) line.close(4000); else if (limits.life && clock() - born > limits.life * 1000) { born = Infinity; send({ t: 'anew' }); }
   }, 1000); let born = clock(); watch.unref?.();
   const mouth = (text, language) => speak(text, language, 0).catch(console.error);
-  line.onclose = () => { clearInterval(watch); ear?.close(); room?.watchers.delete(send); if (room?.mouth === mouth) room.mouth = null; saying.stop(); };
+  line.onclose = () => { clearInterval(watch); ear?.close(); room?.watchers.delete(send); room?.owners.delete(send); if (room?.mouth === mouth) room.mouth = null; saying.stop(); };
   line.onmessage = (data) => {
     used = clock();
     if (typeof data !== 'string') { if (turn) ear?.sound(data); return; }
@@ -138,6 +143,8 @@ export function session(line, { rooms, counters, service = null, sample, limits 
       case 'press': if (Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && tidy(f))) does(async () => { const r = await counters.press(id, m.facts.map(tidy), { by, k }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
       case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;
       case 'pair': does(async () => { const key = await rooms.pair(id); await counters.press(id, [{ do: 'settings', value: { phone: true } }]); send({ t: 'paired', key }); }); break;
+      case 'door': send({ t: 'door', url: door }); break;
+      case 'open': if (create && room.opening.sample && typeof m.name === 'string' && m.name.trim() && m.name.length <= 60 && (!m.upi || isUpiId(m.upi)) && Object.hasOwn(LANGUAGES, m.language)) does(async () => { const made = await create({ name: m.name.trim(), language: m.language, upi: m.upi ?? '' }); send({ t: 'shop', ...made }); line.close(4001); }); else send({ t: 'trouble', why: 'not_here' }); break;
       default: break;
     }
   };

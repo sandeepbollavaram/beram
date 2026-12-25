@@ -1,0 +1,82 @@
+// The owner's side of the shop: the day, the goods, the account book, and the settings on the back of the box. It hangs on
+// the same line as the box, so a sale appears here while it is made. Whatever can be tapped here can also be said.
+import { amountOf, inLetters, nameOf } from '/core/say.js';
+import { qr, qrPath } from '/core/qr.js';
+import { adopt, Line, Voice } from './line.js';
+import { Mic } from './mic.js';
+
+const WORDS = {
+  te: { day: 'ఈ రోజు', goods: 'సరుకులు', book: 'ఖాతా పుస్తకం', back: 'పెట్టె వెనుక', cash: 'క్యాష్', phone: 'ఫోన్', owed: 'ఖాతా', given: 'బేరంలో తగ్గించింది', price: 'ధర', stock: 'నిల్వ', floor: 'ఇంతకంటే తగ్గొద్దు', paid: 'తిరిగి ఇచ్చారు', remind: 'గుర్తు చేయండి', gone: 'తీసేయండి', fresh: 'కొత్త సరుకు', name: 'షాపు పేరు', speaks: 'మాట్లాడుతుంది', bargains: 'తనే బేరమాడుతుంది', waits: 'బిల్లుకి ముందు 3 సెకన్లు ఆగుతుంది', tie: 'ఫోన్ కలపండి', counter: 'కౌంటర్ మీద పెట్టండి', own: 'మీ సొంత షాపు తెరవండి', open: 'తెరవండి', save: 'సరే', hint: '"టమాటా 45" అని చెప్పండి', parts: ['చెవి', 'బుద్ధి', 'గొంతు', 'జ్ఞాపకం'], letter: (n, shop, sum) => `${n} గారు, ${shop}లో మీ ఖాతా ₹${sum}. వీలైనప్పుడు ఇవ్వండి. ధన్యవాదాలు.` },
+  hi: { day: 'आज', goods: 'सामान', book: 'खाता बही', back: 'डिब्बे के पीछे', cash: 'नकद', phone: 'फ़ोन', owed: 'खाता', given: 'मोलभाव में छोड़ा', price: 'दाम', stock: 'बचा हुआ', floor: 'इससे कम नहीं', paid: 'वापस दिए', remind: 'याद दिलाएँ', gone: 'हटाएँ', fresh: 'नया सामान', name: 'दुकान का नाम', speaks: 'बोलता है', bargains: 'ख़ुद मोलभाव करता है', waits: 'बिल से पहले 3 सेकंड रुकता है', tie: 'फ़ोन जोड़ें', counter: 'काउंटर पर रखें', own: 'अपनी दुकान खोलें', open: 'खोलें', save: 'ठीक है', hint: '"टमाटर 45" बोलिए', parts: ['कान', 'समझ', 'आवाज़', 'याद'], letter: (n, shop, sum) => `${n} जी, ${shop} में आपका खाता ₹${sum} है। जब हो सके दे दीजिए। धन्यवाद।` },
+  ta: { day: 'இன்று', goods: 'சரக்கு', book: 'கணக்குப் புத்தகம்', back: 'பெட்டியின் பின்பக்கம்', cash: 'ரொக்கம்', phone: 'ஃபோன்', owed: 'கணக்கு', given: 'பேரத்தில் குறைத்தது', price: 'விலை', stock: 'இருப்பு', floor: 'இதுக்குக் கீழே வேண்டாம்', paid: 'திருப்பித் தந்தது', remind: 'நினைவூட்டு', gone: 'எடுத்துவிடு', fresh: 'புதுச் சரக்கு', name: 'கடையின் பெயர்', speaks: 'பேசும்', bargains: 'தானே பேரம் பேசும்', waits: 'பில்லுக்கு முன் 3 நொடி நிற்கும்', tie: 'ஃபோனை இணைக்க', counter: 'கவுண்டரில் வைக்க', own: 'உங்கள் சொந்தக் கடை', open: 'திறக்க', save: 'சரி', hint: '"தக்காளி 45" என்று சொல்லுங்க', parts: ['காது', 'புத்தி', 'குரல்', 'நினைவு'], letter: (n, shop, sum) => `${n}, ${shop} கடையில் உங்கள் கணக்கு ₹${sum}. முடியும்போது கொடுங்க. நன்றி.` },
+  en: { day: 'Today', goods: 'Goods', book: 'Account book', back: 'Back of the box', cash: 'cash', phone: 'phone', owed: 'account', given: 'Given away in bargaining', price: 'Price', stock: 'Stock', floor: 'Never below', paid: 'Paid back', remind: 'Remind', gone: 'Take away', fresh: 'Something new', name: 'Name of the shop', speaks: 'Speaks', bargains: 'Bargains by itself', waits: 'Waits 3 seconds before a bill', tie: 'Connect the phone', counter: 'Put it on the counter', own: 'Open your own shop', open: 'Open', save: 'Done', hint: 'Say "tomato 45"', parts: ['Ear', 'Mind', 'Voice', 'Memory'], letter: (n, shop, sum) => `Dear ${n}, your account at ${shop} stands at ₹${sum}. Please pay when you can. Thank you.` },
+};
+const $ = (s) => document.querySelector(s), sheet = $('.sheet'), dialog = $('dialog'), words = $('.words'), input = $('footer input'), voice = new Voice(), rupees = (n) => Number(n).toLocaleString('en-IN');
+const el = (tag, className = '', ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.flat().filter((x) => x !== null && x !== undefined && x !== false)); return e; };
+const tap = (e, what) => { e.addEventListener('click', what); return e; }, press = (...facts) => line.send({ t: 'press', by: 'owner', facts }), small = (sum) => [el('small', '', '₹'), rupees(sum)];
+const steady = (text) => { let h = 7; for (const c of text) h = (h * 31 + c.codePointAt(0)) % 997; return h / 997 - 0.5; }; // every slate hangs a little crooked, but always in the same way
+let books = null, W = WORDS.te, prices = new Map(), told = null, saying = '', quiet = 0;
+
+// ---------- the four places ----------
+function draw() {
+  const { day: { bills }, goods, book, language } = books, first = !prices.size; W = WORDS[language]; document.documentElement.lang = language; $('.sign h1').textContent = books.name; input.placeholder = W.hint;
+  for (const [s, k] of [['.day', 'day'], ['.goods', 'goods'], ['.book', 'book'], ['.back', 'back']]) $(`${s} h2`).textContent = W[k];
+
+  const sum = (list) => list.reduce((a, b) => a + b.total, 0), most = Math.max(100, ...bills.map((b) => b.total)), given = Math.round(bills.flatMap((b) => b.lines).reduce((a, l) => a + Math.max(0, l.first - l.price) * l.qty, 0) + bills.reduce((a, b) => a + b.off, 0));
+  $('.day .sum').replaceChildren(...small(sum(bills))); $('.ways').replaceChildren(...['cash', 'phone', 'book'].map((how) => { const e = el('span', '', `${{ cash: W.cash, phone: W.phone, book: W.owed }[how]} ${rupees(sum(bills.filter((b) => b.how === how)))}`); e.dataset.how = how; return e; }));
+  const wire = $('.wire'), old = wire.children.length; for (const b of bills.slice(old)) { const s = tap(el('button', 'slip', rupees(b.total)), () => bill(b)); s.dataset.how = b.how; s.style.setProperty('--h', 40 + 130 * Math.sqrt(b.total / most)); s.style.setProperty('--turn', `${steady(`${b.no}${b.total}`) * 5}deg`); wire.append(s); } if (bills.length < old) wire.replaceChildren(); if (bills.length !== old) wire.scrollLeft = 1e6; wire.hidden = !bills.length;
+  $('.given').hidden = !given; $('.given').replaceChildren(W.given, ' ', el('b', '', `₹${rupees(given)}`));
+
+  $('.tags').replaceChildren(...goods.map((g) => { const few = g.unit === 'kg' ? 5 : 6, was = prices.get(g.id), now = `${g.price} ${g.stock}`; prices.set(g.id, now); const e = tap(el('button', `tag ${g.stock <= 0 ? 'out' : g.stock < few ? 'low' : ''} ${!first && was !== now ? 'fresh' : ''}`, el('span', nameOf(g, language).length > 8 ? 'long' : '', nameOf(g, language)), el('b', '', small(g.price)), el('i', '', amountOf(g.stock, g.unit, language))), () => slate(g)); e.style.setProperty('--turn', `${steady(g.id) * 3.2}deg`); return e; }), tap(el('button', 'tag new', '+'), fresh));
+  $('.book ol').replaceChildren(...Object.entries(book).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([name, n]) => el('li', '', tap(el('button', '', el('span', '', inLetters(name, language)), el('b', '', `₹${rupees(n)}`)), () => person(name, n)))));
+  if (!document.activeElement?.matches('.plate input')) $('.plate').replaceChildren(...settings());
+}
+
+function settings() {
+  const { settings: s, health } = books, field = (label, value, save) => { const i = el('input'); i.type = 'text'; i.value = value; i.addEventListener('change', () => save(i)); return el('label', '', el('span', '', label), i); };
+  const set = (value) => press({ do: 'settings', value }), turn = (label, on, value) => tap(el('button', `switch ${on ? 'on' : ''}`, label, el('i')), (e) => { e.currentTarget.classList.toggle('on'); set(value); });
+  return [
+    field(W.name, books.name, (i) => i.value.trim() && set({ name: i.value.trim() })), field('UPI', books.upi, (i) => (/^$|^[\w.-]{2,}@[a-z][\w.-]+$/i.test(i.value.trim()) ? set({ upi: i.value.trim() }) : i.focus())),
+    turn(W.speaks, s.voice, { voice: !s.voice }), turn(W.bargains, s.answers === 'always', { answers: s.answers === 'always' ? 'never' : 'always' }), turn(W.waits, s.check === 'moment', { check: s.check === 'moment' ? 'none' : 'moment' }),
+    el('div', 'tongues', ...[['te', 'తెలుగు'], ['hi', 'हिंदी'], ['ta', 'தமிழ்'], ['en', 'English']].map(([l, name]) => tap(el('button', l === books.language ? 'now' : '', name), () => set({ language: l })))),
+    el('div', 'lights', ...['ear', 'mind', 'voice', 'disk'].map((p, i) => el('span', health[p] ?? 'off', el('i'), W.parts[i]))),
+    books.sample ? tap(el('button', 'do', W.own), found) : tap(el('button', 'do', W.counter), () => line.send({ t: 'door' })), tap(el('button', 'do quiet', W.tie), () => line.send({ t: 'pair' })),
+  ];
+}
+
+// ---------- a sheet of paper for one thing ----------
+const show = (...all) => { sheet.replaceChildren(...all); if (!dialog.open) dialog.showModal(); }, done = (...facts) => { if (facts.length) press(...facts); dialog.close(); };
+const more = (label, value, by, save) => { const i = el('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = 0; i.value = value; const step = (d) => { i.value = Math.max(0, Math.round((Number(i.value) + d) * 100) / 100); save(Number(i.value)); }; i.addEventListener('input', () => save(Number(i.value) || 0)); return el('div', 'more', label, tap(el('button', '', '−'), () => step(-by)), i, tap(el('button', '', '+'), () => step(by))); };
+function slate(g) {
+  const now = { ...g }, facts = () => [...(now.price !== g.price ? [{ do: 'tag', good: g.id, rupees: now.price }] : []), ...(now.floor !== g.floor ? [{ do: 'floor', good: g.id, rupees: now.floor }] : []), ...(now.stock !== g.stock ? [{ do: 'out', good: g.id }, { do: 'stock', good: g.id, qty: now.stock }] : [])];
+  show(el('h3', '', nameOf(g, books.language)), more(W.price, g.price, 1, (n) => { now.price = n; }), more(W.stock, g.stock, g.unit === 'kg' ? 1 : 6, (n) => { now.stock = n; }), more(W.floor, g.floor, 1, (n) => { now.floor = n; }), tap(el('button', 'do', W.save), () => done(...facts())), tap(el('button', 'away', W.gone), () => done({ do: 'gone', id: g.id })));
+}
+function fresh() { const name = el('input'); name.type = 'text'; let price = 0, qty = 0; show(el('h3', '', W.fresh), name, more(W.price, 0, 5, (n) => { price = n; }), more(W.stock, 0, 5, (n) => { qty = n; }), tap(el('button', 'do', W.save), () => (name.value.trim() ? done({ do: 'new', name: name.value.trim(), qty, unit: 'kg', ...(price && { rupees: price }) }) : name.focus()))); name.focus(); }
+function person(name, owes) {
+  const called = inLetters(name, books.language); let back = owes; const letter = `https://wa.me/?text=${encodeURIComponent(W.letter(called, books.name, rupees(owes)) + (books.upi ? ` UPI: ${books.upi}` : ''))}`, a = el('a', 'do quiet', W.remind); Object.assign(a, { href: letter, target: '_blank', rel: 'noreferrer' }); a.style.background = '#13213b12'; // opens WhatsApp with the words; the owner chooses who gets them, and sends them
+  show(el('h3', '', called), el('p', 'all', el('span', '', ''), `₹${rupees(owes)}`), more(W.paid, owes, 10, (n) => { back = n; }), tap(el('button', 'do', W.save), () => (back > 0 ? done({ do: 'back', name, rupees: Math.min(back, owes) }) : done())), a);
+}
+function bill(b) {
+  const l = books.language; show(el('h3', '', new Date(b.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })), ...b.lines.map((x, i) => el('div', 'line', el('b', '', nameOf(x, l)), el('b', '', `₹${rupees(x.amount)}`), el('em', '', `${amountOf(x.qty, x.unit, l)} × `, x.first !== x.price && el('s', '', String(x.first)), String(x.price)), el('span'), ...x.said.filter((t) => !b.lines[i + 1]?.said.includes(t)).map((t) => el('q', '', t)))), // one sentence, three things: it stands under the last of them
+    el('p', 'all', el('span', '', b.how === 'book' ? inLetters(b.name, l) : { cash: W.cash, phone: W.phone }[b.how]), `₹${rupees(b.total)}`));
+}
+function found() { const name = el('input'), upi = el('input'); name.type = upi.type = 'text'; upi.placeholder = 'name@bank'; show(el('h3', '', W.own), el('label', '', el('span', '', W.name), name), el('label', '', el('span', '', 'UPI'), upi), tap(el('button', 'do', W.open), () => (name.value.trim() ? (line.send({ t: 'open', name: name.value.trim(), upi: upi.value.trim(), language: books.language }), dialog.close()) : name.focus()))); name.focus(); }
+const code = (text) => { const rows = qr(text), n = rows.length, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', `-3 -3 ${n + 6} ${n + 6}`); svg.innerHTML = `<path d="${qrPath(rows)}" fill="#0b1424" shape-rendering="crispEdges"/>`; return svg; };
+$('.close').addEventListener('click', () => dialog.close()); dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+// ---------- the line, and the owner's voice ----------
+const mark = (name, on) => document.body.classList.toggle(name, on), write = (text, mine = false) => { words.textContent = text; words.classList.toggle('mine', mine); }, silent = () => { clearTimeout(quiet); saying = ''; mic.finder?.strict(false); };
+adopt();
+const line = new Line({
+  books: (m) => { books = m.books; draw(); }, ready: () => { mark('lost', false); if (mic.open) line.send({ t: 'listen' }); }, away: () => mark('lost', true),
+  words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } write(text); }, heard: ({ text }) => { if (text) write(text); }, meant: () => mic.finder?.meant(),
+  say: ({ text, rate }) => { write(text, true); clearTimeout(told); told = setTimeout(() => { if (!mic.open) write(''); }, 6000); if (!rate) return; saying = text; mic.finder?.strict(true); voice.begin(rate); },
+  sound: (bytes) => { if (saying) voice.add(bytes); }, said: () => { clearTimeout(quiet); quiet = setTimeout(silent, voice.left + 200); },
+  door: ({ url }) => { const { id, key } = line.shop, link = `${url}/#${id}.${key}`; show(el('h3', '', W.counter), code(link), el('code', '', link)); },
+  paired: ({ key }) => show(el('h3', '', W.tie), el('code', '', 'POST /money'), el('code', '', `Authorization: Bearer ${key}`)),
+  trouble: ({ why }) => { if (why === 'not_here') show(el('h3', '', W.own), el('code', '', 'npm start')); else if (why === 'no_key') mark('mute', true); console.warn('Beram:', why); },
+}, { owner: true });
+line.language = (navigator.language ?? 'te').slice(0, 2);
+const mic = new Mic({ start: (sound) => { line.send({ t: 'talk' }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over', by: 'owner' }), noise: () => line.send({ t: 'noise' }), gone: () => mark('on', false), away: () => mark('on', false), back: () => { mark('on', true); line.send({ t: 'listen' }); } });
+$('.knob').addEventListener('click', async () => { if (mic.wanted) { mic.stop(); mark('on', false); write(''); return; } try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); write(W.hint, true); } catch { input.focus(); } });
+$('footer form').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', by: 'owner', text }); input.value = ''; });
