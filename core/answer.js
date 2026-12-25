@@ -9,7 +9,8 @@ const lowest = (g) => (g.floor > 0 ? Math.min(g.floor, g.price) : g.price);
 
 /** before, after: the shop around the last entry. -> { facts, plan } or null, if there is nothing to say. */
 export function answer(before, after, entry, { strange = [] } = {}) {
-  const { bill } = after, goods = shelfOf(after).goods, facts = entry.facts, last = facts.at(-1), good = (id) => goods.get(id), line = (id) => bill.lines.find((l) => l.good === id);
+  const { bill } = after, goods = shelfOf(after).goods, facts = entry.facts.map((f) => (f.perhaps && before.goods === after.goods ? { ...f, do: 'more' } : f)), last = facts.at(-1), // "add a kilo" went on the bill
+    good = (id) => goods.get(id), line = (id) => bill.lines.find((l) => l.good === id);
   const tell = (act, more = {}, own = []) => ({ facts: own, plan: { act, ...more } });
   if (!last) return strange.length && after.settings.answers === 'always' ? tell('strange', { name: strange[0] }) : null;
 

@@ -141,6 +141,14 @@ export function inUnit(good, qty, unit) {
 }
 
 /** -> { facts, sure, share, numbers, goods, strange }. `share`: how much of the sentence the rules understood, 0 to 1. */
+/** In English the order of the words tells who names a price: "could I have …" is the customer, "you can have …" the shop. "I will give you 35" is money, "I will give it to you" is not. */
+function whose(text) {
+  const t = text.toLowerCase().replaceAll('’', "'"); if (/\b(will|would|can|could) you pay\b/.test(t)) return 'shop';
+  if (/\b(can|could|may|might|will|would|shall)\s+(you|i|we)\b/.test(t)) return 'customer';
+  if (/\b(i|we)('ll|\s+will|\s+can)\s+(only\s+)?(give|pay)\s+you\s+(?!it|them|this|that|these|those)/.test(t)) return 'customer';
+  if (/\byou\s+(can|could|may)\s+(have|take|get)\b/.test(t) || /\b(i|we)(\s+(can|could|will|would|shall)|'ll|'d)\s+(\w+\s+)?(sell\b|(give|let|do)\s+(you\s+)?(have\s+)?(it|them|this|that|these|those)\b)/.test(t)) return 'shop';
+  return null;
+}
 const COUNTS = new Set(['good', 'number', 'price', 'amount', 'each', 'loose']), IDLE = new Set(['want', 'give', 'offer', 'ask', 'and', 'but', 'nod', 'sigh', 'mine', 'do', 'past', 'more']); // what may stand beside a bag without a word about the goods
 export function hear(text, now, shelf) {
   const { words, question } = split(text), list = pieces(words, shelf.index), good = (id) => shelf.goods.get(id);
@@ -333,7 +341,7 @@ export function hear(text, now, shelf) {
       else if (say.has('cost') && now.bargained(id)) facts.push({ do: 'refuse' }); // "I paid thirty-six for it myself"
       else if (against && (p.v <= theirs || (theirs === undefined && p.sure && p.v < price))) { if (!facts.some((f) => f.do === 'refuse')) facts.push({ do: 'refuse' }); } // "not for thirty-five". But "no: thirty-five" names a price
       else if (((say.has('set') && !now.bargained(id)) || (say.has('do') && now.empty)) && !a) facts.push({ do: 'tag', good: id, rupees: each }); // "make it thirty-eight"
-      else facts.push({ do: 'price', good: id, rupees: each, by: agreed ? 'both' : asks ? 'customer' : 'shop' });
+      else facts.push({ do: 'price', good: id, rupees: each, by: agreed ? 'both' : whose(text) ?? (asks ? 'customer' : 'shop') });
     }
     if (a && !p && say.has('less') && now.qty(id) > qty && !say.has('ask')) facts.push({ do: 'only', good: id, qty: Math.round((now.qty(id) - qty) * 1000) / 1000 }); // "half a kilo less"
     else if (a) facts.push({ do: say.has('more') ? 'more' : say.has('only') ? 'only' : 'want', good: id, qty: Math.round(qty * 1000) / 1000 });

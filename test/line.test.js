@@ -64,6 +64,16 @@ test('a noise is not a yes', async () => {
   p.talk(); await until(() => p.bill()?.length); const n = p.view.n; p.talk(); await wait(150); assert.equal(p.view.n, n, 'nothing was written down');
   p.talk(); await until(() => p.view.bill.lines[0].offers.length >= 3); const price = p.view.bill.lines[0].price; assert.ok(price > 30); p.talk(); await wait(150); assert.equal(p.view.bill.lines[0].price, price, 'it agreed to what the shop had said');
 });
+test('somebody coughs into the answer: Beram says it once more, but only once', async () => {
+  const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'ఆ.', 'ఆ.', 'ఉల్లిపాయ కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service })))), spoken = () => p.all.filter((m) => m.t === 'say').map((m) => m.text), cough = () => { p.line.send({ t: 'quiet' }); p.talk(100); };
+  p.talk(); await until(() => spoken().length === 1); cough(); await until(() => spoken().length === 2); assert.equal(spoken()[1], spoken()[0]); cough(); await wait(250); assert.equal(spoken().length, 2);
+  p.talk(); await until(() => spoken().length === 3); assert.match(spoken()[2], /35/, 'then the talk goes on');
+});
+test('English at the counter: who names the price, and "add a kilo" is for the customer', async () => {
+  const p = await phone(await start(track(app()))), say = (text) => p.line.send({ t: 'text', text }), spoken = () => p.all.filter((m) => m.t === 'say').length;
+  say('How much are the tomatoes?'); await until(() => spoken() === 1); say('Could I have them for 30?'); await until(() => spoken() === 2); say('Might I get them for 34?'); await until(() => spoken() === 3);
+  assert.equal(p.view.bill.lines.length, 0); say('Okay, give me two kilos'); await until(() => p.bill()?.length === 1); const n = spoken(); say('Add one and a half kilos of onions too'); await until(() => p.bill().length === 2); await until(() => spoken() > n); assert.deepEqual(p.bill()[1].slice(0, 2), ['onion', 1.5]);
+});
 test('the phone calls again and finds another server: shop and bill came along', async () => {
   const s = await pretend({ says: ['టమాటా 2 కిలోలు ఇవ్వండి.', 'ఉల్లిపాయ కిలో ఇవ్వండి.'] }), first = track(app({ service: s.service })), port = await start(first), p = await phone(port);
   p.talk(); await until(() => p.bill()?.length === 1); const { id } = p.line.shop; stop(first); await until(() => !p.line.socket);
