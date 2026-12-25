@@ -1,0 +1,66 @@
+// Beram at Cloudflare. The pages are plain files; whoever opens the line is led to the room of the shop.
+//
+//   Shop    a room for each shop (a Durable Object). It keeps the shop's journal in a small database of its own. When nobody
+//           speaks it falls asleep, with all lines still open, and costs nothing; the next word wakes it up
+//   Purse   one for all: what the day has cost so far
+//
+// Whatever happens in a shop happens in one place, so a counter and three phones never disagree.
+
+import { DurableObject } from 'cloudflare:workers';
+import { health } from '../server/health.js';
+import { house, SAFE as HEADERS } from '../server/house.js';
+import { sarvam } from '../server/sarvam.js';
+import { SAFE } from '../server/shops.js';
+import { cellar, ledger, phrases } from './cellar.js';
+import { Socket, wire } from './socket.js';
+
+const MOST = 256_000; // bytes in one message
+const REST = 45_000; // milliseconds without a word: then the line to Sarvam is hung up, so that the room can sleep
+const LOOK = 2 * 86_400_000; // a sample shop that nobody has looked at for two days is cleared away
+const answer = (status, body = null) => new Response(body && JSON.stringify(body), { status, headers: { ...HEADERS, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+
+export class Shop extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); const { sql } = ctx.storage, { SARVAM_API_KEY: key, SARVAM_HOST: host, RUPEES_A_DAY: day = '60', RUPEES_A_GUEST: guest = '5' } = env, state = health(); this.lines = new Map();
+    this.home = house({
+      state, store: cellar(sql), spoken: phrases(sql), idle: 0, limits: { day: Number(day), guest: Number(guest), ledger: ledger(sql), store: () => env.PURSE.getByName('all') },
+      service: key ? sarvam({ key: key.trim(), Socket, report: state.report, patience: { rest: REST }, ...(host && { host, secure: false }) }) : null,
+    });
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}')); // "is anybody there?" wakes nobody up
+    ctx.blockConcurrencyWhile(async () => { for (const ws of ctx.getWebSockets()) { const kept = ws.deserializeAttachment(); if (!kept || !await this.home.rooms.load(kept.id)) ws.close(1012); else this.take(ws, kept.id, kept.door, kept.state); } });
+  }
+  /** A device is on the line, or it has been all the time and the room has only slept. */
+  take(ws, id, door, state = null) { const line = wire(ws); this.lines.set(ws, line); this.home.answer(line, { door, only: id, resume: state, remember: (now) => { if (line.open) ws.serializeAttachment({ id, door, state: now }); } }); }
+
+  async fetch(request) {
+    const url = new URL(request.url), id = url.searchParams.get('shop');
+    if (url.pathname === '/money') { const got = await this.home.money(request.headers.get('authorization'), (await request.text()).slice(0, 8000)); return got ? answer(200, got) : answer(401); }
+    const [there, here] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(here); this.take(here, id, url.origin); this.ctx.storage.setAlarm(Date.now() + LOOK);
+    return new Response(null, { status: 101, webSocket: there });
+  }
+  webSocketMessage(ws, data) { if ((data.byteLength ?? data.length) > MOST) { ws.close(1009); return; } this.lines.get(ws)?.onmessage?.(typeof data === 'string' ? data : Buffer.from(data)); }
+  webSocketClose(ws, code) { try { ws.close(code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code) ? code : undefined); } catch { /* closed already */ } this.lines.get(ws)?.gone(); this.lines.delete(ws); }
+  webSocketError(ws) { this.lines.get(ws)?.gone(); this.lines.delete(ws); }
+  /** Is this still only a sample, and nobody is here? Then nothing of it stays. */
+  async alarm() { const [row] = this.ctx.storage.sql.exec('SELECT main FROM shop').toArray(); if (!row || !JSON.parse(row.main).opening.sample) return; if (this.ctx.getWebSockets().length) { this.ctx.storage.setAlarm(Date.now() + LOOK); return; } await this.ctx.storage.deleteAll(); this.ctx.abort('cleared away'); }
+}
+
+export class Purse extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.book = ledger(ctx.storage.sql); }
+  /** One server has spent so much more. -> what all have spent on this day */
+  add(day, rupees) { return rupees > 0 ? this.book.add(day, rupees) : this.book.get(day); }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url), { pathname } = url, from = request.headers.get('origin');
+    if (pathname === '/line') {
+      const id = url.searchParams.get('shop') ?? ''; if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket' || !SAFE.test(id)) return answer(426);
+      if (from && URL.parse(from)?.host !== url.host) return answer(403); // other people's pages do not talk here
+      if (env.CALM && !(await env.CALM.limit({ key: request.headers.get('cf-connecting-ip') ?? 'somebody' })).success) return answer(429);
+      return env.SHOP.getByName(id, { locationHint: 'apac' }).fetch(request);
+    }
+    if (pathname === '/money' && request.method === 'POST') { const [, id] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? []; return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
+    return env.ASSETS.fetch(request);
+  },
+};

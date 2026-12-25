@@ -1,20 +1,34 @@
 // For a server that strangers may use. Every rupee that goes to Sarvam is counted: for the whole day, and for each guest.
 // When a purse is empty Beram goes on without Sarvam: one can type, the rules understand, and it answers in writing.
+//
+// At Cloudflare every shop has a room of its own, and none of them knows what the others have spent. So they tell it to one
+// place. A server that does not reach this place is careful and spends only a quarter of the day.
 
 import { PRICE } from './sarvam.js';
 import { today } from './shops.js';
 
-/** day, guest: rupees. -> (guest) => { ear, mind, voice, empty(), spent } ; `guest` is any object that stays the same for one visitor */
-export function purse(service, { day = Infinity, guest: each = Infinity } = {}) {
-  let date = '', all = 0; const own = new WeakMap();
-  const roll = () => { const now = today(); if (now !== date) { date = now; all = 0; } };
-  return (guest) => {
-    const pay = (rupees) => { roll(); all += rupees; own.set(guest, (own.get(guest) ?? 0) + rupees); }, empty = () => { roll(); return all >= day || (own.get(guest) ?? 0) >= each; };
+/**
+ * day, guest: rupees. store: () => { add(date, rupees) } -> what all have spent on that day; the place that all servers share.
+ * ledger: { get(date), add(date, rupees) }, for a server with a single guest that may fall asleep: what this guest has spent.
+ * -> (guest) => { ear, mind, voice, empty(), spent }, where `guest` is any object that stays the same for one visitor;
+ *    and .meet(): hear what the others have spent, and tell them
+ */
+export function purse(service, { day = Infinity, guest: each = Infinity, store = null, ledger = null, every = 1000, clock = () => new Date() } = {}) {
+  let date = '', known = 0, fresh = 0, alone = Boolean(store), later = null, queue = Promise.resolve(); const own = new WeakMap(); // known: spent by all. fresh: by this server, and the others have not heard of it yet
+  const roll = () => { const now = today(clock()); if (now !== date) { date = now; known = fresh = 0; } }, had = (guest) => own.get(guest) ?? ledger?.get(today(clock())) ?? 0;
+  async function share() {
+    const place = store?.(); roll(); if (!place) return; const mine = fresh, then = date;
+    try { const all = Number(await place.add(then, mine)); alone = false; if (then === date) { known = all; fresh -= mine; } } catch (e) { alone = true; console.error('The shared purse:', e.message); }
+  }
+  const meet = () => { clearTimeout(later); later = null; queue = queue.then(share); return queue; };
+  const pay = (guest, rupees) => { roll(); fresh += rupees; if (ledger) ledger.add(date, rupees); else own.set(guest, had(guest) + rupees); if (store) later ??= setTimeout(meet, every); };
+  return Object.assign((guest) => {
+    const empty = () => { roll(); return known + fresh >= (alone ? day / 4 : day) || had(guest) >= each; };
     return {
-      empty, get spent() { return own.get(guest) ?? 0; },
-      ear(options) { const e = service.ear(options); return { ...e, sound(bytes) { pay((bytes.length / 32_000) * PRICE.second); e.sound(bytes); } }; },
-      async mind(...a) { if (empty()) throw new Error('The purse is empty'); const r = await service.mind(...a); pay(r.rupees); return r; },
-      async* voice(text, language) { if (empty()) return; pay(text.length * PRICE.letter); yield* service.voice(text, language); },
+      empty, get spent() { return had(guest); },
+      ear(options) { const e = service.ear(options); return { ...e, sound(bytes) { pay(guest, (bytes.length / 32_000) * PRICE.second); e.sound(bytes); } }; },
+      async mind(...a) { if (empty()) throw new Error('The purse is empty'); const r = await service.mind(...a); pay(guest, r.rupees); return r; },
+      async* voice(text, language) { if (empty()) return; pay(guest, text.length * PRICE.letter); yield* service.voice(text, language); },
     };
-  };
+  }, { meet });
 }

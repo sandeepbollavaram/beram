@@ -5,16 +5,28 @@ import { amountOf, nameOf } from '/core/say.js';
 const WIDE = 384, EDGE = 14, FONT = "'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', sans-serif";
 const WORDS = { te: ['మొత్తం', 'తగ్గింపు', 'క్యాష్', 'ఖాతా', 'ధన్యవాదాలు, మళ్ళీ రండి'], hi: ['कुल', 'छूट', 'नकद', 'खाता', 'धन्यवाद, फिर आइएगा'], ta: ['மொத்தம்', 'தள்ளுபடி', 'ரொக்கம்', 'கணக்கு', 'நன்றி, மீண்டும் வாங்க'], en: ['Total', 'Less', 'Cash', 'Account', 'Thank you, come again'] };
 
+const NUMBER = { te: ['మీ షాపు నంబర్', 'ఫోన్ పోతే ఇదే తాళం.', 'దాచుకోండి.'], hi: ['आपकी दुकान का नंबर', 'फ़ोन खो जाए तो यही चाबी है।', 'सँभालकर रखिए।'], ta: ['உங்க கடை நம்பர்', 'ஃபோன் தொலைஞ்சா இதுதான் சாவி.', 'பத்திரமா வைங்க.'], en: ['The number of your shop', 'If the phone is lost, this is the key.', 'Keep it.'] };
+/** Rows of a slip: add(left, right, size, weight, more), rule(), gap(high). */
+async function sheet(sample) {
+  await Promise.all([500, 700, 800].map((w) => document.fonts.load(`${w} 24px ${FONT}`, sample))).catch(() => {}); const rows = [];
+  return { rows, add: (left, right, size, weight = 500, more = {}) => rows.push({ left, right, font: `${weight} ${size}px ${FONT}`, high: Math.round(size * (size > 30 ? 1.8 : 1.45)), base: size > 30 ? 0.62 : 0.74, ...more }), rule: () => rows.push({ rule: true, high: 16 }), gap: (high) => rows.push({ high }) };
+}
+/** The first slip of a new shop. It is a key: whoever has lost the phone comes in again with it. -> canvas */
+export async function first({ name, number, language }) {
+  const [what, key, keep] = NUMBER[language] ?? NUMBER.en, { rows, add, rule, gap } = await sheet(what), middle = { middle: true };
+  gap(52); add(name, null, 33, 800, middle); rule(); gap(10); add(what, null, 23, 700, middle); add(`${number.slice(0, 4)} ${number.slice(4)}`, null, 62, 800, middle); add(key, null, 20, 500, middle); add(keep, null, 20, 700, middle); gap(12); rule(); add('బేరం', null, 34, 800, middle); gap(8); return drawn(rows);
+}
 /** view: the counter with a closed bill. -> canvas */
 export async function printed(view) {
-  const { bill, language } = view, [total, less, cash, book, thanks] = WORDS[language] ?? WORDS.en, rows = [], number = (n) => n.toLocaleString('en-IN');
-  await Promise.all([500, 700, 800].map((w) => document.fonts.load(`${w} 24px ${FONT}`, total))).catch(() => {});
-  const add = (left, right, size, weight = 500, more = {}) => rows.push({ left, right, font: `${weight} ${size}px ${FONT}`, high: Math.round(size * (size > 30 ? 1.8 : 1.45)), base: size > 30 ? 0.62 : 0.74, ...more }), rule = () => rows.push({ rule: true, high: 16 });
+  const { bill, language } = view, [total, less, cash, book, thanks] = WORDS[language] ?? WORDS.en, number = (n) => n.toLocaleString('en-IN'), { rows, add, rule } = await sheet(total);
   const when = new Date(bill.at ?? Date.now());
   rows.push({ high: 14 }); add(view.name, null, 33, 800, { middle: true }); add(when.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), `№ ${bill.no}`, 18); rule();
   for (const l of bill.lines) { add(nameOf(l, language), number(l.amount), 25, 700); add(`${amountOf(l.qty, l.unit, language)} × ${number(l.price)}`, null, 19); rows.push({ high: 4 }); }
   rule(); if (bill.was) add(less, `−${number(bill.was - bill.total)}`, 21); add(total, `₹${number(bill.total)}`, 44, 800);
   add(bill.how === 'book' ? `${book}: ${bill.who}` : bill.how === 'cash' ? cash : 'UPI', null, 21, 700); rows.push({ high: 8 }); add(thanks, null, 20, 500, { middle: true }); rows.push({ high: 14 });
+  return drawn(rows);
+}
+function drawn(rows) {
   const canvas = document.createElement('canvas'); canvas.width = WIDE; canvas.height = rows.reduce((a, r) => a + r.high, 0);
   const pen = canvas.getContext('2d'); pen.fillStyle = '#fff'; pen.fillRect(0, 0, WIDE, canvas.height); pen.fillStyle = '#000'; let y = 0;
   for (const r of rows) {

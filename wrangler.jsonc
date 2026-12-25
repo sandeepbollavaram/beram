@@ -1,0 +1,15 @@
+// Beram at Cloudflare: see cloud/worker.js. The key of Sarvam is no part of this: npx wrangler secret put SARVAM_API_KEY
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "beram",
+  "main": "cloud/worker.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "build": { "command": "node server/pages.js" },
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/line", "/money"] },
+  "durable_objects": { "bindings": [{ "name": "SHOP", "class_name": "Shop" }, { "name": "PURSE", "class_name": "Purse" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop", "Purse"] }],
+  "ratelimits": [{ "name": "CALM", "namespace_id": "4830", "simple": { "limit": 60, "period": 60 } }],
+  "vars": { "RUPEES_A_DAY": "60", "RUPEES_A_GUEST": "5" }, // ten minutes of talk are about five rupees
+  "observability": { "enabled": true }
+}

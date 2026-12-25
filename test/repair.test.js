@@ -11,6 +11,7 @@ import { guard } from '../server/guard.js';
 import { health } from '../server/health.js';
 import { phrases } from '../server/phrases.js';
 import { sarvam } from '../server/sarvam.js';
+import { disk } from '../server/disk.js';
 import { shops } from '../server/shops.js';
 import { upgrade } from '../server/socket.js';
 
@@ -61,17 +62,17 @@ test('what Beram has said once it can say without anybody\'s help, also after a 
 
 const open = (more = {}) => ({ ...kind, name: 'Test', language: 'te', upi: 'test@upi', ...more }), want = (qty, k) => () => ({ facts: [{ do: 'want', good: 'tomato', qty }], ...(k && { k }) });
 test('the disk: a line was cut in half when the power went', async () => {
-  const f = folder(), one = shops({ folder: f }), { id, key } = await one.create(open()); await one.write(id, want(2)); const file = join(f, id, readdirSync(join(f, id)).find((x) => x.endsWith('.jsonl'))); appendFileSync(file, '{"n":2,"at":17');
-  const two = shops({ folder: f }); assert.equal((await two.enter(id, key)).shop.bill.lines[0].qty, 2); await two.write(id, want(3)); assert.equal((await shops({ folder: f }).enter(id, key)).shop.bill.lines[0].qty, 3);
+  const f = folder(), one = shops({ store: disk(f) }), { id, key } = await one.create(open()); await one.write(id, want(2)); const file = join(f, id, readdirSync(join(f, id)).find((x) => x.endsWith('.jsonl'))); appendFileSync(file, '{"n":2,"at":17');
+  const two = shops({ store: disk(f) }); assert.equal((await two.enter(id, key)).shop.bill.lines[0].qty, 2); await two.write(id, want(3)); assert.equal((await shops({ store: disk(f) }).enter(id, key)).shop.bill.lines[0].qty, 3);
 });
 test('the disk is away for a moment: the shop goes on, and everything is written down later', async () => {
-  const f = folder(), one = shops({ folder: f, again: 40 }), { id, key } = await one.create(open()), file = join(f, id, `${one.look(id).day.date}.jsonl`); mkdirSync(file); // nothing can be written there
+  const f = folder(), one = shops({ store: disk(f), again: 40 }), { id, key } = await one.create(open()), file = join(f, id, `${one.look(id).day.date}.jsonl`); mkdirSync(file); // nothing can be written there
   const { saved, after: now } = await one.write(id, want(2)); assert.deepEqual([saved, now.bill.lines[0].qty], [false, 2]); await one.write(id, want(5)); rmdirSync(file); await until(() => existsSync(file)); await wait(60);
-  assert.equal((await shops({ folder: f }).enter(id, key)).shop.bill.lines[0].qty, 5); assert.equal(readFileSync(file, 'utf8').trim().split('\n').length, 2);
+  assert.equal((await shops({ store: disk(f) }).enter(id, key)).shop.bill.lines[0].qty, 5); assert.equal(readFileSync(file, 'utf8').trim().split('\n').length, 2);
 });
-test('a shop that cannot be read is not taken for a shop that does not exist', async () => { const f = folder(), { id, key } = await shops({ folder: f }).create(open()); writeFileSync(join(f, id, 'shop.json'), '{"key":'); await assert.rejects(shops({ folder: f }).enter(id, key)); assert.equal(await shops({ folder: f }).enter('0123456789abcdef', key), null); });
+test('a shop that cannot be read is not taken for a shop that does not exist', async () => { const f = folder(), { id, key } = await shops({ store: disk(f) }).create(open()); writeFileSync(join(f, id, 'shop.json'), '{"key":'); await assert.rejects(shops({ store: disk(f) }).enter(id, key)); assert.equal(await shops({ store: disk(f) }).enter('0123456789abcdef', key), null); });
 test('ten devices come back at once: one shop. A number that comes twice counts once', async () => {
-  const f = folder(), { id, key } = await shops({ folder: f }).create(open()), two = shops({ folder: f }), rooms = await Promise.all(Array.from({ length: 10 }, () => two.enter(id, key))); assert.equal(new Set(rooms).size, 1);
+  const f = folder(), { id, key } = await shops({ store: disk(f) }).create(open()), two = shops({ store: disk(f) }), rooms = await Promise.all(Array.from({ length: 10 }, () => two.enter(id, key))); assert.equal(new Set(rooms).size, 1);
   await Promise.all([two.write(id, want(2, 77)), two.write(id, want(9, 77))]); assert.deepEqual([two.look(id).bill.lines[0].qty, rooms[0].journal.length], [2, 1]);
 });
 test('the server is started again in the middle of a sale: nothing is lost, nothing is counted twice, the bill still closes', async () => {

@@ -67,6 +67,8 @@ export function counters({ rooms, state = null }) {
     },
     /** A button, or the owner's page. */
     async press(id, facts, { by = null, k = null } = {}) { const { after, plan, saved } = await write(id, () => ({ by, ...(k && { k }), facts })); return { text: plan && say(plan, after.language), language: after.language, saved }; },
+    /** The shop has just opened under its own name. */
+    open: (id) => { show(id, rooms.look(id)); },
     /** The server was away: a bill that was about to close still does. */
     wake: (id) => { const shop = rooms.look(id); if (shop) watch(id, shop); },
 

@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { upgrade } from '../server/socket.js';
+import { disk } from '../server/disk.js';
 import { shops } from '../server/shops.js';
 
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')), wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -68,7 +69,7 @@ if (process.argv[2] === 'server') { // Beram itself, in a process of its own, so
   const door = await port(wifi), free = tcp(); at = await port(free); await new Promise((r) => { free.close(r); });
 
   // ---------- the people ----------
-  const rooms = shops({ folder });
+  const rooms = shops({ store: disk(folder) });
   for (let i = 0; i < Number(many); i++) { const story = morning(Number(first) + i, kind.goods); mornings.push(story); keys.push(await rooms.create({ ...kind, name: 'Storm', language: story.language, upi: 'storm@upi', settings: { check: 'none', answers: 'never' } })); for (const s of story.steps) { s.number = texts.push(s.said) - 1; } }
   await begin(); const start = Date.now(); let told = 0, longest = 0;
   const bad1 = setInterval(() => { for (const p of pairs) if (chance(0.012)) { count.cuts++; p.a.destroy(); } else if (chance(0.008)) { count.frozen++; p.frozen = true; } }, 200);
@@ -90,7 +91,7 @@ if (process.argv[2] === 'server') { // Beram itself, in a process of its own, so
   // ---------- what the disk says ----------
   let right = 0; const wrong = [];
   for (const [i, story] of mornings.entries()) {
-    const it = await shops({ folder }).enter(keys[i].id, keys[i].key), said = it.journal.filter((e) => e.said).map((e) => e.said), now = state(it.shop), truth = story.steps.findLast((s) => s.truth).truth;
+    const it = await shops({ store: disk(folder) }).enter(keys[i].id, keys[i].key), said = it.journal.filter((e) => e.said).map((e) => e.said), now = state(it.shop), truth = story.steps.findLast((s) => s.truth).truth;
     const broken = !isDeepStrictEqual(said, story.steps.map((s) => s.said)) ? `sentences: ${said.length} of ${story.steps.length}` : Object.keys(truth).find((k) => !isDeepStrictEqual(now[k], truth[k])); if (broken) wrong.push([story.seed, broken, keys[i].id]); else right++;
   }
   console.log(Object.entries(count).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(', ') || 'nothing broke'); console.log(`${told} sentences in ${seconds.toFixed(0)} s, the longest took ${(longest / 1000).toFixed(1)} s`);

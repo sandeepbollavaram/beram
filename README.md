@@ -45,7 +45,7 @@ server/   the live line of each device, Sarvam, the journals on disk
 box/      the page: microphone, screen, paper
 hardware/ the box itself: its 3D model, parts, wires
 sim/      invented people who know how the day must end, loud shops, and a storm
-api/      the same line for a host like Vercel
+cloud/    a room for every shop at Cloudflare, with a memory of its own
 ```
 
 ## The owner's side
@@ -54,7 +54,7 @@ api/      the same line for a host like Vercel
 
 Hold the brass knob for a second, scan the code with your phone, and the shop is in your pocket. Whatever can be tapped there can also be said: "tomato 45", "ten kilos of onions came", "how much does Ramesh owe?" Under every line of a bill stands the bargaining it came from. Nobody has to believe the machine.
 
-`Open your own shop` asks for a name and a UPI ID. Then the box shows your code, not ours.
+**A box finds its owner.** A new box belongs to nobody. Read the code on its screen with your phone: there is a closed shutter with an empty board above it. Paint the name of your shop on the board, say what you sell and where the money goes, press *Open*, and the shutter rolls up. From then on the box works for you, and for nobody else: the counter and the owner have different keys, a second phone has to knock, and the first slip that the box prints is the way back in when the phone is lost ([test/claim.test.js](test/claim.test.js)).
 
 ## It takes care of itself
 

@@ -1,8 +1,0 @@
-.env*
-data
-docs
-art
-sim
-test
-public
-.git

@@ -11,7 +11,7 @@ const HOST = 'api.sarvam.ai';
 const PIECE = 3200; // bytes, a tenth of a second. When more than half a second comes at once, the first syllable gets lost (measured on 25 December 2026)
 const MINDS = ['sarvam-105b-conversations', 'gemma4'];
 const EARS = ['saaras:v4', 'saaras:v3'], VOICES = [{ model: 'bulbul:v4-flash' }, { model: 'bulbul:v3', speaker: 'shubh' }];
-const PATIENCE = { spare: 2500, slow: 600, mind: 2500, voice: 2500, dial: 5000, write: 4000 }; // milliseconds. spare: so long after the last word the live line is given up. slow: then the second mind is asked as well
+const PATIENCE = { spare: 2500, slow: 600, mind: 2500, voice: 2500, dial: 5000, write: 4000, rest: Infinity }; // milliseconds. spare: so long after the last word the live line is given up. slow: then the second mind is asked as well. rest: after so long without a word the ear hangs up, and calls again with the next one
 const STALE = 12_000; // what was said before a longer break is not a sale any more
 export const PRICE = { second: 0.49 / 60, letter: 2 / 1000, asked: 10 / 1e6, told: 25 / 1e6 }; // rupees, December 2026
 export const VOICE_RATE = 22_050;
@@ -51,10 +51,12 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
      * 25 December 2026: 9 of 95 sentences in loud shops got a product nobody had said, without the list 0 of 54).
      */
     ear({ language, terms = [], on }) {
-      let line = null, ready = false, over = false, beat, tries = 0, why = 'ear_lost', talk = null, hints = terms.slice(0, 50), sent = [], silent = 0; // sent: the sentences on this line, in the order of their `utterance_idx`. silent: so often in a row nothing has come back
+      let line = null, ready = false, over = false, beat, nap, tries = 0, why = 'ear_lost', talk = null, hints = terms.slice(0, 50), sent = [], silent = 0; // sent: the sentences on this line, in the order of their `utterance_idx`. silent: so often in a row nothing has come back
       const open = []; // sentences without an answer, the oldest first: { at, parts, text }; `at` is when the last word was said
       const named = (m) => sent[m.utterance_idx] ?? sent.find((o) => o.text === undefined);
-      const answer = (one, text) => { if (one.text !== undefined) return; one.text = text; one.parts = []; clearTimeout(one.timer); while (open[0]?.text !== undefined) on.sentence(open.shift().text); };
+      const answer = (one, text) => { if (one.text !== undefined) return; one.text = text; one.parts = []; clearTimeout(one.timer); while (open[0]?.text !== undefined) on.sentence(open.shift().text); rest(); };
+      /** Nobody has said anything for a while: hang up. What comes next is kept until the new line stands, so nothing is lost. */
+      const rest = () => { clearTimeout(nap); if (wait.rest < Infinity) nap = setTimeout(() => { if (talk || open.length || !line) return; const s = line; clearInterval(beat); line = null; ready = false; sent = []; try { s.send('{"event":"end"}'); } catch { /* it was not open yet */ } s.close(); }, wait.rest); };
       const dial = () => {
         const ask = new URLSearchParams({ model: EARS[0], stream_type: 'fast', endpointing: 'manual', sample_rate: '16000', encoding: 'linear16', language_code: language });
         if (hints.length) ask.set('keyterms', JSON.stringify(hints));
@@ -70,7 +72,7 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
           if (m.event === 'error' && m.is_fatal) why = { invalid_subscription_key: 'bad_key', rate_limit_exceeded: 'busy' }[m.code] ?? 'ear_lost';
         };
         s.onerror = () => {};
-        s.onclose = () => { clearTimeout(late); if (line !== s) return; clearInterval(beat); ready = false; line = null; sent = []; if (over) return; report('ear', 'failed', why); on.lost(why); setTimeout(() => { if (!over && !line) dial(); }, why === 'bad_key' ? 60_000 : Math.min(8000, (why === 'busy' ? 1000 : 200) * 2 ** tries++)); };
+        s.onclose = () => { clearTimeout(late); if (line !== s) return; clearInterval(beat); ready = false; line = null; sent = []; if (over) return; report('ear', 'failed', why); on.lost(why); setTimeout(() => { if (!over && !line && (wait.rest === Infinity || talk || open.length)) dial(); }, why === 'bad_key' ? 60_000 : Math.min(8000, (why === 'busy' ? 1000 : 200) * 2 ** tries++)); };
       };
       /** The live line has not answered: the sentence goes the ordinary way. */
       async function help(one) {
@@ -79,13 +81,13 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
         try { const text = await write(Buffer.concat(one.parts.filter(Buffer.isBuffer)), language); if (one.text === undefined) report('ear', 'spare', why); answer(one, text); } catch (e) { report('ear', 'failed', e.message); if (Date.now() - one.at > Math.min(STALE, wait.spare * 5)) answer(one, null); else one.timer = setTimeout(() => help(one), wait.spare / 2); }
       }
       const put = (x) => { talk?.parts.push(x); if (talk && ready) line.send(x); };
-      dial();
+      dial(); rest();
       return {
-        start() { talk = { at: Date.now(), parts: [] }; open.push(talk); if (ready) sent.push(talk); put('{"event":"speech_start"}'); },
+        start() { clearTimeout(nap); if (!line && !over) dial(); talk = { at: Date.now(), parts: [] }; open.push(talk); if (ready) sent.push(talk); put('{"event":"speech_start"}'); },
         sound(bytes) { for (let i = 0; i < bytes.length; i += PIECE) put(bytes.subarray(i, i + PIECE)); },
         stop() { if (!talk) return; put('{"event":"speech_end"}'); const one = talk; talk = null; one.at = Date.now(); one.timer = setTimeout(() => help(one), (ready ? silent > 1 : tries > 1) ? 0 : wait.spare); },
         hint(more) { const next = more.slice(0, 50); if (next.join() === hints.join()) return; hints = next; if (ready) line.send(JSON.stringify({ event: 'config.update', keyterms: hints })); },
-        close() { over = true; clearInterval(beat); for (const o of open) clearTimeout(o.timer); try { if (ready) line.send('{"event":"end"}'); } catch { /* closed already */ } setTimeout(() => line?.close(), 200); },
+        close() { over = true; clearInterval(beat); clearTimeout(nap); for (const o of open) clearTimeout(o.timer); try { if (ready) line.send('{"event":"end"}'); } catch { /* closed already */ } setTimeout(() => line?.close(), 200); },
       };
     },
 

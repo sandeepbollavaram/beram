@@ -2,34 +2,31 @@
 // Everybody who looks at a shop is told about every new entry.
 //
 // What can go wrong here, and what happens then:
-//   the power goes while a line is being written   that line is left out, the next one starts on a line of its own
 //   the disk is full or away                       the shop goes on from memory, and is written down later in the old order
 //   a sentence arrives a second time               it has a number, the journal knows it: nothing happens
 //   ten devices come back in the same second       the shop is read once
 
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { mkdir, open as openFile, readFile, rename } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { apply, openShop, product, replay, tidy } from '../core/shop.js';
 
-const hash = (key) => createHash('sha256').update(String(key)).digest(), SAFE = /^[\w-]{8,40}$/;
+const hash = (key) => createHash('sha256').update(String(key)).digest(), same = (kept, key) => Boolean(kept && key) && timingSafeEqual(kept, hash(key)), secret = (bytes = 18) => randomBytes(bytes).toString('base64url');
+export const SAFE = /^[\w-]{8,40}$/;
+const PASS = 180_000, TRIES = 5, LOCK = 3_600_000; // milliseconds: how long a code on the screen lets somebody in; after so many wrong shop numbers nobody gets in for so long
 const AGAIN = 2000, IDLE = 30 * 60_000; // milliseconds: until the disk is tried again; until a shop nobody looks at is put away
 export const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
-const parse = (text) => { try { return JSON.parse(text); } catch { return null; } };
 
-/** folder: where shops are kept; without one they live in memory only. report: see health.js */
-export function shops({ folder = null, clock = () => new Date(), report = () => {}, again = AGAIN } = {}) {
-  const open = new Map(), coming = new Map(); // id -> { shop, opening, journal, key, watchers, owners, queue, unsaved }
-  const file = (id, name) => join(folder, id, name);
-  const room = (more) => ({ journal: [], phone: null, watchers: new Set(), owners: new Set(), queue: Promise.resolve(), unsaved: [], torn: false, used: Date.now(), ...more });
+/** store: where shops are kept (disk.js, cloud/cellar.js); without one they live in memory only. report: see health.js. idle: shops nobody looks at are put away after so long */
+export function shops({ store = null, clock = () => new Date(), report = () => {}, again = AGAIN, idle = IDLE } = {}) {
+  const open = new Map(), coming = new Map(); // id -> { shop, opening, journal, key, owner, phone, watchers, owners, queue, unsaved }
+  const room = (more) => ({ journal: [], owner: null, phone: null, number: null, counter: null, pass: null, tries: 0, locked: 0, knocks: new Map(), watchers: new Set(), owners: new Set(), queue: Promise.resolve(), unsaved: [], used: Date.now(), ...more });
 
-  // ---------- the disk ----------
-  const flush = async (path, how, text) => { const f = await openFile(path, how); try { await f.appendFile(text); await f.datasync(); } finally { await f.close(); } };
-  const keep = (id, { key, phone, opening }) => { const text = JSON.stringify({ key: key.toString('hex'), ...(phone && { phone: phone.toString('hex') }), opening }); return async () => { await flush(file(id, 'shop.json.new'), 'w', text); await rename(file(id, 'shop.json.new'), file(id, 'shop.json')); }; };
-  const add = (id, it, date, entries) => { const text = entries.map((e) => `${JSON.stringify(e)}\n`).join(''); return async () => { const line = it.torn ? `\n${text}` : text; it.torn = true; await flush(file(id, `${date}.jsonl`), 'a', line); it.torn = false; }; };
+  // ---------- where it is kept ----------
+  const HASHES = ['key', 'owner', 'phone', 'number'], PLAIN = ['counter', 'pass', 'tries', 'locked'], hex = (it) => Object.fromEntries(HASHES.filter((h) => it[h]).map((h) => [h, it[h].toString('hex')]));
+  const keep = (id, it) => { const text = JSON.stringify({ ...hex(it), ...Object.fromEntries(PLAIN.filter((p) => it[p]).map((p) => [p, it[p]])), opening: it.opening }); return () => store.keep(id, text); };
+  const add = (id, date, entries) => { const all = entries.map((e) => ({ n: e.n, text: JSON.stringify(e) })); return () => store.add(id, date, all); };
   /** Does these jobs after all that are still waiting. -> is everything written down? */
   async function save(id, it, ...jobs) {
-    if (!folder) return true;
+    if (!store) return true;
     it.unsaved.push(...jobs);
     while (it.unsaved.length) {
       try { await it.unsaved[0](); it.unsaved.shift(); } catch (e) {
@@ -40,26 +37,23 @@ export function shops({ folder = null, clock = () => new Date(), report = () => 
     report('disk', 'worked'); return true;
   }
   async function read(id) {
-    const text = (name) => readFile(file(id, name), 'utf8').catch((e) => { if (e.code === 'ENOENT') return null; throw e; });
-    const main = await text('shop.json'), kept = parse(main) ?? parse(await text('shop.json.new'));
-    if (!kept) { if (main === null) return null; throw new Error(`The shop ${id} cannot be read`); } // it is there: nobody may believe that it is not
-    const lines = await text(`${kept.opening.day.date}.jsonl`) ?? '', all = lines.split('\n').filter(Boolean), journal = all.map(parse).filter((e) => e?.n > 0 && Array.isArray(e.facts));
-    if (journal.length < all.length) report('disk', 'spare', `${all.length - journal.length} broken lines left out`);
-    cross(journal); const it = room({ opening: kept.opening, journal, key: Buffer.from(kept.key, 'hex'), phone: kept.phone ? Buffer.from(kept.phone, 'hex') : null, torn: lines !== '' && !lines.endsWith('\n') });
+    const found = await store.read(id); if (!found) return null; const { main, broken } = found, journal = found.journal.filter((e) => e.n > main.opening.n);
+    if (broken) report('disk', 'spare', `${broken} broken lines left out`);
+    cross(journal); const it = room({ opening: main.opening, journal, ...Object.fromEntries(PLAIN.filter((p) => main[p]).map((p) => [p, main[p]])), ...Object.fromEntries(HASHES.filter((h) => main[h]).map((h) => [h, Buffer.from(main[h], 'hex')])) });
     it.shop = sumUp(it); return it;
   }
   async function load(id) {
     if (!SAFE.test(id)) return null;
-    if (open.has(id) || !folder) return open.get(id) ?? null;
+    if (open.has(id) || !store) return open.get(id) ?? null;
     if (!coming.has(id)) coming.set(id, read(id).then((it) => { if (it) open.set(id, it); return it; }).finally(() => coming.delete(id)));
     return coming.get(id);
   }
   /** Shops that nobody has looked at for a while. A sample shop without a folder is kept by its phone. */
-  setInterval(() => { for (const [id, it] of open) if (!it.watchers.size && !it.unsaved.length && Date.now() - it.used > IDLE && (folder || it.opening.sample)) open.delete(id); }, 60_000).unref();
+  if (idle) setInterval(() => { for (const [id, it] of open) if (!it.watchers.size && !it.unsaved.length && Date.now() - it.used > idle && (store || it.opening.sample)) open.delete(id); }, 60_000).unref?.();
 
   // ---------- the shop ----------
   const cross = (journal) => { for (const e of journal) for (const n of e.off ?? []) { const x = journal.find((y) => y.n === n); if (x) x.crossed = true; } };
-  const sumUp = (it) => { const shop = replay(it.opening, it.journal.filter((e) => !e.crossed && !e.off)); shop.n = Math.max(shop.n, it.journal.at(-1)?.n ?? 0); return shop; };
+  const sumUp = (it) => { const shop = replay(it.opening, it.journal.filter((e) => !e.crossed && !e.off)); shop.n = Math.max(shop.n, last(it)); return shop; }, last = (it) => it.journal.at(-1)?.n ?? it.opening.n;
   const tell = (id, message, except) => { for (const w of open.get(id)?.watchers ?? []) if (w !== except) w(message); };
   /** What the phone of a sample shop keeps, together with the journal, so that another server can go on. */
   const seed = ({ kind, name, language, upi, goods, settings, book, day }) => ({ kind, name, language, upi, goods, settings, book, date: day.date });
@@ -70,8 +64,10 @@ export function shops({ folder = null, clock = () => new Date(), report = () => 
     if (it.opening.sample) tell(id, { t: 'opening', opening: seed(it.opening) });
     return [keep(id, it)];
   }
+  /** One after the other: nobody else writes into this shop meanwhile. */
+  function alone(id, what) { const it = open.get(id), next = it.queue.then(() => what(it)); it.queue = next.catch(() => {}); return next; }
   function enterOne(id, it, made) {
-    const before = it.shop, entry = { n: (it.journal.at(-1)?.n ?? 0) + 1, at: clock().getTime(), ...made };
+    const before = it.shop, entry = { n: last(it) + 1, at: clock().getTime(), ...made };
     if (entry.facts.at(-1)?.do === 'undo') { // cross out the last thing somebody did, together with what Beram said about it
       const from = it.journal.findLastIndex((e) => !e.crossed && !e.off && !['beram', 'phone'].includes(e.by) && !['confirm', 'stop'].includes(e.facts[0]?.do) && changes(e));
       if (from >= 0) { entry.off = it.journal.slice(from).filter((e) => !e.crossed && !e.off).map((e) => e.n); cross([...it.journal, entry]); }
@@ -82,18 +78,42 @@ export function shops({ folder = null, clock = () => new Date(), report = () => 
   }
 
   return {
-    async create(options) {
-      const id = randomBytes(8).toString('hex'), key = randomBytes(18).toString('base64url'), opening = openShop({ ...options, date: today(clock()) });
+    /** `id`: the name that the device has chosen for it, or none. -> null if there is a shop of this name already */
+    async create(options, id = randomBytes(8).toString('hex')) {
+      if (await load(id)) return null; const key = secret(), opening = openShop({ ...options, date: today(clock()) });
       const it = room({ opening, shop: opening, key: hash(key) }); open.set(id, it);
-      if (folder) { await mkdir(join(folder, id), { recursive: true }); await save(id, it, keep(id, it)); }
+      await save(id, it, keep(id, it));
       return { id, key, ...(opening.sample && { opening: seed(opening) }) };
     },
     /** The room of a shop, if the key fits. */
-    async enter(id, key) { const it = await load(String(id)); if (it) it.used = Date.now(); return it && key && timingSafeEqual(it.key, hash(key)) ? it : null; },
+    async enter(id, key) { const it = await load(String(id)); if (it) it.used = Date.now(); return it && (same(it.key, key) || same(it.owner, key)) ? it : null; },
+    load, at: (id) => open.get(id) ?? null,
+    /** Whoever has the key of a sample shop may do everything in it. A real shop has a key for its counter and another one for its owner. */
+    owns: (id, key) => { const it = open.get(id); return Boolean(it) && (it.owner ? same(it.owner, key) : same(it.key, key)); },
+
+    /**
+     * A box finds its owner. The sample shop becomes a real one in the same place, so whatever device is here now stays here.
+     * All keys are new: a code that somebody has photographed before opens nothing any more. The number is for the day when
+     * the owner's phone is lost. -> { key, owner, number }, or null if the shop has an owner already
+     */
+    claim: (id, options) => alone(id, async (it) => {
+      if (!it.opening.sample) return null; const key = secret(), owner = secret(), number = String(randomInt(10_000_000, 100_000_000));
+      it.opening = { ...openShop({ ...options, sample: false, date: today(clock()) }), n: last(it) }; it.journal = []; it.shop = it.opening; Object.assign(it, { key: hash(key), counter: key, owner: hash(owner), number: hash(number), pass: null });
+      await save(id, it, keep(id, it)); return { key, owner, number };
+    }),
+    /** The code on the screen of a box that has an owner: for a few minutes it lets a phone knock. */
+    pass: (id) => alone(id, async (it) => { const pass = secret(9); it.pass = { hash: hash(pass).toString('hex'), until: clock().getTime() + PASS }; await save(id, it, keep(id, it)); return pass; }),
+    async passes(id, pass) { const it = await load(String(id)); return Boolean(it?.pass && pass && it.pass.until > clock().getTime() && timingSafeEqual(Buffer.from(it.pass.hash, 'hex'), hash(pass))); },
+    /** The phone is lost, but the shop's number is there. The old phone is shut out. -> a new key for the owner, or null */
+    recover: (id, number) => alone(id, async (it) => {
+      const now = clock().getTime(); if (!it.number || it.locked > now) return null; const right = same(it.number, String(number).replace(/\D/g, ''));
+      if (!right) { if (++it.tries >= TRIES) Object.assign(it, { tries: 0, locked: now + LOCK }); await save(id, it, keep(id, it)); return null; }
+      const owner = secret(); Object.assign(it, { owner: hash(owner), pass: null, tries: 0 }); await save(id, it, keep(id, it)); return owner;
+    }),
 
     /** A key for the owner's phone, so that it can report payments. The one before stops working. -> what the phone has to send */
-    async pair(id) { const it = open.get(id), secret = randomBytes(18).toString('base64url'); it.phone = hash(secret); await save(id, it, keep(id, it)); return `${id}.${secret}`; },
-    async byPhone(token) { const [id, secret] = String(token).split('.'), it = await load(id); return it?.phone && secret && timingSafeEqual(it.phone, hash(secret)) ? id : null; },
+    pair: (id) => alone(id, async (it) => { const key = secret(); it.phone = hash(key); await save(id, it, keep(id, it)); return `${id}.${key}`; }),
+    async byPhone(token) { const [id, key] = String(token).split('.'), it = await load(id); return same(it?.phone, key) ? id : null; },
     look: (id) => open.get(id)?.shop ?? null,
     /** What the owner's page shows goes to those who have asked for it. */
     owners: (id) => open.get(id)?.owners ?? new Set(), said: (id) => new Map((open.get(id)?.journal ?? []).filter((e) => e.said).map((e) => [e.n, e.said])),
@@ -103,7 +123,7 @@ export function shops({ folder = null, clock = () => new Date(), report = () => 
 
     /** A sample shop that nobody here knows, from the copy its phone has kept. Never for shops that are kept on disk. */
     restore(id, key, copy) {
-      const { opening: o, journal } = copy ?? {}; if (folder || !SAFE.test(id) || open.has(id) || typeof key !== 'string' || !o || !Array.isArray(journal) || journal.length > 1000) return null;
+      const { opening: o, journal } = copy ?? {}; if (store || !SAFE.test(id) || open.has(id) || typeof key !== 'string' || !o || !Array.isArray(journal) || journal.length > 1000) return null;
       try {
         const goods = o.goods.slice(0, 300).map(product), set = tidy({ do: 'settings', value: { ...o.settings, name: o.name, language: o.language, upi: o.upi } }); if (!set || !goods.length || goods.includes(null)) return null;
         const opening = apply(openShop({ kind: 'sample', name: o.name, language: o.language, upi: o.upi, goods, date: today(clock()), sample: true }), { n: 0, at: 0, facts: [set, ...Object.entries(o.book ?? {}).map(([name]) => tidy({ do: 'person', name }))].filter(Boolean) });
@@ -120,18 +140,14 @@ export function shops({ folder = null, clock = () => new Date(), report = () => 
      * written in the same moment: nothing can come between the two. An entry with a number `k` that is there already is
      * left out. -> { before, after, entry, reply, saved }
      */
-    write(id, make, reply = null) {
-      const it = open.get(id); it.used = Date.now();
-      const next = it.queue.then(async () => {
-        const jobs = turn(id, it), before = it.shop, made = await make(before);
-        if (!made || (made.k && it.journal.some((e) => e.k === made.k))) return { before, after: before, entry: null, reply: null, saved: await save(id, it, ...jobs) };
-        const entry = enterOne(id, it, made), answer = reply?.(before, it.shop, entry, entry) ?? null, all = [entry];
-        if (answer?.facts.length) all.push(enterOne(id, it, { by: 'beram', facts: answer.facts }));
-        const after = it.shop, saved = await save(id, it, ...jobs, add(id, it, before.day.date, all)); return { before, after, entry, reply: answer, saved };
-      });
-      it.queue = next.catch(() => {});
-      return next;
-    },
+    write: (id, make, reply = null) => alone(id, async (it) => {
+      it.used = Date.now();
+      const jobs = turn(id, it), before = it.shop, made = await make(before);
+      if (!made || (made.k && it.journal.some((e) => e.k === made.k))) return { before, after: before, entry: null, reply: null, saved: await save(id, it, ...jobs) };
+      const entry = enterOne(id, it, made), answer = reply?.(before, it.shop, entry, entry) ?? null, all = [entry];
+      if (answer?.facts.length) all.push(enterOne(id, it, { by: 'beram', facts: answer.facts }));
+      const after = it.shop, saved = await save(id, it, ...jobs, add(id, before.day.date, all)); return { before, after, entry, reply: answer, saved };
+    }),
     tell,
   };
 }

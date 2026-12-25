@@ -1,0 +1,31 @@
+{
+  "kind": "kirana",
+  "names": { "te": "కిరాణా", "hi": "किराना", "ta": "மளிகை", "en": "Kirana" },
+  "goods": [
+    { "id": "rice", "unit": "kg", "price": 60, "stock": 100, "names": { "te": "బియ్యం", "hi": "चावल", "ta": "அரிசி", "en": "rice" }, "also": ["సోనా మసూరి", "रईस"] },
+    { "id": "wheat-flour", "unit": "kg", "price": 50, "stock": 50, "names": { "te": "గోధుమ పిండి", "hi": "आटा", "ta": "கோதுமை மாவு", "en": "wheat flour" }, "also": ["అట్టా", "atta", "ஆட்டா"] },
+    { "id": "toor-dal", "unit": "kg", "price": 160, "stock": 25, "names": { "te": "కందిపప్పు", "hi": "अरहर दाल", "ta": "துவரம் பருப்பு", "en": "toor dal" }, "also": ["तूर दाल", "తూర్ దాల్"] },
+    { "id": "moong-dal", "unit": "kg", "price": 130, "stock": 20, "names": { "te": "పెసరపప్పు", "hi": "मूंग दाल", "ta": "பாசிப் பருப்பு", "en": "moong dal" }, "also": ["మూంగ్ దాల్"] },
+    { "id": "chana-dal", "unit": "kg", "price": 90, "stock": 20, "names": { "te": "శనగపప్పు", "hi": "चना दाल", "ta": "கடலைப் பருப்பு", "en": "chana dal" }, "also": ["చనా దాల్"] },
+    { "id": "urad-dal", "unit": "kg", "price": 140, "stock": 20, "names": { "te": "మినపప్పు", "hi": "उड़द दाल", "ta": "உளுத்தம் பருப்பு", "en": "urad dal" }, "also": ["మినప్పప్పు"] },
+    { "id": "sugar", "unit": "kg", "price": 46, "stock": 50, "names": { "te": "చక్కెర", "hi": "चीनी", "ta": "சர்க்கரை", "en": "sugar" }, "also": ["పంచదార", "शक्कर", "சீனி", "షుగర్"] },
+    { "id": "jaggery", "unit": "kg", "price": 70, "stock": 15, "names": { "te": "బెల్లం", "hi": "गुड़", "ta": "வெல்லம்", "en": "jaggery" }, "also": [] },
+    { "id": "salt", "unit": "packet", "price": 25, "stock": 40, "names": { "te": "ఉప్పు", "hi": "नमक", "ta": "உப்பு", "en": "salt" }, "also": ["సాల్ట్"] },
+    { "id": "oil", "unit": "litre", "price": 150, "stock": 40, "names": { "te": "నూనె", "hi": "तेल", "ta": "எண்ணெய்", "en": "oil" }, "also": ["సన్‌ఫ్లవర్ నూనె", "ఆయిల్", "रिफाइंड"] },
+    { "id": "milk", "unit": "packet", "price": 30, "stock": 40, "names": { "te": "పాలు", "hi": "दूध", "ta": "பால்", "en": "milk" }, "also": ["పాల ప్యాకెట్", "మిల్క్"] },
+    { "id": "curd", "unit": "packet", "price": 35, "stock": 20, "names": { "te": "పెరుగు", "hi": "दही", "ta": "தயிர்", "en": "curd" }, "also": [] },
+    { "id": "eggs", "unit": "piece", "price": 7, "stock": 120, "names": { "te": "గుడ్లు", "hi": "अंडे", "ta": "முட்டை", "en": "eggs" }, "also": ["కోడిగుడ్లు", "గుడ్డు", "अंडा", "egg"] },
+    { "id": "bread", "unit": "packet", "price": 45, "stock": 15, "names": { "te": "బ్రెడ్", "hi": "ब्रेड", "ta": "பிரெட்", "en": "bread" }, "also": [] },
+    { "id": "tea", "unit": "packet", "price": 120, "stock": 20, "names": { "te": "టీ పొడి", "hi": "चाय पत्ती", "ta": "டீத்தூள்", "en": "tea powder" }, "also": ["టీపొడి", "चायपत्ती", "tea"] },
+    { "id": "coffee", "unit": "packet", "price": 90, "stock": 15, "names": { "te": "కాఫీ పొడి", "hi": "कॉफ़ी", "ta": "காபித்தூள்", "en": "coffee powder" }, "also": ["కాఫీ", "coffee"] },
+    { "id": "turmeric", "unit": "packet", "price": 40, "stock": 20, "names": { "te": "పసుపు", "hi": "हल्दी", "ta": "மஞ்சள் தூள்", "en": "turmeric" }, "also": [] },
+    { "id": "chilli-powder", "unit": "packet", "price": 60, "stock": 20, "names": { "te": "కారం", "hi": "मिर्च पाउडर", "ta": "மிளகாய்த் தூள்", "en": "chilli powder" }, "also": ["కారం పొడి", "लाल मिर्च"] },
+    { "id": "mustard", "unit": "packet", "price": 25, "stock": 20, "names": { "te": "ఆవాలు", "hi": "सरसों", "ta": "கடுகு", "en": "mustard seeds" }, "also": ["राई"] },
+    { "id": "cumin", "unit": "packet", "price": 50, "stock": 20, "names": { "te": "జీలకర్ర", "hi": "जीरा", "ta": "சீரகம்", "en": "cumin" }, "also": [] },
+    { "id": "tamarind", "unit": "packet", "price": 60, "stock": 20, "names": { "te": "చింతపండు", "hi": "इमली", "ta": "புளி", "en": "tamarind" }, "also": [] },
+    { "id": "biscuits", "unit": "packet", "price": 10, "stock": 60, "names": { "te": "బిస్కెట్లు", "hi": "बिस्कुट", "ta": "பிஸ்கட்", "en": "biscuits" }, "also": ["బిస్కెట్", "బిస్కట్", "biscuit", "बिस्किट"] },
+    { "id": "soap", "unit": "piece", "price": 40, "stock": 40, "names": { "te": "సబ్బు", "hi": "साबुन", "ta": "சோப்பு", "en": "soap" }, "also": ["సోపు", "సబ్బులు"] },
+    { "id": "washing-powder", "unit": "packet", "price": 65, "stock": 20, "names": { "te": "సర్ఫ్", "hi": "सर्फ", "ta": "சோப்புத்தூள்", "en": "washing powder" }, "also": ["బట్టల సబ్బు పొడి", "वाशिंग पाउडर"] },
+    { "id": "matchbox", "unit": "piece", "price": 2, "stock": 100, "names": { "te": "అగ్గిపెట్టె", "hi": "माचिस", "ta": "தீப்பெட்டி", "en": "matchbox" }, "also": [] }
+  ]
+}

@@ -30,6 +30,6 @@ test('nonsense from the model, or no answer at all, changes nothing', async () =
   for (const service of [mind('I am sorry'), mind('{"do":'), { mind: async () => { throw new Error('offline'); } }]) assert.deepEqual((await think('నిన్న వర్షం బాగా పడింది కదా', shop, { service })).facts, []);
 });
 test('the payment code is drawn as it was when a scanner read it', () => { // read by OpenCV on 25 December 2026
-  const text = 'upi://pay?pa=sample@upi&pn=Sri%20Lakshmi&am=129.00&cu=INR&tn=2026-12-25-1', rows = qr(text); assert.equal(rows.length, rows[0].length); assert.equal((rows.length - 17) % 4, 0);
-  assert.equal(createHash('sha1').update(qrPath(rows)).digest('hex'), 'a2c031aef5ead3bd4cea58f6b6bbffa93d9dd114');
+  const text = 'upi://pay?pa=beram@sample&pn=Sri%20Lakshmi&am=129.00&cu=INR&tn=2026-12-25-1', rows = qr(text); assert.equal(rows.length, rows[0].length); assert.equal((rows.length - 17) % 4, 0);
+  assert.equal(createHash('sha1').update(qrPath(rows)).digest('hex'), '574e4aa501c1234d1d34af9f3ceff8d8af3e27f9');
 });

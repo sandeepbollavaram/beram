@@ -7,12 +7,16 @@
 const KEEP = 60_000; // milliseconds: what was said longer ago was said to a customer who has left
 const SILENT = 4000, IDLE = 15_000; // nobody has answered for so long: the line is dead. So long without a word: ask
 
-/** A link like /owner#shop.key brings a device into a shop. The shop that was here before is remembered. */
-export function adopt() {
+/**
+ * A link like /owner#shop.key brings a device into a shop. The shop that was here before is remembered. The owner's page keeps
+ * its key in a place of its own: somebody may use one tablet for the counter and for the books.
+ */
+export function adopt(place = 'beram') {
   const [, id, key] = /^#([\w-]{8,40})\.([\w-]{10,60})$/.exec(location.hash) ?? []; if (!id) return;
-  try { const old = JSON.parse(localStorage.getItem('beram')); if (old?.id && old.id !== id && !old.copy) localStorage.setItem('beram-before', JSON.stringify([{ id: old.id, key: old.key }, ...(JSON.parse(localStorage.getItem('beram-before')) ?? [])].slice(0, 9))); if (old?.id !== id) localStorage.setItem('beram', JSON.stringify({ id, key })); } catch { /* private window */ }
+  try { const old = JSON.parse(localStorage.getItem(place)); if (old?.id && old.id !== id && !old.copy) localStorage.setItem(`${place}-before`, JSON.stringify([{ id: old.id, key: old.key }, ...(JSON.parse(localStorage.getItem(`${place}-before`)) ?? [])].slice(0, 9))); if (old?.id !== id || old.key !== key) localStorage.setItem(place, JSON.stringify({ id, key })); } catch { /* private window */ }
   history.replaceState(null, '', location.pathname);
 }
+const anyName = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 export class Line {
   /**
@@ -20,26 +24,28 @@ export class Line {
    * on.away() when there has been none for two seconds; on.gone() when something said was too old to be sent.
    */
   constructor(on, { origin = location.origin, storage = null, patience = SILENT, owner = false } = {}) {
-    Object.assign(this, { on, origin, storage, patience, owner, socket: null, next: null, tries: 0, kept: [], speaking: null, number: 0, asked: 0, last: 0, since: Date.now(), told: false, leaving: 0 });
+    Object.assign(this, { on, origin, storage, patience, owner, socket: null, next: null, tries: 0, kept: [], speaking: null, number: 0, asked: 0, last: 0, since: Date.now(), told: false, leaving: 0, name: null });
     this.watch = setInterval(() => this.look(), 500); globalThis.addEventListener?.('online', () => this.dial()); this.dial();
   }
 
-  /** The shop of this device: { id, key, copy: { opening, journal } }. Only sample shops have a copy. */
-  get shop() { try { return JSON.parse((this.storage ?? localStorage).getItem('beram')) ?? {}; } catch { return this.memory ?? {}; } }
-  set shop(shop) { this.memory = shop; try { (this.storage ?? localStorage).setItem('beram', JSON.stringify(shop)); } catch { /* private window: then the shop lasts as long as the page */ } }
-  note({ t, id, key, opening, entry }) {
-    if (t === 'shop') this.shop = { id, key, ...(opening && { copy: { opening, journal: [] } }) }; else if (t === 'opening') this.shop = { ...this.shop, copy: { opening, journal: [] } };
-    else if (t === 'entry') { const shop = this.shop; if (shop.copy) { shop.copy.journal.push(entry); this.shop = shop; } }
+  /** The shop of this device: { id, key, copy: { opening, journal } }. Only sample shops have a copy. On the owner's page it is the owner's key, or as long as there is none, the sample shop of this device. */
+  get shop() { try { const get = (place) => JSON.parse((this.storage ?? localStorage).getItem(place)); return (this.owner && get('beram-owner')) || get('beram') || {}; } catch { return this.memory ?? {}; } }
+  set shop(shop) { this.keep(shop); }
+  keep(shop, place = 'beram') { this.memory = shop; try { (this.storage ?? localStorage).setItem(place, JSON.stringify(shop)); } catch { /* private window: then the shop lasts as long as the page */ } }
+  note({ t, id, key, opening, entry, owner, why }) {
+    if (t === 'shop') { if (this.owner && !owner) this.keep(null, 'beram-owner'); this.keep({ id, key, ...(opening && { copy: { opening, journal: [] } }) }, owner ? 'beram-owner' : 'beram'); this.name = null; } else if (t === 'opening') this.shop = { ...this.shop, copy: { opening, journal: [] } };
+    else if (t === 'entry') { const shop = this.shop; if (shop.copy) { shop.copy.journal.push(entry); this.shop = shop; } } else if (why === 'taken') { this.name = null; this.shop = {}; }
   }
 
   dial() {
     if (this.next) return;
-    const s = this.next = new WebSocket(`${this.origin.replace('http', 'ws')}/line`), late = setTimeout(() => s.close(), 8000); let known; s.binaryType = 'arraybuffer';
-    s.onopen = () => { const { shop } = this; known = shop.copy?.journal.length; s.send(JSON.stringify({ t: 'hi', ...shop, language: this.language, ...(this.owner && { owner: true }) })); };
+    const at = this.shop.id ?? (this.name ??= anyName()), s = this.next = new WebSocket(`${this.origin.replace('http', 'ws')}/line?shop=${at}`), late = setTimeout(() => s.close(), 8000); let known; s.binaryType = 'arraybuffer';
+    s.onopen = () => { const { shop } = this; known = shop.copy?.journal.length; s.send(JSON.stringify({ t: 'hi', id: at, ...shop, language: this.language, ...(this.owner && { owner: true }) })); };
     s.onmessage = ({ data }) => {
       this.last = Date.now(); if (s === this.socket) this.asked = 0;
       if (typeof data !== 'string') { this.on.sound(data); return; }
       const m = JSON.parse(data); this.note(m); if (m.t === 'shop') known = undefined; else if (m.t === 'entry' && this.next === s) known++;
+      if (m.t === 'trouble' && ['ask_owner', 'shut'].includes(m.why)) { clearTimeout(late); this.told = true; } // it stays at the door
       if (m.t === 'done') this.kept = this.kept.filter((x) => x.k !== m.k); else if (m.t === 'anew') this.leaving = Date.now();
       if (m.t === 'view' && this.next === s) { // the line is ready, the one before may go
         clearTimeout(late); if (known !== undefined && this.shop.copy.journal.length !== known) { this.next = null; s.onclose = null; s.close(); this.dial(); return; } // meanwhile the old line has written something down that the new one does not know
@@ -51,6 +57,7 @@ export class Line {
     };
     s.onclose = ({ code }) => {
       clearTimeout(late); if (this.next === s) this.next = null; else if (this.socket === s) { this.socket = null; this.since = Date.now(); } else return;
+      if (code === 4003) return; // shut out: this key is of no use any more
       if (code !== 4000 && !this.socket) setTimeout(() => { if (!this.socket) this.dial(); }, Math.min(8000, 300 * 2 ** this.tries++)); else if (code === 4000) this.told = true; // nobody was there. The next word opens a new line
     };
   }
@@ -62,6 +69,8 @@ export class Line {
     if (this.leaving && (!this.kept.length || now - this.leaving > 15_000)) { this.leaving = 0; this.dial(); } // between two sentences
     if (!socket && !this.told && now - this.since > 2000) { this.told = true; this.on.away?.(); }
   }
+  /** The owner's phone is lost, but here is the number of the shop. */
+  prove(number) { this.next?.send(JSON.stringify({ t: 'number', number })); }
   ask() { if (this.socket?.readyState === WebSocket.OPEN) { this.asked = Date.now(); this.socket.send('{"t":"ping"}'); } }
 
   send(message) {
@@ -77,7 +86,7 @@ export class Line {
   /** Samples from -1 to 1, sent as 16 bit. */
   sound(samples) { const out = new Int16Array(samples.length); for (let i = 0; i < samples.length; i++) out[i] = Math.max(-1, Math.min(1, samples[i])) * 32767; this.send(out.buffer); }
   /** Another language: a new sample shop. */
-  anew(language) { this.language = language; this.shop = {}; this.kept = []; this.speaking = null; const old = [this.socket, this.next]; this.socket = this.next = null; for (const s of old) s?.close(); this.dial(); }
+  anew(language) { this.language = language; this.shop = {}; this.name = null; this.kept = []; this.speaking = null; const old = [this.socket, this.next]; this.socket = this.next = null; for (const s of old) s?.close(); this.dial(); }
   close() { clearInterval(this.watch); for (const s of [this.socket, this.next]) if (s) { s.onclose = null; s.close(); } this.socket = this.next = null; }
 }
 
