@@ -6,7 +6,7 @@ import { hear, split } from '../core/hear.js';
 
 const { goods } = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
 const shelf = { goods: new Map(goods.map((g) => [g.id, g])), index: goodsIndex(goods) };
-const now = (topic, more = {}) => ({ topic: topic ?? null, price: (id) => shelf.goods.get(id)?.price, last: () => undefined, qty: () => 0, bargained: () => false, total: 0, ...more });
+const now = (topic, more = {}) => ({ topic: topic ?? null, price: (id) => shelf.goods.get(id)?.price, last: () => undefined, theirs: () => undefined, qty: () => 0, bargained: () => false, total: 0, ...more });
 const facts = (text, topic, more) => hear(text, now(topic, more), shelf).facts.map((f) => Object.values(f).join(' ')).join(', ');
 const table = (rows) => { for (const [text, want, topic, more] of rows) assert.equal(facts(text, topic, more), want, text); };
 

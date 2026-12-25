@@ -185,6 +185,57 @@ paying | Put it on my tab, the name's Farhan | book Farhan
 empty | Ten kilos of carrots just came in | stock carrot 10
 empty | From tomorrow brinjal is forty eight | tag brinjal 48
 `;
+/** 25 December 2026, 8:40 am. */
+const FOURTH = `
+asked | నలభైయా? అమ్మో, ముప్పైకి ఇవ్వకూడదా? | price tomato 30 customer
+asked | సరే ఇచ్చేయ్, అర కిలో | want tomato 0.5
+asked | కిలో వద్దు, అరకిలో చాలు | want tomato 0.5 | only tomato 0.5
+offered | ఏంటండీ అంత తక్కువ అడుగుతున్నారు, ముప్పై తొమ్మిది ఇవ్వండి | price tomato 39 shop
+offered | అలా అయితే షాపు మూసేసుకోవాలి | refuse
+offered | మీరు రోజూ వస్తారు కాబట్టి ఇస్తున్నా | yes
+buying | రెండు డజన్ల అరటిపండ్లు, ఒక కిలో బంగాళదుంప పెట్టు | want banana 2 & want potato 1
+buying | టమాటా మూడు కిలోలు చేద్దాం | want tomato 3 | only tomato 3
+buying | అన్నట్టు, ఉల్లిపాయ ఇంకో రెండు కిలోలు | more onion 2 | want onion 3
+buying | ఆ ఉల్లిపాయ తీసేయండి, ఇంట్లో ఉన్నాయి | drop onion
+buying | కాకరకాయ ఉందా అన్నా? | -
+buying | ఇంక చాలు, బిల్ వేసేయ్ | code
+paying | వంద రూపాయలిస్తా, సరిపెట్టుకో | round 100
+paying | ఫోన్‌లో కొట్టేశాను చూడండి | paid phone
+paying | మా అబ్బాయి వచ్చి ఇస్తాడు, శంకర్ పేరు రాయండి | book శంకర్
+paying | ఇదిగో నూట ఇరవై, మిగతా చిల్లర ఇవ్వండి | paid cash
+empty | బెండకాయ ఈరోజు నలభై ఎనిమిది | tag okra 48
+empty | కొత్తిమీర అస్సలు లేదు | out coriander
+empty | ముప్పై కిలోల టమాటా వేసుకున్నాం, రేటు ముప్పై ఆరు | stock tomato 30 36 | stock tomato 30 & tag tomato 36
+empty | రాములమ్మ వంద రూపాయలు కట్టింది | back రాములమ్మ 100
+empty | ఈరోజు లెక్క చెప్పు | tell today
+empty | టమాటా ఎన్ని కిలోలున్నాయి? | tell stock tomato
+empty | నిమ్మకాయలు నాలుగు రూపాయలకంటే తగ్గించొద్దు | floor lemon 4
+empty | ఎండ మండిపోతోంది ఈరోజు | -
+asked | तीस में दोगे तो तीन किलो ले लूँगा | price tomato 30 customer & want tomato 3
+asked | एक किलो तौल दीजिए, अच्छे वाले | want tomato 1
+offered | इतने में नहीं पड़ेगा भैया | refuse
+offered | चलो सैंतीस दे दो, बस | price tomato 37 shop | price tomato 37 customer | price tomato 37 both
+buying | और हाँ, आधा किलो बैंगन भी | want brinjal 0.5 | more brinjal 0.5
+buying | प्याज निकाल दो, बहुत हो गया | drop onion
+buying | टमाटर एक किलो ही रखो | want tomato 1 | only tomato 1
+paying | गूगल पे से कर दिया है | paid phone
+paying | कल देता हूँ, इमरान के खाते में डाल दो | book इमरान
+paying | सौ रुपये ले लो, ख़ुश रहो | round 100
+empty | प्याज पंद्रह किलो आया है आज | stock onion 15
+empty | गाजर पैंतालीस कर देना | tag carrot 45
+empty | आज का हिसाब बताओ | tell today
+asked | முப்பதுக்கு கிடைக்குமா? | price tomato 30 customer
+offered | முடியாதுங்க, முப்பத்தெட்டு கடைசி | price tomato 38 shop
+buying | வெங்காயம் இன்னொரு கிலோ சேர்த்துக்கோங்க | more onion 1 | want onion 2
+buying | போதும், கணக்கு சொல்லுங்க | code
+paying | ஜிபே பண்ணிட்டேன் | paid phone
+empty | கேரட் தீர்ந்துடுச்சு | out carrot
+asked | Could you do thirty? I'm buying a lot | price tomato 30 customer
+buying | Add another kilo of tomatoes | more tomato 1 | want tomato 3
+buying | No wait, no onions | drop onion
+paying | Here's two hundred, do you have change? | paid cash
+empty | Tomatoes are thirty nine today | tag tomato 39
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH) };

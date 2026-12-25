@@ -82,7 +82,16 @@ A plate of 15 mm, a small foot with the printer in it, one plug. It is drawn, ch
 
 `node sim/play.js 1000` plays invented mornings: customers who bargain, take three things in one breath and change their minds, and an owner in between. Whoever invents a story knows its end, so every bill, price, stock and debt can be checked. On 25 December 2026: 10,000 mornings, 151,000 sentences, no mistake, with the rules alone. That only shows that the arithmetic of a talk is right. The sentences are ours, put together by chance; real people will find others.
 
-`node sim/talk.js` asks for sentences as people really say them, with the right answer next to each. The first 64 were used for repairs: 39 right at first, 59 now. Then 40 new ones were asked before anything was changed: 27 right, 17 of them with the rules alone. After the repairs 39.
+`node sim/talk.js` asks for sentences as people really say them ("then I might as well close the shop" is a no). Each list was written before anybody looked how Beram would do. Only the first try is an honest number; afterwards the mistakes were repaired in principle, never sentence by sentence.
+
+| list | sentences | right at the first try | now |
+|---|---|---|---|
+| 1 | 64 | 39 (61 %) | 63 |
+| 2 | 40 | 27 (68 %) | 40 |
+| 3 | 64 | 47 (73 %) | 64 |
+| 4 | 48 | 38 (79 %) | 47 |
+
+The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)).
 
 `node sim/loud.js real` goes the whole way: many voices of Bulbul speak in Telugu and Hindi, in shops with a fan, a street, a mixer or a crowd behind them, with echo, and with neighbours who talk about vegetables too. The sound goes through the ear of the page and the real Sarvam to the bill, in real time.
 

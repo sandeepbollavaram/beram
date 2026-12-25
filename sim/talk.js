@@ -1,8 +1,8 @@
 // What does Beram make of the sentences in sim/sentences.js? The rules read them first, the rest goes to the language
 // model. Answers are kept in data/minds, so only new questions cost something.
 //
-//   node sim/talk.js all [first|second|third]     with the model (needs a key; the first run costs about half a rupee)
-//   node sim/talk.js rules [first|second|third]   how far do the rules come alone?
+//   node sim/talk.js all [first … fourth]     with the model (needs a key; the first run costs about half a rupee)
+//   node sim/talk.js rules [first … fourth]   how far do the rules come alone?
 //   node sim/talk.js all third third              the same sentences, spoken in loud shops: see sim/spoken.js
 
 import { createHash } from 'node:crypto';
@@ -29,7 +29,7 @@ const same = (facts, right) => { const got = facts.filter((f) => !f.nod && f.do 
 let good = 0; const wrong = [];
 await Promise.all(list.map(async ({ where, text, right }) => {
   let shop = openShop({ ...kind, name: 'S', language: 'te', upi: 's@upi', date: '2026-12-25' }); shop.book = { 'రాములమ్మ': 300, 'సీత': 60 }; const quiet = where === 'empty'; MOMENT[where].forEach((f, i) => { shop = apply(shop, { n: i + 1, at: i, facts: [f] }); });
-  const r = await think(text, shop, { service }); const facts = quiet ? r.facts.map((f) => (f.do === 'price' && f.by === 'shop' ? { do: 'tag', good: f.good, rupees: f.rupees } : f)) : r.facts; // when nobody buys, a price is the price for everybody
+  const r = await think(text, shop, { service }); const facts = r.facts.map((f) => (quiet && f.do === 'price' && f.by === 'shop' ? { do: 'tag', good: f.good, rupees: f.rupees } : !quiet && f.perhaps ? { do: 'more', good: f.good, qty: f.qty } : f)); // as core/shop.js takes them
   if (same(facts, right)) good++; else wrong.push(`${where.padEnd(8)} ${text}\n         right: ${right.join(' | ')}\n         Beram: ${r.facts.map(short).join(' & ') || '-'}   (${r.by})`);
 }));
 console.log(`${wrong.join('\n')}\n\n${good} of ${list.length} right; ${asked} asked, ₹${rupees.toFixed(2)}`); process.exit(0);

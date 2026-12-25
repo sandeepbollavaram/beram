@@ -28,9 +28,9 @@ export function shelfOf(shop) {
 export function moment(shop) {
   const { bill, talk } = shop, live = bill.status !== 'paid', line = (id) => bill.lines.find((l) => l.good === id), good = (id) => shelfOf(shop).goods.get(id);
   return {
-    topic: shop.topic, empty: !live || (!bill.lines.length && !Object.values(talk).some((t) => t.asked || t.offers.length)),
+    topic: shop.topic, closed: !live, empty: !live || (!bill.lines.length && !Object.values(talk).some((t) => t.asked || t.offers.length)),
     price: (id) => (live && (talk[id]?.shop ?? line(id)?.price)) || good(id)?.price,
-    last: (id) => (live ? talk[id]?.offers.at(-1) : undefined),
+    last: (id) => (live ? talk[id]?.offers.at(-1) : undefined), theirs: (id) => (live && talk[id]?.open && talk[id].offers.at(-1) !== talk[id].shop ? talk[id].offers.at(-1) : undefined),
     qty: (id) => (live && line(id)?.qty) || 0,
     bargained: (id) => live && Boolean(talk[id]?.asked || talk[id]?.offers.length),
     total: bill.status === 'paying' ? total(bill) : 0, asked: shop.asked,

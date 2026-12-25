@@ -19,6 +19,7 @@ export function paid(text, shop) {
   const wired = kinds.has('wired'), phone = signs.has('phone') || wired, cash = kinds.has('cash'), money = kinds.has('money') || cash || phone || kinds.has('joined') || numbers.length === 1;
   const gave = kinds.has('gave') || kinds.has('joined'), landed = kinds.has('landed'), moved = landed || kinds.has('sent') || (wired && bill.status === 'paying');
   const here = cash && !gave && !moved && moment(shop).total > 0 && list.every((p) => p.k !== 'unknown') && !signs.has('ask'); // "here, cash"
-  if (!(kinds.has('alone') || here || (money && (gave || moved)))) return null;
+  const back = moment(shop).total > 0 && numbers.length === 1 && numbers[0] > all && words.some((w) => /^(చిల్లర|छुट्ट|சில்லறை|change)/i.test(w.text)); // "here is a hundred and twenty, the change please"
+  if (!(kinds.has('alone') || here || back || (money && (gave || moved)))) return null;
   return { do: 'paid', how: phone ? 'phone' : cash || !shop.upi ? 'cash' : moved ? 'phone' : bill.way ?? 'cash', ...(landed && !cash && { landed }) };
 }

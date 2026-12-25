@@ -3,11 +3,13 @@
 //   now.topic       the product people talk about, or null
 //   now.price(id)   what it costs at this moment of the talk
 //   now.last(id)    the price that was named last, or undefined
+//   now.theirs(id)  the same, if it was the customer who named it and nobody has agreed
 //   now.qty(id)     how much of it is on the bill, 0 if nothing
 //   now.bargained(id)  has a price been asked or named for it?
 //   now.total       the sum, when the bill is ready to be paid, otherwise 0
 //   now.asked       'price', if Beram has just asked what now.topic costs
 //   now.empty       nobody is buying: a price that is named now is the price for everybody
+//   now.closed      the last bill has just been paid
 //
 // Every number in a fact was said. The rules guess what a number is for, never how big it is.
 
@@ -132,13 +134,15 @@ export function hear(text, now, shelf) {
 
   const every = (s) => list.length > 0 && list.every((p) => s.some((x) => p.is?.has(x)));
   if (say.has('mine')) say.add('want'); // "I will take three"
+  if (say.has('away')) say.add('give'); // "take it with you": that is the shop
   if (every(['sigh'])) return { ...done([]), nothing: true };
   if (every(['nod', 'sigh'])) return done([{ do: 'yes', nod: true }]);
   const firm = (s) => list.some((p) => !p.guess && p.is?.has(s)); // Priya is not free
   if (firm('free') || (say.has('total') && say.has('no') && !goods.length)) return { ...done([]), nothing: true }; // a gift is the owner's affair; "no bill, thanks"
   misplaced();
+  if (say.has('many') && !say.has('want') && goods.length === 1 && goods[0].id && !numbers.length) return done([{ do: 'tell', about: 'stock', good: goods[0].id }]); // "how many kilos are left?"
   if (say.has('cost') && !goods.length && now.topic && now.bargained(now.topic)) return { ...done([{ do: 'refuse' }]), share: 1 }; // "I paid thirty-six for it myself"
-  if (now.empty && !goods.length && !of('amount').length && say.has('total') && (say.has('ask') || question)) return done([{ do: 'tell', about: 'today' }]); // nobody is buying: "how much have we made?"
+  if (now.empty && !goods.length && !numbers.length && say.has('total') && !kinds.has('pending') && (say.has('day') || (!now.closed && !say.has('no')))) return done([{ do: 'tell', about: 'today' }]); // nobody is buying: "how much have we made?"
   if (now.topic && !now.total && now.bargained(now.topic) && !say.has('code') && !say.has('phone') && !goods.length && !list.some((p) => ['number', 'price', 'amount'].includes(p.k)) && ((question && say.has('cannot')) || (say.has('last') && (question || say.has('ask'))))) return done([{ do: 'cheaper', good: now.topic }]); // "won't it go lower?", "is that your best price?"
   const which = goods.find((g) => !g.id);
   if (which && !goods.some((g) => g.id)) return done([{ do: 'which', goods: which.ids }]);
@@ -224,7 +228,8 @@ export function hear(text, now, shelf) {
       if (!g || (list[i + 1]?.k === 'unknown' && !list[i + 1].cut && !p.guess && p.v <= 60 && list[i + 1].at === p.at + p.size && !goods.length)) { p.k = 'loose'; continue; } // "one minute"
       const loose = g.unit === 'kg' || g.unit === 'litre', price = now.price(id), spoken = goods.some((x) => x.id === id);
       let cost;
-      if (right?.k === 'good' && left?.k !== 'each') cost = loose && p.v > 20 && near(p.v, price);
+      if (now.bargained(id) && loose && p.v > 12 && near(p.v, price) && !say.has('came') && right?.k !== 'good') cost = true; // "thirty-seven, that's it"
+      else if (right?.k === 'good' && left?.k !== 'each') cost = loose && p.v > 20 && near(p.v, price);
       else if (left?.k === 'each' || right?.k === 'each') cost = true;
       else if (say.has('only') || say.has('more') || say.has('came')) cost = false;
       else if (say.has('offer') || say.has('last') || say.has('less')) cost = true;
@@ -284,7 +289,8 @@ export function hear(text, now, shelf) {
       const many = qty || now.qty(id), price = now.price(id); // "two kilos, seventy": for one or for both? What lies nearer
       const each = of('each').length || !many || many === 1 || far(p.v / many, price) + 0.12 >= far(p.v, price) ? p.v : p.v / many;
       const last = now.last(id), agreed = say.has('yes') && !say.has('cannot') && (!say.has('want') || Math.abs(p.v - (last ?? price)) < 0.01);
-      const asks = (say.has('mine') || (say.has('do') && !now.empty) || (say.has('over') && say.has('cannot')) || (p.sure && say.has('want') && !say.has('give') && !say.has('cannot')) || say.has('offer') || (say.has('less') && !say.has('cannot')) || (say.has('want') && !a && !say.has('cannot')) || (question && !say.has('ask') && p.v < (last ?? price))) && !say.has('last');
+      const more = p.v > now.theirs(id) && !p.sure && !say.has('mine') && !question; // "give thirty-nine" is said by whoever gets the money. "Give it for thirty-nine" is not
+      const asks = !more && (say.has('mine') || (say.has('do') && !now.empty && !say.has('away')) || (say.has('over') && say.has('cannot')) || (p.sure && say.has('want') && !say.has('give') && !say.has('cannot')) || say.has('offer') || (say.has('less') && !say.has('cannot')) || (say.has('want') && !a && !say.has('cannot')) || (question && !say.has('ask') && p.v < (last ?? price))) && !say.has('last');
       if (say.has('cost') && now.bargained(id)) facts.push({ do: 'refuse' }); // "I paid thirty-six for it myself"
       else if (((say.has('set') && !now.bargained(id)) || (say.has('do') && now.empty)) && !a) facts.push({ do: 'tag', good: id, rupees: each }); // "make it thirty-eight"
       else facts.push({ do: 'price', good: id, rupees: each, by: agreed ? 'both' : asks ? 'customer' : 'shop' });

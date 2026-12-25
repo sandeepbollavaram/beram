@@ -44,6 +44,7 @@ talking about potato, last price 28 / मंडी में ही इकती
 nobody is buying / రేపటికి క్యాబేజీ ముప్పై చేద్దాం -> [{"do":"tag","good":"cabbage","rupees":30}]
 nobody is buying / ఇవాళ అమ్మకం ఎలా ఉంది, లెక్క ఎంత? -> [{"do":"tell","about":"today"}]
 nobody is buying / रमा पर कितना बाकी है? -> [{"do":"tell","about":"book","name":"रमा"}]
+talking about potato, last price 28 / अब क्या दुकान ही बेच दूँ? -> [{"do":"refuse"}]
 nobody is buying / இன்னைக்கு எத்தனை பேர் வாங்கினாங்க? -> [{"do":"tell","about":"today"}]
 the code is shown / अगले हफ़्ते दूँगा, रहीम के नाम पर -> [{"do":"book","name":"रहीम"}]`;
 const BUYING = new Set(['topic', 'want', 'more', 'only', 'worth', 'drop', 'ask', 'price', 'cheaper', 'yes', 'refuse', 'no', 'code', 'round', 'which']);
@@ -124,7 +125,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   const money = !known && paid(text, shop); if (money) return { facts: [money], strange: [], by: 'rules', lang: null, rupees: 0 };
   const rules = understand(shop, text), simple = rules.facts.length > 0 && rules.facts.every((f) => BUYING.has(f.do)), own = (facts) => ({ facts, strange: rules.strange, by: facts.length ? 'rules' : 'nobody', lang: null, rupees: 0 });
   if (rules.nothing || rules.facts[0]?.nod) return own(rules.facts); // "oh", "aa": nobody has to think about that
-  if (shop.asked !== 'name' && rules.sure && rules.share === 1 && (simple || (rules.facts.length > 0 && rules.facts.every((f) => ['floor', 'tag', 'out', 'stock'].includes(f.do))))) return own(rules.facts); // every word is known
+  if (shop.asked !== 'name' && rules.sure && rules.share === 1 && (simple || (rules.facts.length > 0 && rules.facts.every((f) => ['floor', 'tag', 'out', 'stock', 'tell'].includes(f.do))))) return own(rules.facts); // every word is known
   if (shop.asked === 'name') { // Beram has asked for a name: what is left without "madam" and "my mother's name is"
     const { words } = split(text), left = words.filter((w) => meanings(w.text).every((m) => m.guess) && !NOBODY.has(loose(sound(w.text)))); const name = left.length && left.length <= 3 && words.length <= 4 && left.every((w, i) => !i || !w.cut) && person(left.map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]);
   }
@@ -158,6 +159,11 @@ export async function think(text, shop, { service = null, by = null, before = []
   if (!shop.talk[shop.topic]?.open && !shop.bill.ask) facts = facts.map((f) => (f.do === 'refuse' ? { do: 'cheaper', ...(shop.topic && { good: shop.topic }) } : f)); // the shop cannot refuse what nobody has asked for
   if (facts.some((f) => f.do === 'floor')) facts = facts.filter((f) => f.do !== 'tag' || !facts.some((x) => x.do === 'floor' && x.good === f.good && x.rupees === f.rupees));
   if (rules.facts.length === 1 && ['tag', 'refuse'].includes(rules.facts[0].do) && ['set', 'do', 'cost'].some((s) => rules.say.has(s))) facts = rules.facts;
+  for (const p of facts.filter((f) => f.do === 'price')) if (facts.some((f) => f.do === 'price' && f !== p && f.good === p.good) && p.rupees === (shop.talk[p.good]?.offers.at(-1) ?? normal(p.good))) facts = facts.filter((f) => f !== p); // "forty? Won't you give it for thirty?"
+  facts = facts.filter((f) => !(f.do === 'tag' && facts.some((x) => x.do === 'price' && x.good === f.good && x.rupees === f.rupees))).map((f) => (f.do === 'price' && rules.say.has('away') ? { ...f, by: 'shop' } : f));
+  if (buying(shop) && facts.length > 1) facts = facts.filter((f) => f.do !== 'tell');
+  if (shop.bill.status === 'paying' && facts.some((f) => f.do === 'paid')) facts = facts.filter((f) => f.do !== 'price'); // "here is a hundred and twenty"
+  if (buying(shop)) facts = facts.map((f) => (f.do === 'tell' && f.about === 'today' ? { do: 'code' } : f)); // "enough, what does it come to?"
   if (facts.some((f) => f.qty) && !['less', 'last', 'ask', 'over', 'offer', 'if'].some((s) => rules.say.has(s))) facts = facts.filter((f) => f.do !== 'cheaper'); // "two kilos, but the ripe ones"
   if (rules.say.has('more')) facts = facts.map((f) => (f.do === 'want' && shop.bill.lines.some((l) => l.good === f.good) ? { ...f, do: 'more' } : f));
   if (facts.some((f) => ['book', 'paid', 'print'].includes(f.do))) facts = facts.filter((f) => f.do !== 'code');
