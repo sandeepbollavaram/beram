@@ -6,7 +6,7 @@
     { "id": "onion", "unit": "kg", "price": 35, "stock": 60, "names": { "te": "ఉల్లిపాయ", "hi": "प्याज", "ta": "வெங்காயம்", "en": "onion" }, "also": ["ఉల్లిగడ్డ", "ఉల్లి", "कांदा", "ఆనియన్", "వెంయాగం", "వెంగాయం", "ప్యావజ్"] },
     { "id": "potato", "unit": "kg", "price": 30, "stock": 50, "names": { "te": "బంగాళదుంప", "hi": "आलू", "ta": "உருளைக்கிழங்கு", "en": "potato" }, "also": ["ఆలుగడ్డ", "బంగాళాదుంప", "potatoes", "పొటాటో", "ఉరులకిందంగు", "ఉరులకిలంగు"] },
     { "id": "brinjal", "unit": "kg", "price": 45, "stock": 20, "names": { "te": "వంకాయ", "hi": "बैंगन", "ta": "கத்தரிக்காய்", "en": "brinjal" }, "also": ["eggplant", "கத்திரிக்காய்", "బ్రింజాల్"] },
-    { "id": "okra", "unit": "kg", "price": 50, "stock": 15, "names": { "te": "బెండకాయ", "hi": "भिंडी", "ta": "வெண்டைக்காய்", "en": "okra" }, "also": ["ladyfinger", "ladies finger", "ఓక్రా", "వెండక్కాయ"] },
+    { "id": "okra", "unit": "kg", "price": 50, "stock": 15, "names": { "te": "బెండకాయ", "hi": "भिंडी", "ta": "வெண்டைக்காய்", "en": "ladies' finger" }, "also": ["okra", "ladyfinger", "ladies finger", "ladysfinger", "lady's finger", "లేడీస్ ఫింగర్", "లేడీ ఫింగర్", "लेडी फिंगर", "लेडीज़ फिंगर", "லேடீஸ் ஃபிங்கர்", "ఓక్రా", "వెండక్కాయ"] },
     { "id": "carrot", "unit": "kg", "price": 55, "stock": 15, "names": { "te": "క్యారెట్", "hi": "गाजर", "ta": "கேரட்", "en": "carrot" }, "also": ["క్యారట్"] },
     { "id": "cucumber", "unit": "kg", "price": 25, "stock": 20, "names": { "te": "దోసకాయ", "hi": "खीरा", "ta": "வெள்ளரிக்காய்", "en": "cucumber" }, "also": ["కీరా", "క్యూకుంబర్", "క్యుకంబర్", "వెల్లరికాయ"] },
     { "id": "cabbage", "unit": "kg", "price": 28, "stock": 25, "names": { "te": "క్యాబేజీ", "hi": "पत्ता गोभी", "ta": "முட்டைக்கோஸ்", "en": "cabbage" }, "also": ["बंदगोभी", "క్యాబేజ్", "ముట్టకోస్"] },
