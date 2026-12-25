@@ -357,6 +357,50 @@ buying | Did I leave my umbrella here? | -
 empty | The bus comes at quarter past three | -
 paying | Hold on, my daughter is calling | -
 `;
+/** "That is all, how much?" asks for the sum, although "how much?" alone asks for a price. And its neighbours, which do not. */
+const EIGHTH = `
+buying | That's all, how much? | code
+buying | Nothing else. How much? | code
+buying | Okay that's it, what do I owe you? | code
+buying | I'm done, how much is it? | code
+buying | How much for everything? | code
+asked | How much? | ask tomato
+buying | అంతే అన్నా, ఎంత? | code
+buying | ఇంకేం వద్దు, ఎంత అయింది? | code
+buying | చాలు, ఎంతివ్వాలి? | code
+buying | ఇక అంతే. ఎంత? | code
+buying | అన్నీ కలిపి ఎంత? | code
+buying | बस इतना ही, कितना हुआ? | code
+buying | और कुछ नहीं, कितना? | code
+buying | बस भैया, कितने हुए? | code
+buying | हो गया, कितना देना है? | code
+buying | सब मिलाकर कितना? | code
+buying | அவ்வளவுதான், எவ்வளவு? | code
+buying | வேற ஒண்ணும் வேண்டாம், எவ்வளவு ஆச்சு? | code
+buying | போதும் அண்ணா, எவ்வளவு? | code
+buying | எல்லாம் சேர்த்து எவ்வளவு? | code
+buying | That's all the tomatoes you have? | -
+buying | Is that enough for four people? | -
+`;
+/** The same once more, written after the repair and before the test. */
+const NINTH = `
+buying | Right, that is all. What's the damage? | code
+buying | Nothing more, thanks. How much do I pay? | code
+buying | How much altogether? | code
+buying | Is everything fresh today? | -
+buying | How much are the carrots? | ask carrot
+buying | సరే అంతే, ఎంత అయ్యింది అన్నా? | code
+buying | ఇంకేమీ వద్దండి, ఎంత ఇవ్వాలి? | code
+buying | అన్నీ బాగున్నాయా? | -
+buying | క్యారెట్ ఎంత? | ask carrot
+buying | बस हो गया, कितने देने हैं? | code
+buying | और कुछ नहीं चाहिए, टोटल कितना? | code
+buying | सब ताज़ा है ना? | -
+buying | வேற எதுவும் வேண்டாம், எவ்வளவு கொடுக்கணும்? | code
+buying | முடிஞ்சது அண்ணா, எவ்வளவு? | code
+buying | எல்லாம் ஃப்ரெஷ்ஷா இருக்கா? | -
+buying | We are six people at home | -
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH) };

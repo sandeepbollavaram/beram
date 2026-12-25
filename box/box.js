@@ -22,6 +22,12 @@ const code = (text, label) => { const rows = qr(text), n = rows.length, svg = do
 const voice = new Voice(), mark = (name, on) => scene.classList.toggle(name, on);
 
 // ---------- the screen of the box ----------
+/** The lines of the bill, newest last. What does not fit any more stands in the first row as one sum, so that everybody can still add it up. */
+function goods(lines, room, language) {
+  const cut = lines.length > room ? lines.length - room + 1 : 0, before = lines.slice(0, cut), n = (x) => x.toLocaleString('en-IN');
+  return el('ol', 'goods', cut > 0 && el('li', '', el('b', '', `+${cut}`), el('span'), el('b', '', n(before.reduce((s, l) => s + l.amount, 0)))),
+    ...lines.slice(cut).map((l) => el('li', l.pencil || l.open ? 'pencil' : '', el('b', '', nameOf(l, language)), el('span', '', amountOf(l.qty, l.unit, language)), el('b', '', n(l.amount)))));
+}
 function draw() {
   const now = maybe ?? view; if (!now || door) return;
   const b = now.bill, talk = now.talk, offers = talk?.offers ?? [], rupees = (n) => el('p', 'sum', el('small', '', '₹'), n.toLocaleString('en-IN'));
@@ -31,6 +37,7 @@ function draw() {
     const all = [rupees(b.total)]; show.style.setProperty('--long', Math.max(3, String(b.total).length));
     if (b.was && !b.upi) all.unshift(el('p', 'before', el('s', '', String(b.was))));
     if (b.upi) all.unshift(code(b.upi, `UPI ₹${b.total}`));
+    all.push(goods(b.lines, b.upi ? 3 : 6, now.language));
     if (view.closing?.wait && !maybe) all.push(el('i', 'wait')); else if (view.closing?.until) all.push(el('i', 'wait look')); show.replaceChildren(...all);
   }
   if (!phone.classList.contains('done')) { phone.classList.toggle('up', Boolean(view.sample && b.upi && b.status === 'paying')); phone.querySelector('b').textContent = `₹${b.total}`; phone.querySelector('span').textContent = PAY[now.language]; }

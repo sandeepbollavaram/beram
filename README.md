@@ -115,6 +115,8 @@ Every number from 1 to 199, in four languages and with everything that can hang 
 | 5, two or three wishes in one breath | 40 | 25 (63 %) | 40 |
 | 6, nothing is sold: a bag, change, a phone call, last month's price | 48 | 33 (69 %) | 48 |
 | 7, the same with new sentences, to see whether the repair was real | 24 | 23 (96 %) | 24 |
+| 8, "that's all, how much?", and what only sounds like it (rules alone) | 22 | 9 (41 %) | 22 |
+| 9, the same with new sentences (rules alone) | 16 | 15 (94 %) | 15 |
 
 The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)). When a Telugu shop hears the Hindi, Tamil and English ones, its ear writes them down as they sound ("థైలీ దే దోగి క్యా"): 25 of 33 at first, 30 now.
 

@@ -155,6 +155,7 @@ export function hear(text, now, shelf) {
   const of = (k) => list.filter((p) => p.k === k), say = new Set(list.flatMap((p) => [...(p.is ?? [])]));
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
   if (say.has('became') && (say.has('ask') || say.has('many') || !of('unknown').length)) say.add('total'); // "what has it come to?", but not "this note has come apart"
+  for (const p of list) if (['number', 'price', 'amount'].includes(p.k) && !p.unit && list[list.indexOf(p) + 1]?.is?.has('people')) { p.k = 'known'; p.kinds = new Set(['fill']); } // "enough for four people" names no price
   const goods = of('good'), facts = [], strange = strangers();
   // రెండు వెయ్యి is "put in two", but వెయ్యి is also a thousand, and the ear writes 2000
   if (alphabet(text) === 'te' && (goods.length || now.topic) && !['came', 'add', 'khata', 'rupee'].some((s) => say.has(s)) && !kinds.has('gave') && !kinds.has('money')) for (const p of of('number')) if (p.v >= 1000 && p.v <= 20_000 && p.v % 1000 === 0) { if (p.v === 1000 && list[list.indexOf(p) - 1]?.k === 'amount') { p.k = 'known'; p.kinds = new Set(['fill']); } else p.v /= 1000; say.add('want'); }
@@ -187,6 +188,9 @@ export function hear(text, now, shelf) {
   if (say.has('cost') && !goods.length && now.topic && now.bargained(now.topic)) return { ...done([{ do: 'refuse' }]), share: 1 }; // "I paid thirty-six for it myself"
   if (now.empty && !goods.length && !numbers.length && say.has('total') && !kinds.has('pending') && (say.has('day') || (!now.closed && !say.has('no')))) return done([{ do: 'tell', about: 'today' }]); // nobody is buying: "how much have we made?"
   if (now.topic && !now.total && now.bargained(now.topic) && !say.has('code') && !say.has('phone') && !goods.length && !list.some((p) => ['number', 'price', 'amount'].includes(p.k)) && ((question && say.has('cannot')) || (say.has('last') && (question || say.has('ask'))))) return done([{ do: 'cheaper', good: now.topic }]); // "won't it go lower?", "is that your best price?"
+  // "that's all, how much?", "how much for everything?", "what do I owe you?" ask for the sum. "How much?" alone asks for a price
+  const over = say.has('whole') || say.has('done') || say.has('only') || (say.has('rest') && (say.has('no') || say.has('cannot'))) || say.has('enough');
+  if (now.filled && !goods.length && !numbers.length && (say.has('owed') || (say.has('ask') && over))) return { ...done([{ do: 'code' }]), sure: true, share: 1 };
   const which = goods.find((g) => !g.id);
   if (which && !goods.some((g) => g.id)) return done([{ do: 'which', goods: which.ids }]);
   if (say.has('undo') && !goods.length && !numbers.length) return done([{ do: 'undo' }]);
