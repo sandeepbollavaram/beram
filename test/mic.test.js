@@ -31,6 +31,10 @@ test('a breath in the middle does not cut a sentence, unless it already makes se
   const sound = join(silence(2000), voice(900), silence(300), voice(900), silence(1500)); assert.equal(listen(sound).length, 1);
   assert.equal(listen(sound, (f, when) => { if (when === 'start') f.soon(); }).length, 2);
 });
+test('somebody who stands further away is talking to somebody else', () => {
+  const sound = join(silence(2000), voice(1200, 0.2), silence(900), voice(1200, 0.05), silence(900), voice(1200, 0.16), silence(1200)); assert.equal(listen(sound).length, 3);
+  const learned = listen(sound, (f, when) => { if (when === 'begin') { f.on.end = ((end) => () => { end(); f.meant(); })(f.on.end); } }); assert.equal(learned.length, 2); assert.ok(learned[1].from > 5500, 'the second voice was too soft, the third is heard again');
+});
 test('while Beram speaks only a loud voice counts', () => {
-  const soft = join(silence(2000), voice(900, 0.015), silence(1500)); assert.equal(listen(soft).length, 1); assert.equal(listen(soft, (f, when) => { if (when === 'begin') f.strict(true); }).length, 0);
+  const soft = join(silence(2000), voice(900, 0.008), silence(1500)); assert.equal(listen(soft).length, 1); assert.equal(listen(soft, (f, when) => { if (when === 'begin') f.strict(true); }).length, 0);
 });

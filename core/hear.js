@@ -39,6 +39,9 @@ export function pieces(words, index) {
   for (let i = 0; i < words.length;) {
     const good = !has(i, 'number') && goodAt(texts, i, index);
     if (good) { i = put(i, good.size, { k: 'good', id: good.ids.length === 1 ? good.ids[0] : null, ids: good.ids, guess: good.guess }); continue; }
+    // the ear has cut a name in two: డోస్ అకాయ్
+    const whole = words[i + 1] && !words[i + 1].cut && !mean[i].length && !mean[i + 1].length && goodAt([texts[i] + texts[i + 1]], 0, index);
+    if (whole && !whole.guess && whole.ids.length === 1) { i = put(i, 2, { k: 'good', id: whole.ids[0], ids: whole.ids }); continue; }
     const pair = words[i + 1] && !words[i + 1].cut && (!has(i, 'number') || /^[a-z']+$/i.test(texts[i])) && together(texts[i], texts[i + 1]); // "do you" is not दो
     if (pair) { i = put(i, 2, { k: 'sign', is: new Set(pair.map((m) => m.s).filter(Boolean)), kinds: new Set(pair.map((m) => m.k)) }); continue; }
     const n = number(i);
@@ -76,8 +79,8 @@ export function pieces(words, index) {
         if (n.price) { price = true; i++; break; }
         if (n.digits && words[i + 1]?.glued) { if (isEnding(texts[i + 1])) price = !/^(lo|లో)/.test(texts[i + 1]); else if (mean[i + 1].length) continue; i += 2; break; }
       } else if (hundred) { if (digits && v !== null) break; v = v === null || hundred.v > 100 ? hundred.v : v * 100; if (hundred.price) { price = true; i++; break; } } else if (thousand) v = (v ?? 1) * 1000;
-      else if (part) { if (v === null || (v === 1 && part.v < 1 && ARTICLE.test(texts[i - 1]))) v = part.v; else if (v >= 1 && v < 100 && part.v < 1) v += part.v; else break; } else if (v !== null && v >= 1 && /^and$/i.test(texts[i])) { // "one and a half", "a hundred and eighty"
-        const next = /^an?$/i.test(texts[i + 1] ?? '') ? i + 2 : i + 1;
+      else if (part) { if (v === null || (v === 1 && part.v < 1 && ARTICLE.test(texts[i - 1]))) v = part.v; else if (v >= 1 && v < 100 && part.v < 1) v += part.v; else break; } else if (v !== null && v >= 1 && /^(and|అండ్|एंड|अंड)$/i.test(texts[i])) { // "one and a half", "a hundred and eighty"
+        const next = /^(an?|ఎ|ఏ)$/i.test(texts[i + 1] ?? '') ? i + 2 : i + 1;
         if (has(next, 'part')?.v < 1 && v < 100) { v += has(next, 'part').v; i = next; } else if (v >= 100 && v % 100 === 0 && has(next, 'number')?.v < 100) { v += has(next, 'number').v; i = next; } else break;
       } else break;
     }
@@ -91,7 +94,7 @@ export function pieces(words, index) {
     }
     if (price) return { k: 'price', v, sure: true, size: i - from };
     if (/^(కి|కు|కే|में|మే|మేం|మెం|க்கு)$/.test(texts[i] ?? '') && !words[i].cut) return { k: 'price', v, sure: true, size: i + 1 - from };
-    const skip = /^(a|an|of)$/i.test(texts[i] ?? '') && !words[i].cut && has(i + 1, 'unit') ? 1 : 0, unit = has(i + skip, 'unit');
+    const skip = /^(a|an|of|ఎ|ఏ|ఆఫ్)$/i.test(texts[i] ?? '') && !words[i].cut && has(i + 1, 'unit') ? 1 : 0, unit = has(i + skip, 'unit');
     // "lemons five, a kilo of carrots": the comma keeps number and unit apart
     const apart = unit && words[i + skip].cut && out.at(-1)?.k === 'good' && goodAt(texts, i + skip + 1, index);
     if (unit && !apart) { if (skip && v > 12) return { k: 'price', v, sure: true, size: i - from }; return { k: 'amount', qty: v, unit: unit.unit, size: i + skip + 1 - from }; }
@@ -117,7 +120,7 @@ export function hear(text, now, shelf) {
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
   const goods = of('good'), facts = [], strange = strangers();
   // రెండు వెయ్యి is "put in two", but వెయ్యి is also a thousand, and the ear writes 2000
-  if (alphabet(text) === 'te' && (goods.length || now.topic) && !['came', 'add', 'khata', 'rupee'].some((s) => say.has(s)) && !kinds.has('gave') && !kinds.has('money')) for (const p of of('number')) if (p.v >= 1000 && p.v <= 20_000 && p.v % 1000 === 0) { p.v /= 1000; say.add('want'); }
+  if (alphabet(text) === 'te' && (goods.length || now.topic) && !['came', 'add', 'khata', 'rupee'].some((s) => say.has(s)) && !kinds.has('gave') && !kinds.has('money')) for (const p of of('number')) if (p.v >= 1000 && p.v <= 20_000 && p.v % 1000 === 0) { if (p.v === 1000 && list[list.indexOf(p) - 1]?.k === 'amount') { p.k = 'known'; p.kinds = new Set(['fill']); } else p.v /= 1000; say.add('want'); }
   const numbers = list.filter((p) => ['number', 'price', 'amount'].includes(p.k)).map((p) => p.v ?? p.qty);
   const content = list.filter((p) => !(p.k === 'known' && kindsOnly(p, 'fill')));
   const share = content.length ? 1 - of('unknown').length / content.length : 0;
@@ -126,6 +129,7 @@ export function hear(text, now, shelf) {
   const every = (s) => list.length > 0 && list.every((p) => s.some((x) => p.is?.has(x)));
   if (every(['sigh'])) return { ...done([]), nothing: true };
   if (every(['nod', 'sigh'])) return done([{ do: 'yes', nod: true }]);
+  misplaced();
   const which = goods.find((g) => !g.id);
   if (which && !goods.some((g) => g.id)) return done([{ do: 'which', goods: which.ids }]);
   if (say.has('undo') && !goods.length && !numbers.length) return done([{ do: 'undo' }]);
@@ -174,6 +178,14 @@ export function hear(text, now, shelf) {
   return done(facts, !of('loose').length && facts.length > 0);
 
   // ---------- the steps ----------
+  /** The ear puts a comma or a "one" into the wrong place. */
+  function misplaced() {
+    if (!goods.length && now.topic && list.length === 2 && list[0].k === 'number' && list[1].k === 'amount' && list[1].qty === 1 && list[1].unit === 'kg' && near(list[0].v, now.price(now.topic))) { list[1].k = 'each'; list[1].unit = 'kg'; } // "45, 1 kilo" is 45 a kilo
+    for (const [i, g] of list.entries()) { // "lemons 2 kilo, chillies": lemons are counted, so the kilo belongs to the chillies
+      const a = list[i + 1], next = list[i + 2]; if (g.k !== 'good' || a?.k !== 'amount' || a.unit !== 'kg' || !Number.isInteger(a.qty) || next?.k !== 'good' || !next.cut || !g.id || !next.id) continue;
+      if (['piece', 'dozen', 'bunch'].includes(good(g.id).unit) && good(next.id).unit === 'kg' && !['amount', 'number', 'price'].includes(list[i + 3]?.k)) { a.unit = null; list.splice(i + 2, 0, { k: 'amount', qty: 1, unit: 'kg', at: a.at + a.size - 1, size: 1, cut: true }); }
+    }
+  }
   /** "Kashmiri apples, ten kilos came, 180 a kilo": words that nobody knows, side by side, with an amount or a price. */
   function arrived() {
     const runs = [], amounts = of('amount'), costs = list.filter((p) => (p.k === 'price' || p.k === 'number') && !p.guess), out = [], place = (p) => list.indexOf(p);

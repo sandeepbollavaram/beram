@@ -1,27 +1,38 @@
-// Lets Bulbul speak sentences of the invented people, with different voices, and keeps them in data/voices. Needs a key;
-// 48 sentences cost about two rupees.   node sim/voices.js [how many]
+// Lets Bulbul speak sentences of the invented people, each with another voice, speed and pitch, and keeps them in
+// data/voices/<set>. A new set for every new question: what was used for repairing says nothing any more about new talk.
+//
+//   node sim/voices.js <set> [how many, 120] [seed]      about four paise a sentence
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dice, morning } from './people.js';
 import { goods } from './play.js';
 
-const root = new URL('..', import.meta.url), folder = new URL('data/voices/', root);
+const root = new URL('..', import.meta.url), [set = 'new', many = '120', seed = '9000'] = process.argv.slice(2), folder = new URL(`data/voices/${set}/`, root);
 if (existsSync(new URL('.env', root))) process.loadEnvFile(fileURLToPath(new URL('.env', root)));
-const PEOPLE = { te: ['kavitha_te_conversation', 'pooja_te_conversation', 'aditya_hi_conversational', 'amit_hi_conversational', 'shreya_hi_conversational'], hi: ['amit_hi_conversational', 'shreya_hi_conversational', 'rahul_hi_conversational', 'ritu_hi_conversation'] };
+const people = (language, text) => text.split(' ').map((x) => (x.includes('_') ? x : `${x}_${language}`));
+const PEOPLE = {
+  te: people('te', 'kavitha_te_conversation kavitha_te_narration pooja_te_conversation tarun_te_narration sravani_te_companion lavanya_te_narration harika_te_stories_dramatic bindu_te_customer mounika_te_narration charan_te_companion chiranjeevi_te_stories raviteja_te_narration venkat_te_narration srinath_te_customer'),
+  hi: people('hi', 'aayan_hi_conversational amit_hi_conversational ashutosh_hi_conversational kabir_hi_conversational kavya_hi_conversational manan_hi_conversational rahul_hi_conversational sumit_hi_conversational mohit_hi_conversational ritu_hi_customer aparna_hi_customer'),
+  ta: people('ta', 'gokul_ta_narration vijay_ta_narration meenakshi_ta_narration nila_ta_customer thenmozhi_ta_customer senthil_ta_documentary arun_ta_customer ilango_ta_customer'),
+  en: people('en', 'dev_en_conversational deven_en_conversation roopa_en_conversational simran_en_conversation ishita_en_customer neha_en_customer shalini_en_customer'),
+};
 
 mkdirSync(folder, { recursive: true });
-const list = [], wanted = Number(process.argv[2] ?? 48), { pick } = dice(2026);
-for (let seed = 500; list.length < wanted; seed++) {
-  const story = morning(seed, goods, { customers: 1 }); if (!PEOPLE[story.language]) continue;
-  const steps = story.steps.filter((s) => s.said.split(' ').length > 1 && !/[\u0c00-\u0c7f]/.test(story.language === 'hi' ? s.said : '')); if (!steps.length) continue;
-  const said = pick(steps).said; if (!list.some((x) => x.said === said)) list.push({ file: `${list.length + 1}.wav`, language: story.language, voice: pick(PEOPLE[story.language]), said });
+const list = [], { pick, roll } = dice(Number(seed)), turn = {};
+for (let s = Number(seed); list.length < Number(many); s++) {
+  const story = morning(s, goods, { customers: 1 }), steps = story.steps.filter((x) => x.said.split(' ').length > 1 && !(story.language === 'hi' && /[\u0c00-\u0c7f]/.test(x.said))); if (!steps.length) continue;
+  const said = pick(steps).said; if (list.some((x) => x.said === said)) continue;
+  const k = turn[story.language] = (turn[story.language] ?? -1) + 1; list.push({ file: `${list.length + 1}.wav`, language: story.language, voice: PEOPLE[story.language][k % PEOPLE[story.language].length], pace: pick([0.95, 1.05, 1.15, 1.3, 1.45]), pitch: Math.round((roll() - 0.5) * 50) / 100, said });
 }
-let letters = 0;
-for (const x of list) {
-  const file = new URL(x.file, folder); letters += x.said.length; if (existsSync(file)) continue;
-  const res = await fetch('https://api.sarvam.ai/text-to-speech', { method: 'POST', headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ text: x.said, language_code: `${x.language}-IN`, speaker: x.voice, model: 'bulbul:v4-flash', speech_sample_rate: 16000, output_audio_codec: 'wav' }) });
-  if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
-  writeFileSync(file, Buffer.from((await res.json()).audios.join(''), 'base64')); await new Promise((r) => setTimeout(r, 450));
-}
-writeFileSync(new URL('list.json', folder), JSON.stringify(list, null, 1)); console.log(`${list.length} sentences, ${letters} letters`);
+let letters = 0; const todo = list.filter((x) => !existsSync(new URL(x.file, folder)));
+await Promise.all([0, 1, 2].map(async (_, w) => {
+  await new Promise((r) => { setTimeout(r, w * 350); });
+  for (let x = todo.shift(); x; x = todo.shift()) {
+    const began = Date.now(), res = await fetch('https://api.sarvam.ai/text-to-speech', { method: 'POST', headers: { 'api-subscription-key': process.env.SARVAM_API_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ text: x.said, language_code: `${x.language}-IN`, speaker: x.voice, pace: x.pace, pitch: x.pitch, model: 'bulbul:v4-flash', speech_sample_rate: 16000, output_audio_codec: 'wav' }) });
+    if (res.status === 429) { todo.unshift(x); await new Promise((r) => { setTimeout(r, 6000); }); continue; }
+    if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
+    writeFileSync(new URL(x.file, folder), Buffer.from((await res.json()).audios.join(''), 'base64')); letters += x.said.length; await new Promise((r) => { setTimeout(r, Math.max(0, 1100 - (Date.now() - began))); });
+  }
+}));
+writeFileSync(new URL('list.json', folder), JSON.stringify(list, null, 1)); console.log(`${set}: ${list.length} sentences, ${letters} new letters, ₹${(letters * 0.002).toFixed(2)}`);

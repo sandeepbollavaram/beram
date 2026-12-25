@@ -38,8 +38,8 @@ export function counters({ rooms }) {
 
   /** A new product gets its names in the other languages, while the talk goes on. */
   async function christen(id, shop, service) {
-    const g = shop.goods.at(-1), [[own, said]] = Object.entries(g.names), all = await names(said, service);
-    const { after, entry } = await rooms.write(id, (now) => { const it = now.goods.find((x) => x.id === g.id); return it && Object.keys(all).length ? { by: 'beram', facts: [{ do: 'good', value: { ...it, names: { ...all, [own]: said }, also: [...(it.also ?? []), ...(all[own] && all[own] !== said ? [all[own]] : [])] } }] } : null; });
+    const g = shop.goods.at(-1), [[own, said]] = Object.entries(g.names), { names: all, also } = await names(said, service);
+    const { after, entry } = await rooms.write(id, (now) => { const it = now.goods.find((x) => x.id === g.id); return it && Object.keys(all).length ? { by: 'beram', facts: [{ do: 'good', value: { ...it, names: { ...all, [own]: said }, also: [...new Set([...(it.also ?? []), ...(all[own] && all[own] !== said ? [all[own]] : []), ...also])] } }] } : null; });
     if (entry) show(id, after);
   }
 
@@ -52,9 +52,10 @@ export function counters({ rooms }) {
       tongues.set(id, language);
       const { after, plan } = await write(id, () => ({ said: text, by, ...(k && { k }), facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
       if (service && after.goods.length > shop.goods.length) christen(id, after, service).catch((e) => console.error(e.message));
-      if (!plan) return { text: null, language };
+      const did = meant.facts.some((f) => !f.nod);
+      if (!plan) return { text: null, language, did };
       const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn);
-      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language };
+      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, did };
     },
     /** A button, or the owner's page. */
     async press(id, facts, by = null) { const { after, plan } = await write(id, () => ({ by, facts })); return { text: plan && say(plan, after.language), language: after.language }; },

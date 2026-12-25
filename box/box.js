@@ -46,6 +46,7 @@ const line = new Line({
   words: ({ text }) => { if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; if (m.whole) mic.finder?.soon(); draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise
+  meant: () => mic.finder?.meant(),
   say: ({ text, rate }) => { write(text, true); if (!rate) return; saying = text; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: () => { clearTimeout(quiet); quiet = setTimeout(silent, voice.left + 200); },
   trouble: ({ why }) => { if (why === 'no_key') input.focus(); else if (why === 'enough') { write(ENOUGH[view.language], true); listen(false); input.focus(); } else if (why === 'busy' || why === 'ear_lost') write(WAIT[view?.language ?? 'te'], true, true); console.warn('Beram:', why); },
@@ -58,7 +59,7 @@ const mic = new Mic({
 async function listen(on) { if (on && !mic.open) { try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.open) { mic.stop(); mark('on', false); mark('busy', false); } }
 
 // ---------- hands ----------
-$('.box').addEventListener('click', (e) => { if (e.target.closest('.mute')) listen(!mic.open); else if (e.target.closest('.knob') && mic.open) line.send({ t: 'press', facts: [{ do: 'next' }] }); else listen(true); });
+$('.box').addEventListener('click', (e) => { if (e.target.closest('.mute')) listen(!mic.open); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
 phone.addEventListener('click', () => { if (phone.classList.contains('done')) return; phone.classList.add('done'); line.send({ t: 'pay' }); setTimeout(() => { phone.classList.remove('up'); setTimeout(() => phone.classList.remove('done'), 600); }, 1500); });
 $('.type').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', text }); input.value = ''; });
 $('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) { view = null; bill = null; line.anew(l); } });

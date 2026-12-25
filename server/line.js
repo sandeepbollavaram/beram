@@ -12,6 +12,7 @@
 //             {t:'view', view}               the counter as it is; every device of the shop gets it
 //             {t:'words', text} {t:'maybe', view, whole}   while somebody speaks: the words, and what they will do
 //             {t:'heard', text, ms}          the whole sentence
+//             {t:'meant'}                    it was for Beram: whoever is much softer stands somewhere else
 //             {t:'say', text, rate} bytes … {t:'said'}     Beram speaks
 //             {t:'trouble', why}             no_key, bad_key, busy, ear_lost, enough (the purse is empty), broken
 //             {t:'paired', key}              what the owner's phone has to send along with a payment message
@@ -82,6 +83,7 @@ export function session(line, { rooms, counters, service = null, sample, limits 
     const n = room.shop.n, shown = own(text); send({ t: 'heard', text: shown, ms: clock() - t.ended }); others({ t: 'heard', text: shown });
     const reply = await counters.sentence(id, text, { by: t.by, k: t.k, before: said, shop: room.shop, service: mine });
     last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms());
+    if (reply.did && !t.typed) send({ t: 'meant' });
     if (reply.text) speak(reply.text, reply.language, /\s/.test(text.trim()) ? 0 : 650); // after a single word people mostly go on: "all right … two kilos"
   }
   async function speak(text, language, pause) {

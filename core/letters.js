@@ -48,10 +48,14 @@ export function rewrite(text, language) {
   const to = BLOCKS[language];
   if (!to) return text;
   const long = { 0x0e: 0x0f, 0x12: 0x13, 0x46: 0x47, 0x4a: 0x4b }; // Hindi writes no short e and o
-  const letters = [...text.normalize('NFC')].map((letter) => {
+  const hard = { 0x16: 0x15, 0x17: 0x15, 0x18: 0x15, 0x1b: 0x1a, 0x1d: 0x1c, 0x20: 0x1f, 0x21: 0x1f, 0x22: 0x1f, 0x25: 0x24, 0x26: 0x24, 0x27: 0x24, 0x2b: 0x2a, 0x2c: 0x2a, 0x2d: 0x2a, 0x0b: 0x07, 0x43: 0x3f, 0x03: null }; // Tamil writes one letter for k and g, for t and d, for p and b
+  const nose = (next) => { const p = next === undefined ? 0 : next.codePointAt(0) - blockOf(next.codePointAt(0)); return p >= 0x15 && p <= 0x18 ? 'ங்' : p >= 0x1a && p <= 0x1d ? 'ஞ்' : p >= 0x1f && p <= 0x22 ? 'ண்' : p >= 0x24 && p <= 0x27 ? 'ந்' : 'ம்'; };
+  const letters = [...text.normalize('NFC')].map((letter, i, all) => {
     const code = letter.codePointAt(0), start = blockOf(code);
     if (start === undefined || start === to || code === start + 0x64) return letter;
     const place = code - start;
+    if (language === 'ta' && place === 0x02) return nose(all[i + 1]);
+    if (language === 'ta' && place in hard) return hard[place] === null ? '' : String.fromCodePoint(to + hard[place]);
     return String.fromCodePoint(to + (language === 'hi' ? long[place] ?? place : place));
   }).join('');
   return language === 'hi' ? letters.replace(/\u094d(?=[\s.,!?]|$)/g, '') : letters;

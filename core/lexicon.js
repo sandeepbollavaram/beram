@@ -8,7 +8,9 @@ import { alphabet, loose, sound } from './letters.js';
 export const LANGUAGES = { te, hi, ta, en };
 const list = (text = '') => text.trim().split(/\s+/).filter(Boolean);
 
-const exact = new Map(), soft = new Map(), stems = [], pairs = new Map();
+const exact = new Map(), soft = new Map(), hard = new Map(), stems = [], pairs = new Map();
+/** Tamil has one letter for g and k, for d and t: a Telugu ear writes குடுத்தாரு as గుద్దుత్తారు. */
+const harden = (key) => key.replace(/r/g, 'l').replace(/g/g, 'k').replace(/d/g, 't').replace(/b/g, 'p').replace(/j/g, 'c');
 function learn(word, meaning) {
   if (word.includes('_')) { // two words that belong together
     const key = word.replace('*', '').split('_').map((w) => loose(sound(w))).join(' ');
@@ -17,7 +19,7 @@ function learn(word, meaning) {
     return;
   }
   if (word.endsWith('*')) { stems.push([sound(word.slice(0, -1)), meaning]); return; }
-  for (const [map, key] of [[exact, sound(word)], [soft, loose(sound(word))]]) map.set(key, [...(map.get(key) ?? []), meaning]);
+  for (const [map, key] of [[exact, sound(word)], [soft, loose(sound(word))], ...(meaning.language === 'ta' ? [[hard, harden(loose(sound(word)))]] : [])]) map.set(key, [...(map.get(key) ?? []), meaning]);
 }
 for (const l of Object.values(LANGUAGES)) {
   const is = (k, more) => ({ k, language: l.code, ...more });
@@ -52,7 +54,7 @@ export function meanings(word) {
     const bare = s.endsWith(end) && s.slice(0, -end.length), n = bare && (exact.get(bare) ?? exact.get(`${bare}u`) ?? soft.get(loose(bare)) ?? []).filter((m) => m.k === 'number' || m.k === 'hundred');
     if (n?.length) return n.map((m) => ({ ...m, price: true, guess: undefined }));
   }
-  return [];
+  return l.length > 3 ? (hard.get(harden(l)) ?? []).map((m) => ({ ...m, guess: true })) : [];
 }
 /** Two words that mean one thing: "phone pe". */
 export const together = (a, b) => pairs.get(`${loose(sound(a))} ${loose(sound(b))}`) ?? null;
@@ -67,7 +69,7 @@ export function goodsIndex(goods) {
   const names = [];
   for (const g of goods) for (const name of [...Object.values(g.names), ...(g.also ?? [])]) {
     const words = name.trim().split(/\s+/);
-    const one = { id: g.id, words: words.map((w) => loose(sound(w))), size: words.length, own: OWN[alphabet(name)] ?? ENDINGS }; names.push(one);
+    const one = { id: g.id, words: words.map((w) => loose(sound(w))), size: words.length, own: OWN[alphabet(name)] ?? ENDINGS }; names.push(one); if (alphabet(name) === 'ta') names.push({ ...one, words: one.words.map(harden), hard: true });
     if (one.size > 1) names.push({ ...one, words: one.words.slice(-1), size: 1, part: true }); // Kashmiri apple: "apples"
   }
   return names.sort((a, b) => b.size - a.size || b.words.join('').length - a.words.join('').length);
@@ -94,16 +96,16 @@ export function distance(a, b, most) {
 }
 /** The product that begins at word `at`: by its name, by the last word of its name, or by something close to it. Two that fit are both returned: "apples" -> which ones? */
 export function goodAt(words, at, index) {
-  const said = words.slice(at, at + 3).map((w) => loose(sound(w)));
-  for (const [slack, part] of [[0, false], [0, true], [1, false]]) {
+  const said = words.slice(at, at + 3).map((w) => loose(sound(w))), harder = said.map(harden);
+  for (const [slack, part, hard] of [[0, false, false], [0, true, false], [1, false, false], [0, false, true]]) {
     let best = null;
     for (const name of index) {
       if (best && name.size < best.size) break;
-      if (name.size > said.length || Boolean(name.part) !== part) continue;
-      const marks = name.words.map((w, i) => fits(said[i], w, name.own));
+      if (name.size > said.length || Boolean(name.part) !== part || Boolean(name.hard) !== hard) continue;
+      const marks = name.words.map((w, i) => fits((hard ? harder : said)[i], w, name.own));
       if (marks.some((m) => m === null || m > slack)) continue;
-      if (slack && meanings(words[at]).length) continue; // a word that means something else is not misheard goods
-      if (!best) best = { ids: [name.id], size: name.size, guess: slack > 0 }; else if (!best.ids.includes(name.id)) best.ids.push(name.id);
+      if ((slack || hard) && meanings(words[at]).length) continue; // a word that means something else is not misheard goods
+      if (!best) best = { ids: [name.id], size: name.size, guess: slack > 0 || hard }; else if (!best.ids.includes(name.id)) best.ids.push(name.id);
     }
     if (best) return best;
   }

@@ -127,10 +127,11 @@ export async function think(text, shop, { service = null, by = null, before = []
   return { ...own(told.lost.length && simple && rules.sure ? rules.facts : []), lang: told.lang, rupees: said.rupees };
 }
 
-const NAMES = `A small Indian shop has a new product. Write its everyday name as people say it at a counter, in Telugu, Hindi, Tamil and English, each in its own letters. Answer with JSON only: {"te":"","hi":"","ta":"","en":""}`;
-/** What a new product is called in the other languages. -> { te, hi, ta, en } with only those that can be trusted */
+const NAMES = `A small Indian shop has a new product. Write its everyday name as people say it at a counter, in Telugu, Hindi, Tamil and English, each in its own letters, and the English name once more in Telugu letters, as it sounds (cucumber is క్యూకుంబర్). Answer with JSON only: {"te":"","hi":"","ta":"","en":"","sound":""}`;
+/** What a new product is called in the other languages. -> { names: { te, hi, ta, en }, also: [] } with only those that can be trusted */
 export async function names(said, service) {
   const { text } = await service.mind([{ role: 'system', content: NAMES }, { role: 'user', content: said }], { patience: 6000, most: 120 }); let all;
-  try { all = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { return {}; }
-  return Object.fromEntries(Object.keys(LANGUAGES).filter((l) => typeof all?.[l] === 'string' && all[l].trim() && all[l].length <= 40 && !/\d/.test(all[l]) && alphabet(all[l]) === l).map((l) => [l, l === 'en' ? all[l].trim().toLowerCase() : all[l].trim()]));
+  try { all = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { return { names: {}, also: [] }; }
+  const fine = (x, l) => typeof x === 'string' && x.trim() && x.length <= 40 && !/\d/.test(x) && alphabet(x) === l;
+  return { also: fine(all?.sound, 'te') ? [all.sound.trim()] : [], names: Object.fromEntries(Object.keys(LANGUAGES).filter((l) => fine(all?.[l], l)).map((l) => [l, l === 'en' ? all[l].trim().toLowerCase() : all[l].trim()])) };
 }
