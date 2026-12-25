@@ -120,8 +120,8 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   /** Somebody has cut Beram off, with a cough or a word that means nothing: it says its answer once more. */
   function repeat() { const it = cut; cut = null; if (it && clock() - it.at < CUT && !turn && !waiting.length) speak(it.text, it.language, 0, it.own, true); }
   function sentence(text) {
-    const t = waiting.shift(); if (!t || t.noise) { if (t) repeat(); return; }
-    if (!text || echo(text) || (nod(text) && (t.rest || !bargaining(room.shop)))) { if (!t.rest) { send({ t: 'heard', text: '' }); others({ t: 'heard', text: '' }); if (text === null) again(t.k); send({ t: 'done', k: t.k }); } repeat(); return; }
+    const t = waiting.shift(); if (!t || (t.noise && !(text && t.text))) { if (t) repeat(); return; } // the ear of the device called it a noise, because it was short. But whoever has said real words has said something
+    if (!text || echo(text) || (nod(text) && (t.rest || t.noise || !bargaining(room.shop)))) { if (!t.rest) { send({ t: 'heard', text: '' }); others({ t: 'heard', text: '' }); if (text === null) again(t.k); send({ t: 'done', k: t.k }); } repeat(); return; }
     does(() => take(text, t), () => take(text, t, null));
   }
   /** One after the other. If something breaks, it is tried once more in the simplest way; the next sentence comes in any case. */

@@ -18,7 +18,7 @@ after(() => { for (const s of open) stop(s); setTimeout(() => process.exit(), 20
 
 /** says: what it writes down, one after the other. refuse: how many lines it turns away. hangUp: it hangs up after so many bytes, once. */
 async function pretend({ says = [], refuse = 0, hangUp = Infinity } = {}) {
-  const it = { lines: 0, heard: [] };
+  const it = { lines: 0, heard: [], live: { words: null } }; // live.words: what the ear writes while somebody still speaks
   const server = track(createServer((req, res) => { if (req.url.includes('speech')) res.end(Buffer.alloc(4000)); else res.writeHead(500).end(); }));
   server.on('upgrade', (req, socket, head) => {
     it.lines++; const line = upgrade(req, socket, head); let bytes = 0, gone = false;
@@ -26,7 +26,7 @@ async function pretend({ says = [], refuse = 0, hangUp = Infinity } = {}) {
     line.send({ event: 'session.begin' });
     line.onmessage = (m) => {
       if (gone) return;
-      if (typeof m !== 'string') { bytes += m.length; if (bytes > hangUp) { hangUp = Infinity; gone = true; socket.destroy(); } return; }
+      if (typeof m !== 'string') { bytes += m.length; if (bytes > hangUp) { hangUp = Infinity; gone = true; socket.destroy(); } else if (it.live.words) line.send({ event: 'transcript.partial', text: it.live.words }); return; }
       const { event } = JSON.parse(m); if (event === 'speech_start') bytes = 0; if (event !== 'speech_end') return;
       const text = says.shift() ?? ''; it.heard.push(bytes); if (text) line.send({ event: 'transcript.partial', text: text.split(' ')[0] }); line.send({ event: 'transcript.final', text });
     };
@@ -63,6 +63,10 @@ test('a noise is not a yes', async () => {
   const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'ఆ.', '30కి ఇస్తారా?', 'ఆ.'] }), p = await phone(await start(track(app({ service: s.service }))));
   p.talk(); await until(() => p.bill()?.length); const n = p.view.n; p.talk(); await wait(150); assert.equal(p.view.n, n, 'nothing was written down');
   p.talk(); await until(() => p.view.bill.lines[0].offers.length >= 3); const price = p.view.bill.lines[0].price; assert.ok(price > 30); p.talk(); await wait(150); assert.equal(p.view.bill.lines[0].price, price, 'it agreed to what the shop had said');
+});
+test('a short sentence that sounds like a noise counts when its words were understood', async () => {
+  const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'ఆ.'] }), p = await phone(await start(track(app({ service: s.service })))), short = async () => { p.line.send({ t: 'talk' }); p.line.sound(new Float32Array(1600)); await wait(30); p.line.send({ t: 'noise' }); };
+  await until(() => p.view); const live = s.live; live.words = 'టమాటా'; await short(); await until(() => p.bill()?.length === 1); live.words = null; const { n } = p.view; await short(); await wait(200); assert.equal(p.view.n, n, 'a cough is still nothing');
 });
 test('somebody coughs into the answer: Beram says it once more, but only once', async () => {
   const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'ఆ.', 'ఆ.', 'ఉల్లిపాయ కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service })))), spoken = () => p.all.filter((m) => m.t === 'say').map((m) => m.text), cough = () => { p.line.send({ t: 'quiet' }); p.talk(100); };
