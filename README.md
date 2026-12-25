@@ -2,11 +2,11 @@
 
 **A box on the shop counter. It hears the bargaining and writes the bill.**
 
-![A customer asks for tomatoes in Telugu and offers 35. The box says 38. While the customer still speaks, two kilos appear on the bill. At the end the payment code stands on the screen, and the printed bill comes out in front and hangs over the edge of the counter](docs/talk.webp)
+![A customer asks for tomatoes in Telugu and offers 35. The box says 38. While the customer still speaks, two kilos appear on the bill. At the end the payment code stands on the screen, and the printed bill comes out in front and hangs over the edge of the counter. With English subtitles](docs/talk.webp)
 
 **Try it: [beram.bollavaramsandeep.workers.dev](https://beram.bollavaramsandeep.workers.dev).** Touch the box and bargain in Telugu, Hindi, Tamil or English, or type.
 
-[The same with sound](docs/talk.mp4). The page and the services are real, the voices of the customer and the owner are computer voices.
+[The same with sound, 36 seconds](docs/talk.mp4), filmed on the public page. The voices of the customer and the owner are computer voices.
 
 Small shops sell loose goods at a price that is talked over. Billing software wants that price typed in. Beram listens to both people, follows the price until they agree, shows the payment code and prints the bill. When nobody is at the counter it sells by itself, and never below the lowest price the owner allows. Nobody touches a key.
 
@@ -23,6 +23,13 @@ npm start
 
 Open http://localhost:4830, touch the box and talk. Without a key you can type. For a phone in the same Wi-Fi start it with `HOST=0.0.0.0 npm start`.
 
+At Cloudflare, on the free plan, for as many shops as you like:
+
+```
+npx wrangler secret put SARVAM_API_KEY
+npx wrangler deploy
+```
+
 ## How it is made
 
 ![The way of a sentence. Somebody says "give me two kilos". Saaras writes it down word by word, the rules make "tomato, 2 kg" of it, the journal gets a new line, Bulbul answers 0.8 seconds after the last word. The owner's phone reports the money, and the bill comes out. In orange: what steps in when a part fails](docs/how.webp)
@@ -32,7 +39,8 @@ Open http://localhost:4830, touch the box and talk. Without a key you can type. 
 - **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to ([core/shop.js](core/shop.js)). So "undo" crosses out a line, and every line of a bill knows the sentences it came from.
 - **A model never makes a number.** The rules read every sentence first ([core/hear.js](core/hear.js)). What they do not know every word of goes to a language model, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
 - **"He gave the money"** closes the bill after three seconds in which anybody can say no. **"I have paid"** waits until the owner's phone has reported the sum ([docs/payments.md](docs/payments.md)).
-- **It listens to the people at the counter.** The ear learns how loud they are, and lets the neighbours talk ([box/mic.js](box/mic.js)).
+- **It listens to the people at the counter.** The ear learns how loud they are, and lets the neighbours talk ([box/mic.js](box/mic.js)). Silence, a fan or a mixer never leave the shop.
+- **Every shop has a room of its own.** At Cloudflare a shop is a small program with its own database ([cloud/worker.js](cloud/worker.js)). It sleeps while nobody speaks, with all lines open, and the next word wakes it up. "That is 76 rupees. What else?" is spoken by Bulbul once and then kept for all shops; what has a customer's name in it stays at home.
 - **The owner can bring anything.** "Kashmiri apple, ten kilos came." Beram asks what it costs, and a moment later a customer can ask for कश्मीरी सेब.
 
 | Sarvam | does |
@@ -40,6 +48,7 @@ Open http://localhost:4830, touch the box and talk. Without a key you can type. 
 | **Saaras** | writes down what is said, word by word, while it is being said |
 | **Sarvam-105B** | understands what people mean when they do not talk in commands |
 | **Bulbul** | speaks, and starts before its sentence is finished |
+| **Token Factory** | Gemma, the second mind when the first one is slow or has overlooked something |
 
 ```
 core/     the shop: words, sentences, bills. Plain functions, no network
@@ -55,6 +64,8 @@ cloud/    a room for every shop at Cloudflare, with a memory of its own
 ![Three phones. The day as bills on a wire, longer bills for larger sums, and the goods as price slates. One bill, with the bargaining it came from under every line. The red account book, and the settings on the back of the box](docs/owner.webp)
 
 Hold the brass knob for a second, scan the code with your phone, and the shop is in your pocket. Whatever can be tapped there can also be said: "tomato 45", "ten kilos of onions came", "how much does Ramesh owe?" Under every line of a bill stands the bargaining it came from. Nobody has to believe the machine.
+
+![A phone in front of a new box. On the phone is a closed shutter under an empty yellow board. A name is painted on the board, the shutter rolls up, the shop with its price slates stands behind it, and the box prints a slip with the number of the shop](docs/claim.webp)
 
 **A box finds its owner.** A new box belongs to nobody. Read the code on its screen with your phone: there is a closed shutter with an empty board above it. Paint the name of your shop on the board, say what you sell and where the money goes, press *Open*, and the shutter rolls up. From then on the box works for you, and for nobody else: the counter and the owner have different keys, a second phone has to knock, and the first slip that the box prints is the way back in when the phone is lost ([test/claim.test.js](test/claim.test.js)).
 
@@ -98,7 +109,7 @@ Every number from 1 to 199, in four languages and with everything that can hang 
 | 6, nothing is sold: a bag, change, a phone call, last month's price | 48 | 33 (69 %) | 48 |
 | 7, the same with new sentences, to see whether the repair was real | 24 | 23 (96 %) | 24 |
 
-The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)). When a Telugu shop hears the Hindi, Tamil and English ones, its ear writes them down as they sound ("థైలీ దే దోగి క్యా"): 25 of 33 at first, 31 now.
+The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)). When a Telugu shop hears the Hindi, Tamil and English ones, its ear writes them down as they sound ("థైలీ దే దోగి క్యా"): 25 of 33 at first, 30 now.
 
 `node sim/loud.js real` goes the whole way: many voices of Bulbul speak in Telugu and Hindi, in shops with a fan, a street, a mixer or a crowd behind them, with echo, and with neighbours who talk about vegetables too. The sound goes through the ear of the page and the real Sarvam to the bill, in real time.
 

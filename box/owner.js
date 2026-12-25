@@ -83,7 +83,7 @@ async function look(into) {
   for (const track of stream.getTracks()) track.stop();
 }
 /** The shop is open under its own name. */
-function opened(number) { shutter.classList.add('up'); setTimeout(() => { close(false); show(el('h3', '', W.keep), el('p', 'number', `${number.slice(0, 4)} ${number.slice(4)}`), el('p', '', W.lost), tap(el('button', 'do', W.save), () => dialog.close())); }, 1500); }
+function opened(number) { mark('opening', true); shutter.classList.add('up'); setTimeout(() => { mark('opening', false); close(false); show(el('h3', '', W.keep), el('p', 'number', `${number.slice(0, 4)} ${number.slice(4)}`), el('p', '', W.lost), tap(el('button', 'do', W.save), () => dialog.close())); }, 1500); }
 function knocked(pass) { show(el('h3', '', W.knock), tap(el('button', 'do', W.let), () => { line.send({ t: 'allow', pass, key: line.shop.key }); dialog.close(); }), tap(el('button', 'away', W.no), () => dialog.close())); }
 /** This phone stands in front of the door. */
 function outside(why) {
