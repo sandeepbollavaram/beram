@@ -56,6 +56,7 @@ export function meanings(word) {
     const bare = s.endsWith(end) && s.slice(0, -end.length), n = bare && (exact.get(bare) ?? exact.get(`${bare}u`) ?? soft.get(loose(bare)) ?? []).filter((m) => m.k === 'number' || m.k === 'hundred');
     if (n?.length) return n.map((m) => ({ ...m, price: true, guess: undefined }));
   }
+  for (const bare of [/yaa$/.test(s) && s.slice(0, -3), /aa$/.test(s) && `${s.slice(0, -2)}u`]) { const n = bare && exact.get(bare)?.filter((m) => m.k === 'number' || m.k === 'hundred'); if (n?.length) return n; } // పదిహేనా: "fifteen?"
   const h = harden(l); return h.length > 3 ? [...(hard.get(h) ?? []), ...hardStems.filter(([stem]) => h.startsWith(stem)).map(([, m]) => m)].map((m) => ({ ...m, guess: true })) : [];
 }
 /** Is this word on the English list? */

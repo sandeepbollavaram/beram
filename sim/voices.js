@@ -2,11 +2,14 @@
 // data/voices/<set>. A new set for every new question: what was used for repairing says nothing any more about new talk.
 //
 //   node sim/voices.js <set> [how many, 120] [seed]      about four paise a sentence
+//   LIST=third node sim/voices.js third                  the natural sentences of sim/sentences.js instead
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dice, morning } from './people.js';
 import { goods } from './play.js';
+import { alphabet } from '../core/letters.js';
+import { LISTS } from './sentences.js';
 
 const root = new URL('..', import.meta.url), [set = 'new', many = '120', seed = '9000'] = process.argv.slice(2), folder = new URL(`data/voices/${set}/`, root);
 if (existsSync(new URL('.env', root))) process.loadEnvFile(fileURLToPath(new URL('.env', root)));
@@ -20,10 +23,12 @@ const PEOPLE = {
 
 mkdirSync(folder, { recursive: true });
 const list = [], { pick, roll } = dice(Number(seed)), turn = {};
-for (let s = Number(seed); list.length < Number(many); s++) {
+const add = (language, said) => { const k = turn[language] = (turn[language] ?? -1) + 1; list.push({ file: `${list.length + 1}.wav`, language, voice: PEOPLE[language][k % PEOPLE[language].length], pace: pick([0.95, 1.05, 1.15, 1.3, 1.45]), pitch: Math.round((roll() - 0.5) * 50) / 100, said }); };
+if (process.env.LIST) for (const { text } of LISTS[process.env.LIST]) add(alphabet(text) ?? 'en', text);
+else for (let s = Number(seed); list.length < Number(many); s++) {
   const story = morning(s, goods, { customers: 1 }), steps = story.steps.filter((x) => x.said.split(' ').length > 1 && !(story.language === 'hi' && /[\u0c00-\u0c7f]/.test(x.said))); if (!steps.length) continue;
   const said = pick(steps).said; if (list.some((x) => x.said === said)) continue;
-  const k = turn[story.language] = (turn[story.language] ?? -1) + 1; list.push({ file: `${list.length + 1}.wav`, language: story.language, voice: PEOPLE[story.language][k % PEOPLE[story.language].length], pace: pick([0.95, 1.05, 1.15, 1.3, 1.45]), pitch: Math.round((roll() - 0.5) * 50) / 100, said });
+  add(story.language, said);
 }
 let letters = 0; const todo = list.filter((x) => !existsSync(new URL(x.file, folder)));
 await Promise.all([0, 1, 2].map(async (_, w) => {

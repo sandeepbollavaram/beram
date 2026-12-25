@@ -44,8 +44,10 @@ talking about potato, last price 28 / मंडी में ही इकती
 nobody is buying / రేపటికి క్యాబేజీ ముప్పై చేద్దాం -> [{"do":"tag","good":"cabbage","rupees":30}]
 nobody is buying / ఇవాళ అమ్మకం ఎలా ఉంది, లెక్క ఎంత? -> [{"do":"tell","about":"today"}]
 nobody is buying / रमा पर कितना बाकी है? -> [{"do":"tell","about":"book","name":"रमा"}]
+nobody is buying / இன்னைக்கு எத்தனை பேர் வாங்கினாங்க? -> [{"do":"tell","about":"today"}]
 the code is shown / अगले हफ़्ते दूँगा, रहीम के नाम पर -> [{"do":"book","name":"रहीम"}]`;
 const BUYING = new Set(['topic', 'want', 'more', 'only', 'worth', 'drop', 'ask', 'price', 'cheaper', 'yes', 'refuse', 'no', 'code', 'round', 'which']);
+const LATELY = new Set('సాయంత్రం రేపు ఎల్లుండి పొద్దున నెలాఖరు शाम सुबह रात कल परसों சாயங்காலம் நாளைக்கு காலையில evening morning tomorrow tonight'.split(' ')); // कल is tomorrow, but கலா is a name
 const NOBODY = new Set('అతను ఆమె ఆయన ఆవిడ వాడు వాళ్ళు నేను నాకు మీరు మేడం సార్ అన్న అన్నా అక్క అక్కా అమ్మ అమ్మా కస్టమర్ ఓనర్ పేరు ఖాతా వो वह उसका उसके उनका मैं मेरा आप मैडम सर भाई भैया दीदी ग्राहक नाम खाता அவர் அவரு அவன் அவள் நான் சார் அண்ணா அக்கா பேரு கணக்கு he she him her they it i me my you sir madam brother sister customer owner name khata account'.split(' ').map((w) => loose(sound(w))));
 const letters = (text) => split(text).words.map((w) => loose(sound(w.text)).replace(/m$/, 'n')).join(''), // సలీం is सलीम
    bones = (text) => letters(text).replace(/[aeiou]/g, ''); // English writes vowels as it likes: fruit, ఫ్రూట్
@@ -65,12 +67,12 @@ export function question(text, shop, { by = null, before = [] } = {}) {
 /** The model likes to answer in Latin letters. -> the words as they were said */
 function asSaid(called, text) {
   if (alphabet(called) === alphabet(text)) return called;
-  const key = letters(called), frame = bones(called), spoken = split(text).words.map((w) => w.text).filter((w) => { const l = letters(w), b = bones(w); return l.length > 1 && (key.includes(l) || (l.startsWith(key.slice(0, 3)) && l.includes(key)) || (b.length > 1 && frame.includes(b))); });
-  return spoken.join(' ') || called;
+  const key = letters(called), frame = bones(called), spoken = split(text).words.map((w) => w.text), close = (w) => { const l = letters(w); return l.length > 1 && (key.includes(l) || (l.startsWith(key.slice(0, 3)) && l.includes(key))); }, alike = (w) => letters(w).length > 1 && bones(w).length > 1 && frame.includes(bones(w));
+  const surely = spoken.filter(close); return (surely.length && letters(surely.join('')).length >= key.length - 1 ? surely : spoken.filter((w) => close(w) || alike(w))).join(' ') || called;
 }
 /** A name that was really said, without pronouns. The spelling of the account book wins. */
 export function person(name, text, shop) {
-  const words = String(name ?? '').replace(/['’]s\b/g, '').split(/\s+/).filter((w) => w && !NOBODY.has(loose(sound(w)))).slice(0, 3), called = words.join(' '), key = letters(called), all = letters(text);
+  const words = String(name ?? '').replace(/['’]s\b/g, '').split(/\s+/).filter((w) => w && !NOBODY.has(loose(sound(w))) && !LATELY.has(w)).slice(0, 3), called = words.join(' '), key = letters(called), all = letters(text);
   if (key.length < 2 || !(all.includes(key) || (key.length > 4 && all.includes(key.slice(0, -1))))) return null;
   const book = Object.keys(shop.book), close = book.filter((p) => Math.max(letters(p).length, key.length) > 4 && distance(letters(p), key, 1) <= 1), old = book.find((p) => letters(p) === key) ?? (close.length === 1 ? close[0] : undefined); // Irfan, heard as Iffan
   return old ?? asSaid(called, text);
@@ -93,7 +95,7 @@ export function check(answer, text, shop) {
   for (const f of raw.do.slice(0, 10)) {
     const g = goodOf(f?.good), rupees = Number(f?.rupees), name = f?.name && person(f.name, text, shop), kind = f?.do;
     const keep = (more = {}) => facts.push({ do: kind, ...more }), miss = () => lost.push(kind);
-    const amount = () => { const n = Number(f.qty), good = shelf.goods.get(g.good); if (f.qty === undefined) return 1; return n > 0 && (said(n) || (n === 1 && !numbers.length) || (n === 1 && list.some((p) => p.k === 'each'))) ? Math.round(inUnit(good, n, f.unit) * 1000) / 1000 : null; };
+    const amount = () => { const n = Number(f.qty), good = shelf.goods.get(g.good); if (!list.some((p) => p.k === 'good' && p.ids.includes(g.good)) && list.some((p) => p.k === 'good') && !said(n)) return null; /* another product was named */ if (f.qty === undefined) return 1; return n > 0 && (said(n) || (n === 1 && !numbers.length) || (n === 1 && list.some((p) => p.k === 'each'))) ? Math.round(inUnit(good, n, f.unit) * 1000) / 1000 : null; };
     if (g.stranger && ['want', 'more', 'ask', 'price', 'worth'].includes(kind)) { strange.push(g.stranger); continue; }
     if (g.stranger && ['stock', 'tag'].includes(kind)) { // the owner has something new
       const qty = kind === 'stock' && said(f.qty) ? Number(f.qty) : null, fact = tidy({ do: 'new', name: asSaid(g.stranger, text), ...(qty && { qty, unit: f.unit ?? 'kg' }), ...(said(rupees) && { rupees }) });
@@ -103,14 +105,14 @@ export function check(answer, text, shop) {
     else if (['yes', 'refuse', 'no', 'code', 'undo', 'next', 'print'].includes(kind)) keep();
     else if (kind === 'paid') keep({ how: f.how === 'phone' ? 'phone' : f.how === 'cash' ? 'cash' : shop.bill.way ?? 'cash' });
     else if (kind === 'book') keep(name ? { name } : {});
-    else if (kind === 'person') { if (name) keep({ name }); else miss(); } else if (kind === 'back') { if (name && said(rupees)) keep({ name, rupees }); else miss(); } else if (kind === 'tell' && ['today', 'stock', 'book'].includes(f.about)) keep({ about: f.about, ...(g.good && !g.silent && !g.wrong && { good: g.good }), ...(name && { name }) }); else miss();
+    else if (kind === 'person') { if (name) keep({ name }); else miss(); } else if (kind === 'back') { if (name && said(rupees)) keep({ name, rupees }); else miss(); } else if (kind === 'tell' && ['today', 'stock', 'book'].includes(f.about) && !(f.about === 'book' && f.name && !name)) keep({ about: f.about, ...(g.good && !g.silent && !g.wrong && { good: g.good }), ...(name && { name }) }); else miss();
   }
-  return { lang: Object.hasOwn(LANGUAGES, raw.lang) ? raw.lang : null, facts, lost, strange };
+  return { lang: Object.hasOwn(LANGUAGES, raw.lang) ? raw.lang : null, facts, lost, strange, used: raw.do.flatMap((f) => [Number(f?.rupees), Number(f?.qty)]).filter((n) => n > 0) };
 }
 /** How many of the products and numbers that were said does this answer leave out? */
-function overlooked({ facts, strange, lost }, text, shop) {
+function overlooked({ facts, strange, lost, used: seen = [] }, text, shop) {
   if (facts.length === 1 && ['yes', 'no', 'code', 'paid', 'undo', 'next', 'tell'].includes(facts[0].do) && !lost.length) return 0;
-  const list = pieces(split(text).words, shelfOf(shop).index), used = new Set(facts.flatMap((f) => [f.good, f.qty, f.rupees])), numbers = list.map((p) => (p.k === 'amount' ? p.qty : p.k === 'number' || p.k === 'price' ? p.v : null)).filter((n) => n > 0);
+  const list = pieces(split(text).words, shelfOf(shop).index), used = new Set([...seen, ...facts.flatMap((f) => [f.good, f.qty, f.rupees])]), numbers = list.map((p) => (p.k === 'amount' ? p.qty : p.k === 'number' || p.k === 'price' ? p.v : null)).filter((n) => n > 0);
   const goods = list.filter((p) => p.k === 'good' && p.id && !used.has(p.id)).length, counts = numbers.filter((n) => !used.has(n) && !facts.some((f) => f.qty && [n / 1000, n * 12, n / 12].some((x) => Math.abs(x - f.qty) < 1e-6))).length;
   return strange.length ? 0 : goods + counts + lost.length;
 }
@@ -122,7 +124,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   const money = !known && paid(text, shop); if (money) return { facts: [money], strange: [], by: 'rules', lang: null, rupees: 0 };
   const rules = understand(shop, text), simple = rules.facts.length > 0 && rules.facts.every((f) => BUYING.has(f.do)), own = (facts) => ({ facts, strange: rules.strange, by: facts.length ? 'rules' : 'nobody', lang: null, rupees: 0 });
   if (rules.nothing || rules.facts[0]?.nod) return own(rules.facts); // "oh", "aa": nobody has to think about that
-  if (shop.asked !== 'name' && rules.sure && rules.share === 1 && simple) return own(rules.facts);
+  if (shop.asked !== 'name' && rules.sure && rules.share === 1 && (simple || (rules.facts.length > 0 && rules.facts.every((f) => ['floor', 'tag', 'out', 'stock'].includes(f.do))))) return own(rules.facts); // every word is known
   if (shop.asked === 'name') { // Beram has asked for a name: what is left without "madam" and "my mother's name is"
     const { words } = split(text), left = words.filter((w) => meanings(w.text).every((m) => m.guess) && !NOBODY.has(loose(sound(w.text)))); const name = left.length && left.length <= 3 && words.length <= 4 && left.every((w, i) => !i || !w.cut) && person(left.map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]);
   }
@@ -144,15 +146,19 @@ export async function think(text, shop, { service = null, by = null, before = []
   const who = facts.find((f) => f.do === 'person'), open = facts.findIndex((f) => f.do === 'book' && !f.name); if (who && open >= 0) facts = facts.filter((f) => f !== who).map((f) => (f.do === 'book' && !f.name ? { ...f, name: who.name } : f)); // "into the book, the name is Salim"
   if (buying(shop) && by !== 'owner' && !rules.say.has('came')) facts = facts.map((f) => (f.do === 'stock' ? { do: 'want', good: f.good, qty: f.qty } : f)); // in the middle of a sale nobody delivers
   if (!shop.bill.lines.length && !shop.topic) facts = facts.map((f) => (f.do === 'stock' && f.qty === f.rupees ? { do: 'tag', good: f.good, rupees: f.rupees } : f)); // one number cannot be both
-  const sum = rules.facts.find((f) => f.do === 'round'); if (sum && facts.some((f) => f.do === 'price' && f.rupees === sum.rupees)) facts = [sum];
-  if (facts.some((f) => f.do === 'price')) facts = facts.filter((f) => f.do !== 'cheaper').map((f) => (f.do === 'price' && rules.say.has('cannot') ? { ...f, by: 'shop' } : f)); // "no, thirty-eight" is the shop
+  const sum = rules.facts.find((f) => f.do === 'round'); if (sum && (facts.some((f) => f.do === 'price' && f.rupees === sum.rupees) || (!rules.kinds.has('gave') && facts.length && facts.every((f) => ['paid', 'code', 'tell'].includes(f.do))))) facts = [sum];
+  const normal = (id) => shop.goods.find((g) => g.id === id)?.price, silly = (f) => f.do === 'price' && normal(f.good) > 0 && Math.abs(Math.log(f.rupees / normal(f.good))) > 1.4 && !facts.some((w) => w.good === f.good && w.qty > 1); // four times the price: that was about something else
+  facts = facts.filter((f) => !silly(f)).map((f) => (f.do === 'floor' && shop.talk[f.good]?.open ? { do: 'price', good: f.good, rupees: f.rupees, by: 'shop' } : f.do === 'more' && !shop.bill.lines.some((l) => l.good === f.good) ? { ...f, do: 'want' } : f));
+  if (rules.facts.length === 1 && rules.facts[0].do === 'code' && rules.say.has('total') && !rules.goods.length) facts = facts.map((f) => (f.do === 'ask' ? { do: 'code' } : f)); // "and how much is it by now?"
+  if (facts.some((f) => f.do === 'price')) facts = facts.filter((f) => f.do !== 'cheaper' && f.do !== 'refuse').map((f) => (f.do === 'price' && rules.say.has('cannot') ? { ...f, by: 'shop' } : f)); // "no, thirty-eight" is the shop
   if (facts.some((f) => f.do === 'book' && f.name)) facts = facts.filter((f) => f.do !== 'person' && !(f.do === 'book' && !f.name));
   if (rules.kinds.has('pending') || rules.say.has('cannot')) facts = facts.filter((f) => f.do !== 'paid'); // "it has not come yet"
   for (const p of facts.filter((f) => f.do === 'price' && !f.sum)) { const w = facts.find((f) => f.good === p.good && f.qty > 1), normal = shop.goods.find((g) => g.id === p.good)?.price; if (w && normal && Math.abs(Math.log(p.rupees / w.qty / normal)) + 0.12 < Math.abs(Math.log(p.rupees / normal))) p.rupees /= w.qty; } // "three kilos for a hundred"
   if (rules.facts.length === 1 && rules.facts[0].do === 'no') facts = facts.map((f) => (f.do === 'refuse' ? { do: 'no' } : f)); // వద్దు is what a customer says
   if (!shop.talk[shop.topic]?.open && !shop.bill.ask) facts = facts.map((f) => (f.do === 'refuse' ? { do: 'cheaper', ...(shop.topic && { good: shop.topic }) } : f)); // the shop cannot refuse what nobody has asked for
   if (facts.some((f) => f.do === 'floor')) facts = facts.filter((f) => f.do !== 'tag' || !facts.some((x) => x.do === 'floor' && x.good === f.good && x.rupees === f.rupees));
-  if (rules.facts.length === 1 && ['tag', 'refuse'].includes(rules.facts[0].do) && (rules.say.has('set') || rules.say.has('cost'))) facts = rules.facts;
+  if (rules.facts.length === 1 && ['tag', 'refuse'].includes(rules.facts[0].do) && ['set', 'do', 'cost'].some((s) => rules.say.has(s))) facts = rules.facts;
+  if (facts.some((f) => f.qty) && !['less', 'last', 'ask', 'over', 'offer', 'if'].some((s) => rules.say.has(s))) facts = facts.filter((f) => f.do !== 'cheaper'); // "two kilos, but the ripe ones"
   if (rules.say.has('more')) facts = facts.map((f) => (f.do === 'want' && shop.bill.lines.some((l) => l.good === f.good) ? { ...f, do: 'more' } : f));
   if (facts.some((f) => ['book', 'paid', 'print'].includes(f.do))) facts = facts.filter((f) => f.do !== 'code');
   if (facts.some((f) => !BUYING.has(f.do))) { // about the shop itself. Amounts and prices of a delivery are read by the rules
@@ -164,6 +170,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   if (simple && rules.sure && (rules.share >= 0.8 || (rules.share >= 0.5 && counts(rules.facts) && !counts(facts)))) return { ...own(rules.facts), lang: told.lang, rupees: said.rupees }; // the rules know the fine points of bargaining better
   if (!facts.length && !told.strange.length && rules.facts.length === 1 && rules.facts[0].do === 'yes' && bargaining(shop)) return { ...own(rules.facts), lang: told.lang, rupees: said.rupees }; // "all right, you win"
   if (!facts.length && !told.strange.length && rules.sure && rules.complete && simple) return { ...own(rules.facts), lang: told.lang, rupees: said.rupees }; // "if it is fresh, a quarter kilo of okra"
+  if (!facts.length && rules.facts[0]?.do === 'tell') return { ...own(rules.facts), lang: told.lang, rupees: said.rupees };
   if (!facts.length && known && rules.say.has('ask')) return { ...model([{ do: 'tell', about: 'book', name: known }]), strange: [] }; // "how much does Sita owe us?"
   if (facts.length || told.strange.length) return model(facts);
   return { ...own(told.lost.length && simple && rules.sure ? rules.facts : []), lang: told.lang, rupees: said.rupees };
