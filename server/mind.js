@@ -6,35 +6,48 @@ import { paid } from '../core/money.js';
 import { distance, goodAt, LANGUAGES, meanings } from '../core/lexicon.js';
 import { alphabet, loose, sound } from '../core/letters.js';
 import { inUnit, pieces, split } from '../core/hear.js';
-import { shelfOf, tidy, understand } from '../core/shop.js';
+import { bargaining, buying, shelfOf, tidy, understand } from '../core/shop.js';
 
 const RULES = `You are the ears of a small Indian shop. SAID was just spoken at the counter and written down by a speech recognizer: words can be misspelled, letters can belong to another language, two or three people can speak in one line. Say what it does to the shop. Answer with JSON only, on one line: {"lang":"te","do":[]}
 lang: the language that was really spoken: te, hi, ta or en.
-do: what happens, in the order it was said, only from this list. Small talk is [].
-{"do":"want","good":G,"qty":N,"unit":U} it goes on the bill. "more" instead of "want": one more of it. "only": just so much
+do: what happens, in the order it was said, only from this list. Most talk is about something else: family, weather, bags, change, whether the goods are fresh or rotten, waiting a minute. That is []. Never add a step that was not said.
+{"do":"want","good":G,"qty":N,"unit":U} the customer takes it, it goes on the bill. "more" instead of "want": so much on top of it. "only": just so much in the end
 {"do":"worth","good":G,"rupees":N} goods for a sum of money
 {"do":"drop","good":G} not wanted after all
 {"do":"ask","good":G} what does it cost?
 {"do":"price","good":G,"rupees":N,"by":"customer" or "shop"} who asks for that price, or names it
-{"do":"cheaper","good":G} too expensive, make it less
-{"do":"yes"} agrees. {"do":"refuse"} the shop does not go down. {"do":"no"} does not want it, or wants nothing else
+{"do":"cheaper","good":G} the CUSTOMER finds it too expensive, wants it for less
+{"do":"yes"} agrees to the last price, also grumbling. {"do":"refuse"} the SHOP does not go down: it does not pay, I lose money. {"do":"no"} does not want it, goes away, or wants nothing else
 {"do":"code"} that is all, how much is it, show the QR code, where is the scanner; also "I will pay by phone"
 {"do":"paid","how":"cash" or "phone"} the money of this bill has been given or has arrived. A promise is not paid
 {"do":"book","name":P} this bill goes on credit, into the account book. Without "name" if none was said
 {"do":"person","name":P} a name for the account book, or the right name for the last entry
 {"do":"back","name":P,"rupees":N} P pays old debts
-{"do":"stock","good":G,"qty":N,"unit":U,"rupees":N} goods came into the shop, the owner adds them, also a product that is not in GOODS yet. "rupees" is the new price, if said
-{"do":"tag","good":G,"rupees":N} the owner sets the price for everybody. {"do":"floor","good":G,"rupees":N} never below that price
+{"do":"stock","good":G,"qty":N,"unit":U,"rupees":N} only when goods were delivered to the shop, never what a customer takes; the owner adds them, also a product that is not in GOODS yet. "rupees" is the new price, if said
+{"do":"tag","good":G,"rupees":N} the owner sets the price for everybody, from today or from tomorrow. {"do":"floor","good":G,"rupees":N} never below that price
 {"do":"out","good":G} nothing left of it
 {"do":"undo"} that was wrong, take it back. {"do":"next"} a new customer. {"do":"print"} print the bill
 {"do":"tell","about":"today" or "stock" or "book","good":G,"name":P} the owner asks for these figures: today's sales, what is left, how much P owes. Not for "nobody comes today"
 G: a word from GOODS. If the product is not in GOODS, copy its words from SAID, letter by letter. Leave it out if none is named.
 P: a person's own name without endings (రమణకి is రమణ, सुनीता को is सुनीता). Never he, she, madam, brother, customer.
 N: only numbers that were said. U: kg g litre ml piece dozen bunch packet.
-If the shop has just asked for a name, SAID is that name: {"do":"book","name":P}.`;
+If the shop has just asked for a name, SAID is that name: {"do":"book","name":P}.
+Examples:
+talking about potato, last price 30 / నష్టం వస్తుందండీ ఆ రేటుకి -> [{"do":"refuse"}]
+talking about potato, last price 30 / बाज़ार में तो पच्चीस का मिलता है -> [{"do":"price","good":"potato","rupees":25,"by":"customer"}]
+on the bill: potato 1 at 30 / ఆలూ బదులు క్యాబేజీ కిలో పెట్టు -> [{"do":"drop","good":"potato"},{"do":"want","good":"cabbage","qty":1,"unit":"kg"}]
+on the bill: potato 1 at 30 / ये तो गले हुए हैं, बदल दो -> []
+on the bill: potato 1 at 30 / பை இருக்கா? பையன் வர அஞ்சு நிமிஷம் ஆகும் -> []
+on the bill: potato 1 at 30 / ஆலூ இன்னும் அரை கிலோ சேத்துக்கோ -> [{"do":"more","good":"potato","qty":0.5,"unit":"kg"}]
+talking about potato, last price 28 / அந்த விலைக்கு வராதுங்க -> [{"do":"refuse"}]
+nobody is buying / రేపటికి క్యాబేజీ ముప్పై చేద్దాం -> [{"do":"tag","good":"cabbage","rupees":30}]
+nobody is buying / ఇవాళ అమ్మకం ఎలా ఉంది, లెక్క ఎంత? -> [{"do":"tell","about":"today"}]
+nobody is buying / रमा पर कितना बाकी है? -> [{"do":"tell","about":"book","name":"रमा"}]
+the code is shown / अगले हफ़्ते दूँगा, रहीम के नाम पर -> [{"do":"book","name":"रहीम"}]`;
 const BUYING = new Set(['topic', 'want', 'more', 'only', 'worth', 'drop', 'ask', 'price', 'cheaper', 'yes', 'refuse', 'no', 'code', 'round', 'which']);
 const NOBODY = new Set('అతను ఆమె ఆయన ఆవిడ వాడు వాళ్ళు నేను నాకు మీరు మేడం సార్ అన్న అన్నా అక్క అక్కా అమ్మ అమ్మా కస్టమర్ ఓనర్ పేరు ఖాతా వो वह उसका उसके उनका मैं मेरा आप मैडम सर भाई भैया दीदी ग्राहक नाम खाता அவர் அவரு அவன் அவள் நான் சார் அண்ணா அக்கா பேரு கணக்கு he she him her they it i me my you sir madam brother sister customer owner name khata account'.split(' ').map((w) => loose(sound(w))));
-const letters = (text) => split(text).words.map((w) => loose(sound(w.text))).join(''), bones = (text) => letters(text).replace(/[aeiou]/g, ''); // English writes vowels as it likes: fruit, ఫ్రూట్
+const letters = (text) => split(text).words.map((w) => loose(sound(w.text)).replace(/m$/, 'n')).join(''), // సలీం is सलीम
+   bones = (text) => letters(text).replace(/[aeiou]/g, ''); // English writes vowels as it likes: fruit, ఫ్రూట్
 
 /** The question for the model: the shop at this moment, in a few words. */
 export function question(text, shop, { by = null, before = [] } = {}) {
@@ -124,8 +137,14 @@ export async function think(text, shop, { service = null, by = null, before = []
   const model = (facts) => ({ facts, strange: told.strange, by: facts.length ? 'model' : 'nobody', lang: told.lang, rupees: said.rupees });
   let facts = told.facts.map((f) => (f.do === 'paid' && LATER.test(text) ? { do: 'code' } : f.do === 'person' && shop.asked === 'name' ? { ...f, do: 'book' } : f));
   if (facts.some((f) => f.do === 'person')) facts = facts.filter((f) => f.do !== 'undo'); // "no, the name is Kiran"
+  const who = facts.find((f) => f.do === 'person'), open = facts.findIndex((f) => f.do === 'book' && !f.name); if (who && open >= 0) facts = facts.filter((f) => f !== who).map((f) => (f.do === 'book' && !f.name ? { ...f, name: who.name } : f)); // "into the book, the name is Salim"
+  if (buying(shop) && by !== 'owner' && !rules.say.has('came')) facts = facts.map((f) => (f.do === 'stock' ? { do: 'want', good: f.good, qty: f.qty } : f)); // in the middle of a sale nobody delivers
+  if (!shop.bill.lines.length && !shop.topic) facts = facts.map((f) => (f.do === 'stock' && f.qty === f.rupees ? { do: 'tag', good: f.good, rupees: f.rupees } : f)); // one number cannot be both
+  const sum = rules.facts.find((f) => f.do === 'round'); if (sum && facts.some((f) => f.do === 'price' && f.rupees === sum.rupees)) facts = [sum];
   if (facts.some((f) => f.do === 'price')) facts = facts.filter((f) => f.do !== 'cheaper').map((f) => (f.do === 'price' && rules.say.has('cannot') ? { ...f, by: 'shop' } : f)); // "no, thirty-eight" is the shop
   if (facts.some((f) => f.do === 'book' && f.name)) facts = facts.filter((f) => f.do !== 'person' && !(f.do === 'book' && !f.name));
+  if (rules.facts.length === 1 && rules.facts[0].do === 'no') facts = facts.map((f) => (f.do === 'refuse' ? { do: 'no' } : f)); // వద్దు is what a customer says
+  if (rules.say.has('more')) facts = facts.map((f) => (f.do === 'want' && shop.bill.lines.some((l) => l.good === f.good) ? { ...f, do: 'more' } : f));
   if (facts.some((f) => ['book', 'paid', 'print'].includes(f.do))) facts = facts.filter((f) => f.do !== 'code');
   if (facts.some((f) => !BUYING.has(f.do))) { // about the shop itself. Amounts and prices of a delivery are read by the rules
     const arrived = rules.facts.filter((f) => f.do === 'stock'); const fresh = rules.sure && rules.facts.filter((f) => f.do === 'new');
@@ -134,6 +153,8 @@ export async function think(text, shop, { service = null, by = null, before = []
   }
   const counts = (list) => list.some((f) => f.rupees || f.qty);
   if (simple && rules.sure && (rules.share >= 0.8 || (rules.share >= 0.5 && counts(rules.facts) && !counts(facts)))) return { ...own(rules.facts), lang: told.lang, rupees: said.rupees }; // the rules know the fine points of bargaining better
+  if (!facts.length && !told.strange.length && rules.facts.length === 1 && rules.facts[0].do === 'yes' && bargaining(shop)) return { ...own(rules.facts), lang: told.lang, rupees: said.rupees }; // "all right, you win"
+  if (!facts.length && !told.strange.length && rules.sure && rules.complete && simple) return { ...own(rules.facts), lang: told.lang, rupees: said.rupees }; // "if it is fresh, a quarter kilo of okra"
   if (!facts.length && known && rules.say.has('ask')) return { ...model([{ do: 'tell', about: 'book', name: known }]), strange: [] }; // "how much does Sita owe us?"
   if (facts.length || told.strange.length) return model(facts);
   return { ...own(told.lost.length && simple && rules.sure ? rules.facts : []), lang: told.lang, rupees: said.rupees };

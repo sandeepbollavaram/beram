@@ -93,7 +93,7 @@ export function pieces(words, index) {
       return { k: 'price', v, sure: true, worth: genitive || of, size: i + 1 - from };
     }
     if (price) return { k: 'price', v, sure: true, size: i - from };
-    if (/^(కి|కు|కే|में|మే|మేం|మెం|க்கு)$/.test(texts[i] ?? '') && !words[i].cut) return { k: 'price', v, sure: true, size: i + 1 - from };
+    if (/^(కి|కు|కే|में|మే|మేం|మెం|க்கு|mein|mai?n)$/.test(texts[i] ?? '') && !words[i].cut) return { k: 'price', v, sure: true, size: i + 1 - from };
     const skip = /^(a|an|of|ఎ|ఏ|ఆఫ్)$/i.test(texts[i] ?? '') && !words[i].cut && has(i + 1, 'unit') ? 1 : 0, unit = has(i + skip, 'unit');
     // "lemons five, a kilo of carrots": the comma keeps number and unit apart
     const apart = unit && words[i + skip].cut && out.at(-1)?.k === 'good' && goodAt(texts, i + skip + 1, index);
@@ -124,7 +124,7 @@ export function hear(text, now, shelf) {
   const numbers = list.filter((p) => ['number', 'price', 'amount'].includes(p.k)).map((p) => p.v ?? p.qty);
   const content = list.filter((p) => !(p.k === 'known' && kindsOnly(p, 'fill')));
   const share = content.length ? 1 - of('unknown').length / content.length : 0;
-  const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say });
+  const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say, complete: goods.length > 0 && say.has('want') && found.every((f) => f.qty > 0) });
 
   const every = (s) => list.length > 0 && list.every((p) => s.some((x) => p.is?.has(x)));
   if (every(['sigh'])) return { ...done([]), nothing: true };
@@ -155,12 +155,14 @@ export function hear(text, now, shelf) {
   if (!about.length && now.topic && (amounts.size || prices.size)) about.push(now.topic);
 
   if (say.has('khata')) return done([{ do: 'book', name: nameBefore('khata') }]);
+  if (say.has('least') && about.length === 1 && prices.size === 1) { const [id] = about, rupees = [...prices.values()][0].v; return done([now.bargained(id) ? { do: 'price', good: id, rupees, by: 'shop' } : { do: 'floor', good: id, rupees }]); } // "never below fifty"
   if (!goods.length && !numbers.length && say.has('rest') && question) return { ...done([]), nothing: true }; // "anything else?"
   if (!goods.length && !numbers.length && !question && (say.has('enough') || (say.has('only') && list.every((p) => p.is?.has('only') || p.is?.has('yes') || p.is?.has('rest') || kindsOnly(p, 'fill'))) || (say.has('rest') && (say.has('no') || say.has('cannot'))))) return done([{ do: 'code' }]); // "that is all"
   if ((say.has('came') || say.has('add')) && amounts.size) return done([...amounts].map(([id, a]) => ({ do: 'stock', good: id, qty: inUnit(good(id), a.qty, a.unit), ...(prices.has(id) && { rupees: prices.get(id).v }), ...(!say.has('came') && { perhaps: true }) })));
   if (say.has('out') && goods.length && !amounts.size) return done(about.map((id) => ({ do: 'out', good: id })));
   if (!goods.length && !amounts.size && (say.has('code') || say.has('phone') || say.has('total'))) return done([{ do: 'code', ...(say.has('phone') && { way: 'phone' }) }]);
 
+  if (say.has('if') && amounts.size && say.has('ask')) return done([...amounts.keys()].map((id) => ({ do: 'cheaper', good: id })), false); // "and if I take five kilos?"
   if (say.has('ask') && !amounts.size && !(prices.size && goods.length && !question && !say.has('offer'))) { // "tomatoes, price fifty" asks nothing
     const named = goods.length ? about : now.topic && !strange.length && share === 1 ? [now.topic] : [];
     facts.push(...named.map((id) => ({ do: 'ask', good: id })));
@@ -172,7 +174,7 @@ export function hear(text, now, shelf) {
   const only = !goods.length && !numbers.length;
   if (say.has('no') && only) return done([{ do: 'no' }]);
   if (say.has('cannot') && !prices.size) facts.push({ do: 'refuse' });
-  else if (say.has('less') && !prices.size) facts.push({ do: 'cheaper', ...(about[0] && { good: about[0] }) });
+  else if (say.has('less') && !prices.size && !facts.some((f) => f.do === 'only')) facts.push({ do: 'cheaper', ...(about[0] && { good: about[0] }) });
   else if ((say.has('yes') || say.has('give')) && !prices.size && !gone.size) facts.push({ do: 'yes' });
   else if ((say.has('want') || say.has('offer')) && only) facts.push({ do: 'yes' });
   return done(facts, !of('loose').length && facts.length > 0);
@@ -204,7 +206,7 @@ export function hear(text, now, shelf) {
     for (const p of of('number')) {
       const i = list.indexOf(p), left = p.cut ? null : list[i - 1], right = list[i + 1]?.cut ? null : list[i + 1];
       const id = (right?.k === 'good' && right.id) || goods.filter((g) => g.at < p.at).at(-1)?.id || goods[0]?.id || now.topic, g = good(id);
-      if (!g) { p.k = 'loose'; continue; }
+      if (!g || (list[i + 1]?.k === 'unknown' && !list[i + 1].cut && !p.guess && p.v <= 60 && list[i + 1].at === p.at + p.size && !goods.length)) { p.k = 'loose'; continue; } // "one minute"
       const loose = g.unit === 'kg' || g.unit === 'litre', price = now.price(id), spoken = goods.some((x) => x.id === id);
       let cost;
       if (right?.k === 'good' && left?.k !== 'each') cost = loose && p.v > 20 && near(p.v, price);
@@ -269,7 +271,8 @@ export function hear(text, now, shelf) {
       const asks = (say.has('offer') || (say.has('less') && !say.has('cannot')) || (say.has('want') && !a && !say.has('cannot')) || (question && !say.has('ask') && p.v < (last ?? price))) && !say.has('last');
       facts.push({ do: 'price', good: id, rupees: each, by: agreed ? 'both' : asks ? 'customer' : 'shop' });
     }
-    if (a) facts.push({ do: say.has('more') ? 'more' : say.has('only') ? 'only' : 'want', good: id, qty: Math.round(qty * 1000) / 1000 });
+    if (a && !p && say.has('less') && now.qty(id) > qty && !say.has('ask')) facts.push({ do: 'only', good: id, qty: Math.round((now.qty(id) - qty) * 1000) / 1000 }); // "half a kilo less"
+    else if (a) facts.push({ do: say.has('more') ? 'more' : say.has('only') ? 'only' : 'want', good: id, qty: Math.round(qty * 1000) / 1000 });
     else if (!p && spoken && !say.has('cannot') && !say.has('ask')) {
       const loose = g.unit === 'kg' || g.unit === 'litre';
       facts.push(!loose && (say.has('want') || say.has('more') || goods.length > 1) ? { do: say.has('more') ? 'more' : 'want', good: id, qty: 1 } : { do: 'topic', good: id });

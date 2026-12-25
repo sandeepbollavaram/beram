@@ -16,8 +16,8 @@ export function paid(text, shop) {
   if (question || !words.length || words.length > LONGEST || kinds.has('pending') || signs.has('khata') || list.some((p) => p.k === 'good')) return null;
   const all = total(bill), numbers = list.filter((p) => ['number', 'price', 'amount'].includes(p.k)).map((p) => p.v ?? p.qty);
   if (numbers.some((n) => n < all)) return null; // forty for a bill of eighty
-  const phone = signs.has('phone'), cash = kinds.has('cash'), money = kinds.has('money') || cash || phone || kinds.has('joined') || numbers.length === 1;
-  const gave = kinds.has('gave') || kinds.has('joined'), landed = kinds.has('landed'), moved = landed || kinds.has('sent');
+  const wired = kinds.has('wired'), phone = signs.has('phone') || wired, cash = kinds.has('cash'), money = kinds.has('money') || cash || phone || kinds.has('joined') || numbers.length === 1;
+  const gave = kinds.has('gave') || kinds.has('joined'), landed = kinds.has('landed'), moved = landed || kinds.has('sent') || (wired && bill.status === 'paying');
   const here = cash && !gave && !moved && moment(shop).total > 0 && list.every((p) => p.k !== 'unknown') && !signs.has('ask'); // "here, cash"
   if (!(kinds.has('alone') || here || (money && (gave || moved)))) return null;
   return { do: 'paid', how: phone ? 'phone' : cash || !shop.upi ? 'cash' : moved ? 'phone' : bill.way ?? 'cash', ...(landed && !cash && { landed }) };
