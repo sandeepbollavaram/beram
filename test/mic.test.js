@@ -32,6 +32,11 @@ test('a breath in the middle does not cut a sentence, unless it already makes se
   const sound = join(silence(2000), voice(900), silence(300), voice(900), silence(1500)); assert.equal(listen(sound).length, 1);
   assert.equal(listen(sound, (f, when) => { if (when === 'start') f.pace('done'); }).length, 2);
 });
+test('a short word before a breath belongs to what follows, also when it is said into an answer of Beram', () => {
+  const sound = join(silence(2500), voice(200, 0.12), silence(560), voice(1300), silence(1500));
+  for (const strict of [false, true]) { const said = listen(sound, (f, when) => { if (when === 'begin') f.strict(strict); }).filter((t) => !t.nothing); assert.equal(said.length, 1); assert.ok(said[0].from <= 2500, `begins at ${said[0].from}, strict: ${strict}`); }
+  const [first, second] = listen(join(silence(2500), voice(1300), silence(900), voice(1300), silence(1500))); assert.ok(second.from > first.to - 400, 'but one sentence is not the beginning of the next');
+});
 test('somebody who stands further away is talking to somebody else', () => {
   const sound = join(silence(2000), voice(1200, 0.2), silence(900), voice(1200, 0.05), silence(900), voice(1200, 0.16), silence(1200)); assert.equal(listen(sound).length, 3);
   const learned = listen(sound, (f, when) => { if (when === 'begin') { f.on.end = ((end) => () => { end(); f.meant(); })(f.on.end); } }); assert.equal(learned.length, 2); assert.ok(learned[1].from > 5500, 'the second voice was too soft, the third is heard again');

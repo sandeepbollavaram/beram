@@ -16,16 +16,18 @@ const loudness = (energy) => 10 * Math.log10(energy / FRAME + 1e-10);
  * A machine is loud in one part of the sound, a voice in at least two of three. A voice begins with a jump, a passing car
  * does not. The person at the counter is louder than the people behind: what is much softer than this sentence, or no
  * louder than the room usually is, is a pause in it. And the ear learns how loud people are at this counter: whoever is
- * much softer stands further away and talks to somebody else. All limits are decibels and milliseconds; they were chosen by
- * listening to thousands of sentences in loud shops (sim/loud.js).
+ * much softer stands further away and talks to somebody else. A voice is noticed by its loudest syllables; then the ear looks
+ * back to where it began ("all right, …" is often soft, with a breath after it). All limits are decibels and milliseconds;
+ * they were chosen by listening to thousands of sentences in loud shops (sim/loud.js).
  */
 export class Finder {
-  constructor(on, { rise = 6, jump = 8, stay = 3.5, above = 1, depth = 16, far = 7, hold = 9, pause = 400, lead = 240, tail = 160, least = 220 } = {}) {
-    Object.assign(this, { on, rise, jump, stay, above, depth, far, hold, near: null, top: null, pause: pause / MS, lead: lead / MS, tail: tail / MS, least: least / MS, firm: 0, usual: -60 });
+  constructor(on, { rise = 6, jump = 8, stay = 3.5, above = 1, depth = 16, far = 7, hold = 9, pause = 400, lead = 240, tail = 160, least = 220, back = 2000, breath = 800, softer = 12 } = {}) {
+    Object.assign(this, { on, rise, jump, stay, above, depth, far, hold, near: null, top: null, pause: pause / MS, lead: lead / MS, tail: tail / MS, least: least / MS, back: back / MS, breath: breath / MS, softer, firm: 0, usual: -60 });
     this.clean = filter(180); this.bands = [[250, 700], [700, 1700], [1700, 3600]].map(([a, b]) => ({ pass: filter(a, b), room: null }));
     this.rest = new Float32Array(0); this.quiet();
   }
-  quiet() { this.speaking = false; this.kept = []; this.held = []; this.louds = []; this.hits = []; this.still = 0; this.voiced = 0; this.peak = -100; this.louder = []; this.lately = []; this.patience = this.pause; }
+  /** Nobody speaks. After a piece that was too short to be a sentence (`short`) its sound is kept: if somebody goes on, it was the beginning. */
+  quiet(short = false) { this.speaking = false; if (!short) { this.kept = []; this.louds = []; } this.held = []; this.hits = []; this.still = 0; this.voiced = 0; this.peak = -100; this.louder = []; this.lately = []; this.patience = this.pause; }
   /** What was said so far is `done` ("… give me"): a short silence is enough. Or it is `open` ("three kilos …"): people think while they count up. */
   pace(how) { this.patience = { done: 260, open: 640 }[how] / MS || this.pause; }
   /** The last sentence was meant for Beram: so loud are the people at this counter. */
@@ -34,6 +36,13 @@ export class Finder {
   anybody() { this.near = null; }
   /** While Beram speaks only a clearly louder voice counts. */
   strict(on) { this.firm = on ? 7 : 0; }
+
+  /** Where did this voice begin? Back over softer syllables and a short breath, as long as somebody speaks about as loud. */
+  first() {
+    const n = this.louds.length, least = Math.max(...this.louds.slice(-8)) - this.softer; let at = n - 8, still = 0;
+    for (let i = n - 9; i >= 0 && still < this.breath; i--) if (this.louds[i] > Math.max(least, this.usual + 6)) { at = i; still = 0; } else still++;
+    return Math.max(0, at - this.lead);
+  }
 
   /** The louder moments of the sentence that is just over. */
   measure() { const l = this.louder.sort((a, b) => a - b); this.top = l.length ? l[Math.floor(l.length * 0.85)] : null; }
@@ -53,12 +62,12 @@ export class Finder {
     const voice = loud > least && (over[0] + over[1]) / 2 > (this.speaking ? this.stay : this.rise) + this.firm && !(this.speaking && loud < this.peak - this.depth);
     this.on.level?.(Math.max(0, Math.min(1, (over[0] + over[1]) / 60)));
 
+    this.kept.push(frame); this.louds.push(loud); if (this.kept.length > this.back + 8) { this.kept.shift(); this.louds.shift(); }
     if (!this.speaking) {
-      this.kept.push(frame); this.louds.push(loud);
-      if (this.kept.length > this.lead + 8) { this.kept.shift(); this.usual += this.louds.shift() > this.usual ? 0.2 : -0.05; } // four of five moments of the room are softer than this
+      if (this.louds.length > this.lead + 8) this.usual += this.louds.at(-this.lead - 9) > this.usual ? 0.2 : -0.05; // four of five moments of the room are softer than this
       this.hits.push(voice); if (this.hits.length > 8) this.hits.shift();
       const before = this.louds.slice(-24, -8);
-      if (this.hits.filter(Boolean).length >= 5 && Math.max(...this.louds.slice(-8)) - Math.min(...before) >= this.jump) { this.speaking = true; this.voiced = 5; this.on.start(join(this.kept)); }
+      if (this.hits.filter(Boolean).length >= 5 && Math.max(...this.louds.slice(-8)) - Math.min(...before) >= this.jump) { const from = this.first(); this.speaking = true; this.voiced = 5; this.on.start(join(this.kept.slice(from))); }
       return;
     }
     if (this.near !== null) this.near -= 0.0004; // after a quiet minute the ear opens a little
@@ -70,7 +79,7 @@ export class Finder {
       this.bands.forEach((b, i) => { b.room = mean(last.map((l) => l[i + 1])); }); this.usual = Math.max(this.usual, mean(last.map(([l]) => l)) + 3);
       const said = this.voiced > long + 12; this.measure(); this.quiet(); if (said) this.on.end(); else this.on.noise(); return;
     }
-    if (this.still >= this.patience || this.voiced > 1250) { const enough = this.voiced >= this.least; this.measure(); this.quiet(); if (enough) this.on.end(); else this.on.noise(); }
+    if (this.still >= this.patience || this.voiced > 1250) { const enough = this.voiced >= this.least; this.measure(); this.quiet(!enough); if (enough) this.on.end(); else this.on.noise(); }
   }
 }
 const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length, spread = (list) => { const m = mean(list); return Math.sqrt(mean(list.map((x) => (x - m) ** 2))); };

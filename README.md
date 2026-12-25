@@ -39,7 +39,7 @@ npx wrangler deploy
 - **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to ([core/shop.js](core/shop.js)). So "undo" crosses out a line, and every line of a bill knows the sentences it came from.
 - **A model never makes a number.** The rules read every sentence first ([core/hear.js](core/hear.js)). What they do not know every word of goes to a language model, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
 - **"He gave the money"** closes the bill after three seconds in which anybody can say no. **"I have paid"** waits until the owner's phone has reported the sum ([docs/payments.md](docs/payments.md)).
-- **It listens to the people at the counter.** The ear learns how loud they are, and lets the neighbours talk ([box/mic.js](box/mic.js)). Silence, a fan or a mixer never leave the shop.
+- **It listens to the people at the counter.** The ear learns how loud they are, and lets the neighbours talk ([box/mic.js](box/mic.js)). Silence, a fan or a mixer never leave the shop. And it looks back: "all right, …" at the beginning is not lost, not even when it is said into Beram's answer.
 - **Every shop has a room of its own.** At Cloudflare a shop is a small program with its own database ([cloud/worker.js](cloud/worker.js)). It sleeps while nobody speaks, with all lines open, and the next word wakes it up. "That is 76 rupees. What else?" is spoken by Bulbul once and then kept for all shops; what has a customer's name in it stays at home.
 - **The owner can bring anything.** "Kashmiri apple, ten kilos came." Beram asks what it costs, and a moment later a customer can ask for कश्मीरी सेब.
 
