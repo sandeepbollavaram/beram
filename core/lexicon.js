@@ -40,7 +40,8 @@ for (const l of Object.values(LANGUAGES)) {
   for (const word of list(l.sent)) learn(word, is('sent')); // or was sent, says the customer
   if (l.both) learn(l.both, is('sign', { s: 'want' }));
 }
-const FOR = ['ki', 'ku', 'ke', 'kku', 'ukku', 'kki']; // నలభైకి: for forty
+const FOR = ['ki', 'ku', 'ke', 'kku', 'ukku', 'kki', 'nnu']; // నలభైకి: for forty; முப்பத்தெட்டுன்னு: "to thirty-eight"
+const ENGLISH = new Set('about after again all already also always am an any around as back bad because been before best better big both but by come could day did does down each else even every few first from fresh get go going gone good got had has have he her him his home how if in into it just know last later let like little long made many me more most mr mrs need never new next nice night no now of off old on once only or our out over own pack people put quite really right said same say see she should since small so some still such sure tell than thank thanks that the their them then there these they thing think this those through till time to today together tomorrow too try two under until up us use very want was way we week well went were what when where which while who why will with without work would year yes yet you your'.split(' '));
 
 /** Everything one spoken word can mean. `guess`: only if it was heard or written a little differently, as రాధ (a name) and రాదు (no). */
 export function meanings(word) {
@@ -57,6 +58,10 @@ export function meanings(word) {
   }
   const h = harden(l); return h.length > 3 ? [...(hard.get(h) ?? []), ...hardStems.filter(([stem]) => h.startsWith(stem)).map(([, m]) => m)].map((m) => ({ ...m, guess: true })) : [];
 }
+/** Is this word on the English list? */
+export const isEnglish = (word) => Boolean(exact.get(sound(word))?.some((m) => m.language === 'en')) || ENGLISH.has(word.toLowerCase());
+/** What a word of an English sentence means: nothing else than in English. */
+export const plainEnglish = (word) => { const found = exact.get(sound(word))?.filter((m) => m.language === 'en') ?? []; return found.length ? found : ENGLISH.has(word.toLowerCase()) ? [{ k: 'fill', language: 'en' }] : []; };
 /** Two words that mean one thing: "phone pe". */
 export const together = (a, b) => pairs.get(`${loose(sound(a))} ${loose(sound(b))}`) ?? null;
 export const oneWordPair = (word) => pairs.get(loose(sound(word))) ?? null;

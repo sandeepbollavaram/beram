@@ -40,6 +40,7 @@ on the bill: potato 1 at 30 / ये तो गले हुए हैं, ब�
 on the bill: potato 1 at 30 / பை இருக்கா? பையன் வர அஞ்சு நிமிஷம் ஆகும் -> []
 on the bill: potato 1 at 30 / ஆலூ இன்னும் அரை கிலோ சேத்துக்கோ -> [{"do":"more","good":"potato","qty":0.5,"unit":"kg"}]
 talking about potato, last price 28 / அந்த விலைக்கு வராதுங்க -> [{"do":"refuse"}]
+talking about potato, last price 28 / मंडी में ही इकतीस की पड़ी है -> [{"do":"refuse"}]
 nobody is buying / రేపటికి క్యాబేజీ ముప్పై చేద్దాం -> [{"do":"tag","good":"cabbage","rupees":30}]
 nobody is buying / ఇవాళ అమ్మకం ఎలా ఉంది, లెక్క ఎంత? -> [{"do":"tell","about":"today"}]
 nobody is buying / रमा पर कितना बाकी है? -> [{"do":"tell","about":"book","name":"रमा"}]
@@ -122,6 +123,9 @@ export async function think(text, shop, { service = null, by = null, before = []
   const rules = understand(shop, text), simple = rules.facts.length > 0 && rules.facts.every((f) => BUYING.has(f.do)), own = (facts) => ({ facts, strange: rules.strange, by: facts.length ? 'rules' : 'nobody', lang: null, rupees: 0 });
   if (rules.nothing || rules.facts[0]?.nod) return own(rules.facts); // "oh", "aa": nobody has to think about that
   if (shop.asked !== 'name' && rules.sure && rules.share === 1 && simple) return own(rules.facts);
+  if (shop.asked === 'name') { // Beram has asked for a name: what is left without "madam" and "my mother's name is"
+    const { words } = split(text), left = words.filter((w) => meanings(w.text).every((m) => m.guess) && !NOBODY.has(loose(sound(w.text)))); const name = left.length && left.length <= 3 && words.length <= 4 && left.every((w, i) => !i || !w.cut) && person(left.map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]);
+  }
   if (shop.asked === 'price' && rules.sure && rules.facts[0]?.do === 'tag') return own(rules.facts);
 
   const asked = question(text, shop, { by, before }), ask = (second) => service.mind(asked, { second }).then((said) => ({ said, told: check(said.text, text, shop) }), () => ({}));
@@ -143,7 +147,12 @@ export async function think(text, shop, { service = null, by = null, before = []
   const sum = rules.facts.find((f) => f.do === 'round'); if (sum && facts.some((f) => f.do === 'price' && f.rupees === sum.rupees)) facts = [sum];
   if (facts.some((f) => f.do === 'price')) facts = facts.filter((f) => f.do !== 'cheaper').map((f) => (f.do === 'price' && rules.say.has('cannot') ? { ...f, by: 'shop' } : f)); // "no, thirty-eight" is the shop
   if (facts.some((f) => f.do === 'book' && f.name)) facts = facts.filter((f) => f.do !== 'person' && !(f.do === 'book' && !f.name));
+  if (rules.kinds.has('pending') || rules.say.has('cannot')) facts = facts.filter((f) => f.do !== 'paid'); // "it has not come yet"
+  for (const p of facts.filter((f) => f.do === 'price' && !f.sum)) { const w = facts.find((f) => f.good === p.good && f.qty > 1), normal = shop.goods.find((g) => g.id === p.good)?.price; if (w && normal && Math.abs(Math.log(p.rupees / w.qty / normal)) + 0.12 < Math.abs(Math.log(p.rupees / normal))) p.rupees /= w.qty; } // "three kilos for a hundred"
   if (rules.facts.length === 1 && rules.facts[0].do === 'no') facts = facts.map((f) => (f.do === 'refuse' ? { do: 'no' } : f)); // వద్దు is what a customer says
+  if (!shop.talk[shop.topic]?.open && !shop.bill.ask) facts = facts.map((f) => (f.do === 'refuse' ? { do: 'cheaper', ...(shop.topic && { good: shop.topic }) } : f)); // the shop cannot refuse what nobody has asked for
+  if (facts.some((f) => f.do === 'floor')) facts = facts.filter((f) => f.do !== 'tag' || !facts.some((x) => x.do === 'floor' && x.good === f.good && x.rupees === f.rupees));
+  if (rules.facts.length === 1 && ['tag', 'refuse'].includes(rules.facts[0].do) && (rules.say.has('set') || rules.say.has('cost'))) facts = rules.facts;
   if (rules.say.has('more')) facts = facts.map((f) => (f.do === 'want' && shop.bill.lines.some((l) => l.good === f.good) ? { ...f, do: 'more' } : f));
   if (facts.some((f) => ['book', 'paid', 'print'].includes(f.do))) facts = facts.filter((f) => f.do !== 'code');
   if (facts.some((f) => !BUYING.has(f.do))) { // about the shop itself. Amounts and prices of a delivery are read by the rules

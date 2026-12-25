@@ -3,7 +3,7 @@
 // questions cost something.
 //
 //   node sim/talk.js            with the model (needs a key; the first run costs about half a rupee)
-//   node sim/talk.js rules      how far do the rules come alone?
+//   node sim/talk.js rules      how far do the rules come alone?   `fresh` after it: the second list
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -88,7 +88,51 @@ buying | Forget the onions, I still have some at home | drop onion
 paying | I don't have change, can I scan somewhere? | code
 paying | My husband will pay tomorrow, the name is Savitri | book Savitri
 empty | How much did we make since the morning? | tell today
-`.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
+`;
+/** Written later and asked once before anything was repaired, 25 December 2026: the honest number stands in the README. */
+const FRESH = `
+asked | మరీ ఎక్కువ చెప్తున్నావ్ తాతా | cheaper tomato
+asked | మూడు కిలోలకి వంద తీసుకో | want tomato 3 & price tomato 33.333333333333336 customer | worth tomato 100 | price tomato 33.333333333333336 customer
+asked | అర కిలో చాలు మాకు ఇద్దరమే | want tomato 0.5 | only tomato 0.5
+offered | లేదమ్మా, కొనుగోలే ముప్పై ఆరు పడింది | refuse
+offered | సరే సరే, ఇచ్చేయ్ ఇంక | yes
+offered | ముప్పై ఎనిమిది అయితే ఇస్తా, లేకపోతే లేదు | price tomato 38 shop
+buying | ఉల్లిపాయ ఒకటిన్నర చెయ్యి | want onion 1.5 | only onion 1.5
+buying | టమాటా తగ్గించి కిలో చెయ్యి, ఎక్కువైపోతాయి | want tomato 1 | only tomato 1
+buying | కొత్తిమీర ఫ్రీగా వెయ్యవా? | -
+buying | పచ్చిమిర్చి వంద గ్రాములు | want chilli 0.1
+buying | అన్నా, తూకం సరిగ్గా వెయ్ | -
+buying | ఇంటికి పంపిస్తారా? | -
+buying | నిమ్మకాయలు డజను ఇవ్వు | want lemon 12
+paying | నూట పది ఉంచుకో, ఐదు వదిలెయ్ | round 110
+paying | స్కాన్ అవ్వట్లేదు, మళ్ళీ చూపించు | code
+paying | బిల్లు వద్దు లే | -
+paying | రెండు వందలు ఇచ్చాను, చిల్లర ఇవ్వండి | paid cash
+whose | గోపాల్ రెడ్డి గారు | book గోపాల్ రెడ్డి
+empty | క్యాబేజీ రేటు ముప్పై రెండు కి పెంచు | tag cabbage 32
+empty | ఇరవై కట్టల కొత్తిమీర దింపాం | stock coriander 20
+empty | లక్ష్మీ ఆంటీ ఎంత బాకీ? | tell book లక్ష్మీ
+empty | రాత్రి కరెంట్ పోయింది కదా | -
+asked | भाव तो आसमान छू रहे हैं | cheaper tomato | -
+asked | ढाई किलो तौल दो | want tomato 2.5
+offered | अरे इतने में तो मुझे भी नहीं पड़ता | refuse
+buying | गाजर भी चाहिए थी, तीन पाव | want carrot 0.75
+buying | वो प्याज वापस ले लो | drop onion
+paying | नहीं आया पैसा अभी तक | - | code
+paying | कैश ले लो भैया, ये रहे | paid cash
+empty | टमाटर तीस से नीचे मत बेचना | floor tomato 30
+empty | कल का हिसाब बाद में देखेंगे | -
+asked | அரை கிலோ போதும் | want tomato 0.5 | only tomato 0.5
+buying | கொத்தமல்லி ஒரு கட்டு சேர்த்து போடுங்க | want coriander 1 | more coriander 1
+buying | தக்காளி வேண்டாம்னு சொன்னேனே | drop tomato
+paying | கணக்குல வச்சுக்கோங்க, நான் கலா | book கலா
+empty | வெங்காயம் முப்பத்தெட்டுன்னு மாத்து | tag onion 38
+buying | Can you add a dozen lemons as well? | want lemon 12 | more lemon 12
+buying | Take off half a kilo of tomatoes | want tomato 1.5 | only tomato 1.5
+paying | I already paid you the money | paid cash | paid phone
+empty | We are out of cabbage | out cabbage
+`;
+const sentences = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; }), list = sentences(process.argv.includes('fresh') ? FRESH : TALK);
 
 const kind = JSON.parse(readFileSync(new URL('shops/vegetables.json', root), 'utf8')), key = process.env.SARVAM_API_KEY, real = key && process.argv[2] !== 'rules' ? sarvam({ key }) : null; let asked = 0, rupees = 0, turn = Promise.resolve();
 const service = real && { async mind(messages, o = {}) {
@@ -98,9 +142,9 @@ const service = real && { async mind(messages, o = {}) {
 const FIELDS = ['about', 'good', 'name', 'qty', 'rupees', 'how', 'by'], short = (f) => [f.do, ...FIELDS.filter((k) => f[k] !== undefined && !(k === 'by' && f.do !== 'price')).map((k) => f[k])].join(' ');
 const same = (facts, right) => { const got = facts.filter((f) => !f.nod && f.do !== 'topic').map(short).sort().join(' & ') || '-'; const extra = (s) => s.split(' & ').map((x) => x.trim()).sort().join(' & '); return right.some((r) => extra(r) === got || extra(`${r} & yes`) === got || extra(`${r} & code`) === got); };
 let good = 0; const wrong = [];
-await Promise.all(TALK.map(async ({ where, text, right }) => {
+await Promise.all(list.map(async ({ where, text, right }) => {
   let shop = openShop({ ...kind, name: 'S', language: 'te', upi: 's@upi', date: '2026-12-25' }); shop.book = { 'రాములమ్మ': 300, 'సీత': 60 }; const quiet = where === 'empty'; MOMENT[where].forEach((f, i) => { shop = apply(shop, { n: i + 1, at: i, facts: [f] }); });
   const r = await think(text, shop, { service }); const facts = quiet ? r.facts.map((f) => (f.do === 'price' && f.by === 'shop' ? { do: 'tag', good: f.good, rupees: f.rupees } : f)) : r.facts; // when nobody buys, a price is the price for everybody
   if (same(facts, right)) good++; else wrong.push(`${where.padEnd(8)} ${text}\n         right: ${right.join(' | ')}\n         Beram: ${r.facts.map(short).join(' & ') || '-'}   (${r.by})`);
 }));
-console.log(`${wrong.join('\n')}\n\n${good} of ${TALK.length} right; ${asked} asked, ₹${rupees.toFixed(2)}`); process.exit(0);
+console.log(`${wrong.join('\n')}\n\n${good} of ${list.length} right; ${asked} asked, ₹${rupees.toFixed(2)}`); process.exit(0);
