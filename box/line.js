@@ -46,7 +46,7 @@ export class Line {
       if (typeof data !== 'string') { this.on.sound(data); return; }
       const m = JSON.parse(data); this.note(m); if (m.t === 'shop') known = undefined; else if (m.t === 'entry' && this.next === s) known++;
       if (m.t === 'trouble' && ['ask_owner', 'shut'].includes(m.why)) { clearTimeout(late); this.told = true; } // it stays at the door
-      if (m.t === 'done') this.kept = this.kept.filter((x) => x.k !== m.k); else if (m.t === 'anew') this.leaving = Date.now();
+      if (m.t === 'done' || (m.t === 'trouble' && m.k)) this.kept = this.kept.filter((x) => x.k !== m.k); // in one message: whoever is asked to say it again does not send it again else if (m.t === 'anew') this.leaving = Date.now();
       if (m.t === 'view' && this.next === s) { // the line is ready, the one before may go
         clearTimeout(late); if (known !== undefined && this.shop.copy.journal.length !== known) { this.next = null; s.onclose = null; s.close(); this.dial(); return; } // meanwhile the old line has written something down that the new one does not know
         const old = this.socket; Object.assign(this, { socket: s, next: null, tries: 0, asked: 0, told: false, leaving: 0 }); if (old) { old.onclose = old.onmessage = null; old.close(); }

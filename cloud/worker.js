@@ -70,7 +70,7 @@ export default {
       return env.SHOP.getByName(id, { locationHint: 'apac' }).fetch(request);
     }
     if (pathname === '/money' && request.method === 'POST') { const [, id] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? []; return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
-    if (pathname.endsWith('.mp4')) return piece(await env.ASSETS.fetch(new Request(request.url, { method: request.method })), request.headers.get('range'));
+    if (/\.(mp4|m4a)$/.test(pathname)) return piece(await env.ASSETS.fetch(new Request(request.url, { method: request.method })), request.headers.get('range'));
     return env.ASSETS.fetch(request);
   },
 };

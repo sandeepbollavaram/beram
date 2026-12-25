@@ -1,5 +1,6 @@
 // The whole way over real connections: a device (the page's own box/line.js), Beram's server, and a pretend Sarvam that
 // writes down what the test wants, hangs up in the middle of a sentence, or refuses.
+import { readFileSync } from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -82,6 +83,11 @@ test('a sentence that is too old to be sent again is only asked for: is it writt
   const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service })))), done = (k) => p.all.some((m) => m.t === 'done' && m.k === k), again = () => p.why().filter((w) => w === 'again').length;
   p.talk(); await until(() => p.bill()?.length); const { k } = p.line.shop.copy.journal.find((e) => e.k); p.line.send({ t: 'late', k }); await until(() => done(k)); assert.equal(again(), 0, 'nobody has to say it twice');
   p.line.send({ t: 'late', k: 77 }); await until(() => done(77)); assert.equal(again(), 1); assert.equal(p.bill().length, 1);
+});
+test('whoever has been asked to say it again is counted once, also when the first time arrives after all', async () => {
+  const { shops } = await import('../server/shops.js'), kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')), rooms = shops({ store: null }), { id } = await rooms.create({ ...kind, name: 'Twice', language: 'te' }), said = (k) => rooms.write(id, () => ({ k, said: 'టమాటా కిలో', by: null, facts: [{ do: 'want', good: 'tomato', qty: 1 }] }));
+  rooms.begin(id, 5, 'line one'); assert.equal(rooms.forget(id, 5, 'line one'), true); const [late, again] = [await said(5), await said(6)]; assert.equal(late.entry, null); assert.ok(again.entry); assert.equal(again.after.bill.lines[0].qty, 1); assert.equal(rooms.knows(id, 5), false);
+  rooms.begin(id, 5, 'line two'); assert.equal(rooms.forget(id, 5, 'line one'), false, 'the old line has nothing to say about it any more'); assert.ok((await said(5)).entry, 'the device has sent it again, so it has not heard our question');
 });
 test('what a stranger sends is looked at first', async () => {
   const p = await phone(await start(track(app())));

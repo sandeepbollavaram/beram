@@ -27,7 +27,7 @@
 //             {t:'meant'}                    it was for Beram: whoever is much softer stands somewhere else
 //             {t:'say', text, language, rate} bytes … {t:'said', silent}   Beram speaks. silent: there was no sound, the
 //                                            device may use a voice of its own
-//             {t:'trouble', why}             no_key, bad_key, busy, ear_lost, again (that sentence is gone: please say it
+//             {t:'trouble', why}             no_key, bad_key, busy, ear_lost, again (sentence k is gone: please say it
 //                                            once more), enough (the purse is empty), broken, ask_owner, wrong_number, shut
 //                                            (this key opens nothing any more), taken (choose another name for the shop),
 //                                            not_here (it cannot be claimed)
@@ -94,6 +94,8 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   const listen = () => { ear ??= mine?.ear({ language: LANGUAGES[room.shop.language].speech, terms: terms(), on: { words, sentence, lost: (why) => { if (why === 'bad_key' || turn || waiting.length) send({ t: 'trouble', why }); } } }); };
   /** Hindi that the ear wrote in Telugu letters gets its own letters back. */
   const own = (text) => { const l = tongue(text, shelfOf(room.shop)); return l === 'hi' || l === 'ta' ? rewrite(text, l) : text; };
+  /** Please say that again! Unless it is written down already: the line broke before the device was told. */
+  const again = (k) => { if (k && (rooms.knows(id, k) || !rooms.forget(id, k, send))) return; send({ t: 'trouble', why: 'again', ...(k && { k }) }); };
   const nod = (text) => { const list = pieces(split(text).words, shelfOf(room.shop).index); return list.length > 0 && list.every((p) => p.is?.has('nod') || p.is?.has('sigh')); }; // "aa." So the ear writes down a noise
   const echo = (text) => { // the microphone hears Beram
     if (clock() > saying.until + 500 || !saying.text) return false;
@@ -105,7 +107,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   function begin({ k = null, rest = false, ago = 0 } = {}) {
     if (!mine || mine.empty()) { if (mine) send({ t: 'trouble', why: 'enough' }); send({ t: 'done', k }); return; }
     if (k && rooms.knows(id, k)) { send({ t: 'heard', text: '' }); send({ t: 'done', k }); return; } // the line broke before the device was told
-    listen(); turn = { k, rest, ago, at: clock(), text: '', timer: null }; ear.start();
+    rooms.begin(id, k, send); listen(); turn = { k, rest, ago, at: clock(), text: '', timer: null }; ear.start();
   }
   function end(more = {}) { if (!turn) return; clearTimeout(turn.timer); Object.assign(turn, more, { ended: clock() }); waiting.push(turn); turn = null; ear?.stop(); }
   function words(text) {
@@ -116,7 +118,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   }
   function sentence(text) {
     const t = waiting.shift(); if (!t || t.noise) return;
-    if (!text || echo(text) || (nod(text) && (t.rest || !bargaining(room.shop)))) { if (!t.rest) { send({ t: 'heard', text: '' }); others({ t: 'heard', text: '' }); if (text === null && !(t.k && rooms.knows(id, t.k))) send({ t: 'trouble', why: 'again' }); send({ t: 'done', k: t.k }); } return; }
+    if (!text || echo(text) || (nod(text) && (t.rest || !bargaining(room.shop)))) { if (!t.rest) { send({ t: 'heard', text: '' }); others({ t: 'heard', text: '' }); if (text === null) again(t.k); send({ t: 'done', k: t.k }); } return; }
     does(() => take(text, t), () => take(text, t, null));
   }
   /** One after the other. If something breaks, it is tried once more in the simplest way; the next sentence comes in any case. */
@@ -177,7 +179,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     switch (m.t) {
       case 'listen': listen(); break;
       case 'talk': begin({ k, ago: Number(m.ago) || 0 }); break;
-      case 'late': if (k) { if (!rooms.knows(id, k)) send({ t: 'trouble', why: 'again' }); send({ t: 'done', k }); } break;
+      case 'late': if (k) { rooms.begin(id, k, send); again(k); send({ t: 'done', k }); } break;
       case 'over': end({ by }); break;
       case 'noise': end({ noise: true }); break;
       case 'quiet': saying.stop(); saying.until = 0; break;

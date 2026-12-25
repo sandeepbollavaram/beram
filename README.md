@@ -4,6 +4,10 @@
 
 ![A customer asks for tomatoes in Telugu and offers 35. The box says 38. While the customer still speaks, two kilos appear on the bill. At the end the payment code stands on the screen, and the printed bill comes out in front and hangs over the edge of the counter. With English subtitles](docs/talk.webp)
 
+**Watch the film: [three minutes, in eleven languages](https://beram.bollavaramsandeep.workers.dev/film).** Change the language while it plays: the picture goes on, and the next word is spoken in yours.
+
+[![A shop counter with tomatoes on a hanging scale, limes, a slate, and the box](film/poster.jpg)](https://beram.bollavaramsandeep.workers.dev/film)
+
 **Try it: [beram.bollavaramsandeep.workers.dev](https://beram.bollavaramsandeep.workers.dev).** Touch the box and bargain in Telugu, Hindi, Tamil or English, or type.
 
 [The same with sound, 36 seconds](https://beram.bollavaramsandeep.workers.dev/talk.mp4), filmed on the public page. The voices of the customer and the owner are computer voices.
@@ -57,6 +61,7 @@ box/      the page: microphone, screen, paper
 hardware/ the box itself: its 3D model, parts, wires
 sim/      invented people who know how the day must end, loud shops, and a storm
 cloud/    a room for every shop at Cloudflare, with a memory of its own
+film/     the films: one picture, eleven voices, and what is said
 ```
 
 ## The owner's side
@@ -84,6 +89,8 @@ A shop cannot wait for somebody who understands computers. So every part has a s
 | a call takes the microphone | the ear comes back by itself |
 
 `node sim/storm.js` breaks all of it at the same time. The worst run so far, on 25 December 2026: 300 mornings at 300 counters within 75 seconds, the server killed 34 times, the Wi-Fi cut or frozen 2,126 times, 9,720 requests to a pretend Sarvam failed. At the end the disk was read: every one of 4,538 sentences was there once and in its order, and all 300 mornings had the right bills, prices, stock and debts.
+
+The same afternoon the storm ran next to a film that was being rendered, and on the slow computer it found what a fast one had hidden: a sentence that was counted twice, because the device asked to say it again while the server was still writing it down. Now the device asks the server first, and a sentence belongs to the newest line it came on. Since then 1,290 mornings in a row were right, with the line cut or frozen about 5,000 times, up to four storms at once.
 
 ## The box
 
@@ -123,6 +130,7 @@ The last line is the honest one: nobody had heard these sentences before. The bi
 
 ## Honest
 
+- In the film the shop is drawn and the narrators are computer voices (Bulbul, one for each language). What the screen of the box and the owner's phone show there was filmed on the real page.
 - A private trial version was built on 23 and 24 December 2026, to learn how live speech recognition behaves at a counter. It is not public. All code here is written new from 25 December on.
 - The box on the page is a picture of our 3D model with a living screen in it. There is no device yet.
 - Nobody has sold anything with it yet. No real shop, no real payment, and the loud shops were made by a computer: all of that is still to come this week.

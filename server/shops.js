@@ -120,6 +120,10 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     /** Beram says something that nobody has asked for just now. The device that listens speaks. */
     speak(id, text, language, own = false) { open.get(id)?.mouth?.(text, language, own); },
     knows: (id, k) => open.get(id)?.journal.some((e) => e.k === k) ?? false,
+    /** Number k is in the hands of `who`: the newest line it has come on. */
+    begin(id, k, who) { const it = open.get(id); if (!it || !k) return; it.gone?.delete(k); it.hands ??= new Map(); it.hands.delete(k); it.hands.set(k, who); if (it.hands.size > 300) it.hands.delete(it.hands.keys().next().value); },
+    /** Somebody is asked to say number k once more, so what may still come of the first time does not count. -> false: a newer line has it, the old one has nothing to say about it any more */
+    forget(id, k, who) { const it = open.get(id); if (!it || it.hands?.get(k) !== who) return false; (it.gone ??= new Set()).add(k); return true; },
 
     /** A sample shop that nobody here knows, from the copy its phone has kept. Never for shops that are kept on disk. */
     restore(id, key, copy) {
@@ -143,7 +147,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     write: (id, make, reply = null) => alone(id, async (it) => {
       it.used = Date.now();
       const jobs = turn(id, it), before = it.shop, made = await make(before);
-      if (!made || (made.k && it.journal.some((e) => e.k === made.k))) return { before, after: before, entry: null, reply: null, saved: await save(id, it, ...jobs) };
+      if (!made || (made.k && (it.gone?.has(made.k) || it.journal.some((e) => e.k === made.k)))) return { before, after: before, entry: null, reply: null, saved: await save(id, it, ...jobs) };
       const entry = enterOne(id, it, made), answer = reply?.(before, it.shop, entry, entry) ?? null, all = [entry];
       if (answer?.facts.length) all.push(enterOne(id, it, { by: 'beram', facts: answer.facts }));
       const after = it.shop, saved = await save(id, it, ...jobs, add(id, before.day.date, all)); return { before, after, entry, reply: answer, saved };

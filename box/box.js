@@ -13,7 +13,7 @@ const DEAF = { te: 'ఇక్కడ ఇంకా వినలేను. కి�
 const PAY = { te: 'నమూనా చెల్లింపు', hi: 'नमूना भुगतान', ta: 'மாதிரி கட்டணம்', en: 'Pretend to pay' };
 const AGAIN = { te: 'ఇంకోసారి చెప్పండి', hi: 'एक बार फिर बोलिए', ta: 'இன்னொரு தடவை சொல்லுங்க', en: 'Please say that once more' };
 const AWAY = { te: 'ఇంటర్నెట్ కోసం చూస్తున్నాను…', hi: 'इंटरनेट का इंतज़ार…', ta: 'இன்டர்நெட்டுக்காகக் காத்திருக்கேன்…', en: 'Waiting for the internet…' };
-const MINE = { te: 'నా షాపు', hi: 'मेरी दुकान', ta: 'என் கடை', en: 'My shop' };
+const MINE = { te: 'నా షాపు', hi: 'मेरी दुकान', ta: 'என் கடை', en: 'My shop' }, FILM = { te: 'సినిమా', hi: 'फ़िल्म', ta: 'படம்', en: 'The film' };
 const OWNER = { te: 'యజమాని ఫోన్‌తో స్కాన్ చేయండి', hi: 'मालिक के फ़ोन से स्कैन करें', ta: 'உரிமையாளர் ஃபோனில் ஸ்கேன் செய்க', en: 'Scan with the owner\'s phone' };
 const WAIT = { te: 'ఒక్క క్షణం…', hi: 'एक पल…', ta: 'ஒரு நிமிஷம்…', en: 'One moment…' };
 const el = (tag, className, ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.filter((x) => x !== null && x !== undefined && x !== false)); return e; };
@@ -55,7 +55,7 @@ const line = new Line({
   ready: () => { if (mic.open) line.send({ t: 'listen' }); if (scene.classList.contains('lost')) { mark('lost', false); write(...stood); } },
   away: () => { mark('lost', true); mark('busy', false); tell(AWAY); },
   shop: () => { if (door) { clearTimeout(door); door = 0; } }, // the code on the screen has done its work
-  view: ({ view: next }) => { const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = HINT[view.language][1]; document.querySelectorAll('.tongues button').forEach((b) => b.classList.toggle('now', b.dataset.l === view.language)); $('.yours').textContent = MINE[view.language]; } $('.yours').hidden = !view.sample; draw(); print().catch(console.error); },
+  view: ({ view: next }) => { const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = HINT[view.language][1]; document.querySelectorAll('.tongues button').forEach((b) => b.classList.toggle('now', b.dataset.l === view.language)); $('.yours').textContent = MINE[view.language]; $('.movie').textContent = FILM[view.language]; $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = !view.sample; draw(); print().catch(console.error); },
   words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise

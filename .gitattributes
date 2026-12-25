@@ -3,3 +3,6 @@
 *.png binary
 *.stl binary
 *.blend binary
+*.jpg binary
+*.mp4 binary
+*.m4a binary

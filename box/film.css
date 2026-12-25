@@ -1,0 +1,29 @@
+/* A cinema on Beram's own wall: the film in a wooden frame, and under it the languages, as names on a board. */
+:root { --sun: #ffc833; --chalk: #f3efe0; --ink: #13213b; }
+* { box-sizing: border-box; margin: 0; }
+html, body { min-height: 100%; } body { background: #0f3a35 url(/pictures/wall.webp); color: var(--chalk); font-family: 'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', 'Anek Kannada', 'Anek Malayalam', 'Anek Gujarati', 'Anek Bangla', 'Anek Gurmukhi', 'Anek Odia', sans-serif; display: grid; grid-template-rows: auto 1fr; min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; } a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 4px; }
+
+header { --wide: min(94vw, calc((100dvh - 205px) * 16 / 9), 1320px); width: var(--wide); margin: 0 auto; padding: 14px 0 12px; display: flex; align-items: center; gap: 30px; }
+.sign { background: var(--sun); color: #a5331b; font: 800 25px/1 'Anek Telugu'; padding: 11px 16px 5px; border-radius: 5px; box-shadow: 0 3px 0 #0005; }
+.films { display: flex; gap: 24px; } .films button, .try { white-space: nowrap; } .films button { font-size: 19px; font-weight: 600; padding: 8px 0 3px; opacity: .62; border-bottom: 3px solid transparent; } .films .now { opacity: 1; border-color: var(--sun); }
+.try { margin-left: auto; font-weight: 700; font-size: 19px; color: var(--sun); padding: 8px 0 3px; border-bottom: 3px solid #ffc83366; } .try:hover { border-color: var(--sun); }
+
+main { --wide: min(94vw, calc((100dvh - 205px) * 16 / 9), 1320px); width: var(--wide); margin: 0 auto; }
+.film { --edge: clamp(6px, 1vw, 13px); position: relative; box-sizing: content-box; width: calc(100% - 2 * var(--edge)); aspect-ratio: 16 / 9; border: var(--edge) solid #6b3a1d; border-image: linear-gradient(#8d5230, #5a2f17) 1; box-shadow: 0 20px 34px -12px #000a, 0 2px 0 #ffffff1f inset; background: #04070a; overflow: hidden; container-type: inline-size; }
+video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: pointer; }
+.words { position: absolute; left: 4%; right: 4%; bottom: 4.2cqw; text-align: center; font-weight: 600; font-size: clamp(14px, 2.75cqw, 44px); line-height: 1.32; text-wrap: balance; pointer-events: none; transition: bottom .2s; } .words span { background: #05080cd1; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: .16em .5em .02em; border-radius: .16em; } .film.shows .words { bottom: max(52px, 6cqw); } .words:empty { display: none; }
+.knob { position: absolute; inset: 0; margin: auto; width: clamp(74px, 13cqw, 150px); aspect-ratio: 1; background: url(/pictures/knob.webp) center / contain no-repeat; border-radius: 50%; display: grid; place-items: center; filter: drop-shadow(0 10px 18px #000b); transition: opacity .25s, transform .25s; } .knob::after { content: ''; width: 26%; aspect-ratio: .87; background: #3a2404; clip-path: polygon(0 0, 100% 50%, 0 100%); transform: translateX(14%); } .knob:hover { transform: scale(1.05); } .plays .knob { opacity: 0; pointer-events: none; transform: scale(1.3); } .waits .knob { opacity: 0; }
+.bar { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 14px; padding: 22px 16px 9px; background: linear-gradient(#04070a00, #04070ad9); transition: opacity .2s; } .plays:not(.shows) .bar { opacity: 0; } .bar button { width: 30px; height: 30px; } .bar svg { width: 24px; height: 24px; display: block; margin: auto; fill: none; stroke: var(--chalk); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } .cc { opacity: .5; } .cc.on { opacity: 1; } .cc.on path { fill: #f3efe044; }
+time { font: 600 15px 'Anek Latin'; font-variant-numeric: tabular-nums; }
+.way { flex: 1; appearance: none; -webkit-appearance: none; height: 22px; background: none; cursor: pointer; --at: 0%; } .way::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--sun) var(--at), #f3efe04d var(--at)); } .way::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--sun) var(--at), #f3efe04d var(--at)); } .way::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; margin-top: -5px; border-radius: 50%; background: var(--sun); } .way::-moz-range-thumb { width: 15px; height: 15px; border: 0; border-radius: 50%; background: var(--sun); }
+
+.tongues { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; padding: 20px 2px 26px; } .tongues button { font-size: clamp(18px, 1.75vw, 25px); font-weight: 600; line-height: 1.3; padding: 9px 4px 3px; opacity: .74; border-bottom: 3px solid transparent; transition: opacity .15s; } .tongues button:hover { opacity: 1; } .tongues .now { opacity: 1; color: var(--sun); border-color: var(--sun); } .tongues .loads { border-color: #ffc83366; }
+.film:fullscreen { --edge: 0px; width: 100vw; height: 100vh; aspect-ratio: auto; } .film:fullscreen .words { font-size: 2.6vw; }
+
+@media (max-width: 760px) {
+  body { grid-template-rows: auto auto; align-content: start; } header { width: 100%; padding: 14px 16px 6px; gap: 6px 16px; flex-wrap: wrap; } .films { order: 1; width: 100%; } main { width: 100%; } .film { width: 100%; border-left: 0; border-right: 0; } .sign { font-size: 21px; } .films { gap: 22px; } .films button, .try { font-size: 18px; }
+  .tongues { display: grid; grid-template-columns: repeat(3, 1fr); padding: 18px 16px 34px; gap: 8px; } .tongues button { font-size: 20px; padding: 13px 4px 6px; } .bar { padding: 16px 12px 6px; } .words { bottom: 3cqw; font-size: 3.7cqw; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

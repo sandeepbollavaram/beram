@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beram, the film</title>
+<meta name="description" content="A price is talked over, and nobody writes it down. Three minutes about a counter that listens, in eleven languages.">
+<meta property="og:title" content="Beram, the shop counter that listens">
+<meta property="og:description" content="Three minutes, in eleven languages. Choose yours while it plays.">
+<meta property="og:type" content="video.other">
+<meta property="og:url" content="https://beram.bollavaramsandeep.workers.dev/film">
+<meta property="og:image" content="https://beram.bollavaramsandeep.workers.dev/film/poster.jpg">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/pictures/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Telugu:wght@400..800&family=Anek+Devanagari:wght@400..800&family=Anek+Tamil:wght@400..800&family=Anek+Kannada:wght@400..800&family=Anek+Malayalam:wght@400..800&family=Anek+Gujarati:wght@400..800&family=Anek+Bangla:wght@400..800&family=Anek+Gurmukhi:wght@400..800&family=Anek+Odia:wght@400..800&display=swap">
+<link rel="stylesheet" href="/film.css">
+</head>
+<body>
+<header><a class="sign" href="/" lang="te">బేరం</a><nav class="films"><button data-film="story"></button><button data-film="buy"></button></nav><a class="try" href="/"></a></header>
+<main>
+  <figure class="film">
+    <video playsinline preload="metadata"></video>
+    <p class="words" aria-live="off"></p>
+    <button class="knob" aria-label="Play"></button>
+    <div class="bar"><input class="way" type="range" min="0" max="1000" value="0" aria-label="Position"><time></time><button class="cc" aria-label="Subtitles"><svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4z"/></svg></button><button class="big" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  </figure>
+  <nav class="tongues" aria-label="Language"></nav>
+</main>
+<script type="module" src="/film.js"></script>
+</body>
+</html>
