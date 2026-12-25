@@ -14,6 +14,7 @@ import { house, SAFE as HEADERS } from '../server/house.js';
 import { sarvam } from '../server/sarvam.js';
 import { SAFE } from '../server/shops.js';
 import { cellar, common, ledger, phrases } from './cellar.js';
+import { piece } from './film.js';
 import { Socket, wire } from './socket.js';
 
 const MOST = 256_000; // bytes in one message
@@ -69,6 +70,7 @@ export default {
       return env.SHOP.getByName(id, { locationHint: 'apac' }).fetch(request);
     }
     if (pathname === '/money' && request.method === 'POST') { const [, id] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? []; return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
+    if (pathname.endsWith('.mp4')) return piece(await env.ASSETS.fetch(new Request(request.url, { method: request.method })), request.headers.get('range'));
     return env.ASSETS.fetch(request);
   },
 };

@@ -6,7 +6,7 @@
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["nodejs_compat"],
   "build": { "command": "node server/pages.js" },
-  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/line", "/money"] },
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/line", "/money", "/*.mp4"] },
   "durable_objects": { "bindings": [{ "name": "SHOP", "class_name": "Shop" }, { "name": "PURSE", "class_name": "Purse" }, { "name": "VOICE", "class_name": "Voice" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop", "Purse"] }, { "tag": "v2", "new_sqlite_classes": ["Voice"] }],
   "ratelimits": [{ "name": "CALM", "namespace_id": "4830", "simple": { "limit": 60, "period": 60 } }],
