@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>How Beram works</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Telugu:wdth,wght@75..125,400..800&display=swap">
+<style>
+/* One sentence on its way, drawn with chalk on Beram's own wall. docs/how.webp is a photo of this page, served from the root of the repository. */
+* { margin: 0; box-sizing: border-box; } body { background: #0c2b28; }
+main { --mm: 3.75px; position: relative; width: 1800px; height: 1168px; overflow: hidden; font-family: 'Anek Latin', 'Anek Telugu', sans-serif; color: #f3efe0; }
+.wall { position: absolute; left: calc(300px - 300 * var(--mm)); top: calc(1040px - 278 * var(--mm)); width: calc(760 * var(--mm)); height: calc(412 * var(--mm)); background: url(../box/pictures/place.webp) 0 0 / 100% 100%; transform: scaleX(-1); }
+.box { position: absolute; left: calc(300px - 62 * var(--mm)); top: calc(1040px - 188 * var(--mm)); width: calc(124 * var(--mm)); height: calc(188 * var(--mm)); background: url(../box/pictures/box.webp) 0 0 / 100% 100%; }
+#bill { position: absolute; filter: drop-shadow(5px 9px 7px #0008); } .box i { position: absolute; background: 0 0 / 100% 100%; } .screen { position: absolute; background: #fbfaf4; color: #13213b; display: grid; place-items: center; align-content: center; gap: 10px; font: 800 52px/1 'Anek Latin'; } .screen svg { width: 146px; }
+svg.chalk { position: absolute; inset: 0; } .chalk path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+p { position: absolute; white-space: nowrap; line-height: 1.25; text-shadow: 0 1px 2px #0006; } .big { font-weight: 700; font-size: 58px; } .sun { color: #ffc833; } .mid { font-weight: 700; font-size: 34px; } .who { font-weight: 600; font-size: 27px; color: #ffc833; } .t { font-weight: 500; font-size: 25px; opacity: .85; } .else { font-weight: 500; font-size: 25px; color: #ff9d78; }
+.rough { filter: url(#rough); }
+.journal { position: absolute; left: 1096px; top: 486px; width: 430px; padding: 26px 26px 30px; background: linear-gradient(#fdfcf6, #efece0); color: #17191f; transform: rotate(-1.4deg); box-shadow: 0 18px 26px -8px #0009, 0 2px 4px #0005; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), 98% 100%, 96% calc(100% - 7px), 94% 100%, 92% calc(100% - 7px), 90% 100%, 88% calc(100% - 7px), 86% 100%, 84% calc(100% - 7px), 82% 100%, 80% calc(100% - 7px), 78% 100%, 76% calc(100% - 7px), 74% 100%, 72% calc(100% - 7px), 70% 100%, 68% calc(100% - 7px), 66% 100%, 64% calc(100% - 7px), 62% 100%, 60% calc(100% - 7px), 58% 100%, 56% calc(100% - 7px), 54% 100%, 52% calc(100% - 7px), 50% 100%, 48% calc(100% - 7px), 46% 100%, 44% calc(100% - 7px), 42% 100%, 40% calc(100% - 7px), 38% 100%, 36% calc(100% - 7px), 34% 100%, 32% calc(100% - 7px), 30% 100%, 28% calc(100% - 7px), 26% 100%, 24% calc(100% - 7px), 22% 100%, 20% calc(100% - 7px), 18% 100%, 16% calc(100% - 7px), 14% 100%, 12% calc(100% - 7px), 10% 100%, 8% calc(100% - 7px), 6% 100%, 4% calc(100% - 7px), 2% 100%, 0 calc(100% - 7px)); }
+.journal div { display: grid; grid-template-columns: 34px 1fr auto; font-size: 23px; line-height: 1.75; border-bottom: 2px dotted #17191f44; } .journal b { font-weight: 700; } .journal span { opacity: .5; } .journal .now { background: #ffc83366; margin: 0 -10px; padding: 0 10px; }
+.phone { position: absolute; left: 1622px; top: 716px; width: 128px; height: 256px; border-radius: 21px; background: #fff; border: 7px solid #101114; outline: 1px solid #ffffff38; color: #13213b; display: grid; place-items: center; align-content: center; gap: 4px; box-shadow: 0 26px 30px -10px #000a; text-align: center; font: 800 34px/1.1 'Anek Latin'; } .phone small { font: 600 19px/1.2 'Anek Latin'; color: #12695c; }
+</style>
+<main>
+  <div class="wall"></div>
+  <svg class="chalk rough" width="1800" height="1168" viewBox="0 0 1800 1168"><defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></defs><g id="lines"></g></svg>
+  <div class="box"><i id="hears"></i><i id="open"></i><div class="screen"><svg id="code"></svg>₹76</div><canvas id="bill"></canvas></div>
+
+  <p class="t" style="left:560px;top:66px">somebody says</p>
+  <p class="big" style="left:560px;top:206px">రెండు కిలోలు ఇవ్వండి</p>
+  <p class="who" style="left:560px;top:284px">Saaras</p><p class="t" style="left:650px;top:286px">writes it down, word by word</p>
+  <p class="else" style="left:560px;top:322px">silent? Asked a second way</p>
+
+  <p class="big" style="left:1226px;top:206px">tomato, 2 kg</p>
+  <p class="who" style="left:1226px;top:284px">Rules</p><p class="t" style="left:1300px;top:286px">know every number</p>
+  <p class="who" style="left:1404px;top:56px">Sarvam-105B</p><p class="t" style="left:1404px;top:90px">for words they do not know</p>
+  <p class="else" style="left:1404px;top:124px">slow? A second mind</p>
+
+  <div class="journal"><div><span>13</span>టమాటా ఎంత?<b>₹40</b></div><div><span>14</span>35కి ఇస్తారా?<b>₹35</b></div><div><span>15</span>Beram<b>₹38</b></div><div class="now"><span>16</span>2 కిలోలు ఇవ్వండి<b>2 kg</b></div></div>
+  <p class="who" style="left:1110px;top:742px">Journal</p><p class="t" style="left:1204px;top:744px">nothing is erased</p>
+  <p class="else" style="left:1110px;top:780px">power cut? Read again</p>
+
+  <p class="mid sun" style="left:560px;top:486px">76 రూపాయలు. ఇంకేం కావాలి?</p>
+  <p class="who" style="left:560px;top:640px">Bulbul</p><p class="t" style="left:642px;top:642px">answers, 0.8 s after the last word</p>
+  <p class="else" style="left:560px;top:678px">mute? The box has kept its voice</p>
+
+  <div class="phone">₹76<small>received</small></div>
+  <p class="t" style="left:1604px;top:640px">the owner's<br>phone</p>
+  <p class="else" style="left:560px;top:764px">No Wi-Fi? Every sentence waits, and counts once</p>
+</main>
+<script type="module">
+import { qr, qrPath } from '../core/qr.js';
+const HEARD = [.07, .09, .09, .1, .15, .2, 1, .98, .87, .91, .67, .6, .84, .58, .37, .19, .08, .03, .02, .01, .01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .11, .43, .5, .37, .77, .87, .81, .78, .67, .76, .89, .91, .65, .77, .9, .64, .42, .17, .16, .18, .79, .84, .6, .46, .49, .46, .56, .47, .54, .51, .64, .57, .61, .8, .79, .67, .49, .27, .18, .21, .39, .47, .39, .32, .34, .24, .17, .1, .15, .05, .04, .01, 0];
+const SAID = [.18, .44, .55, .67, .6, .13, .51, .68, .62, .29, .56, .62, .21, .43, .64, .65, .69, .61, .42, .53, .34, .47, .11, .18, .42, .3, .21, .16, .05, .01, 0, 0, .53, 1, .47, .67, .98, .9, .94, .79, .73, .5, .14, 0, .01, 0, 0, .01, 0, .35, .61, .36, .35, .38, .34, .02, .36, .33, .27, .27, .22, .14, .06, 0, 0, .01, .12, .51, .41, .51, .51, .35, .3, .22, .24, .19, .29, .1, .08, .27, .28, .37, .25, .14, .16, .11, .13, .09];
+const at = await (await fetch('../box/pictures/box.json')).json(), $ = (s) => document.querySelector(s), lay = (node, r, url) => { Object.assign(node.style, { left: `${r.x / at.width * 100}%`, top: `${r.y / at.height * 100}%`, width: `${r.w / at.width * 100}%`, height: `${r.h / at.height * 100}%` }); if (url) node.style.backgroundImage = `url(../box/pictures/${url}.webp)`; };
+lay($('#hears'), at.top, 'hears'); lay($('#open'), at.low, 'open'); lay($('.screen'), at.screen);
+const rows = qr('upi://pay?pa=sample@upi&pn=Sri%20Lakshmi&am=76.00&cu=INR&tn=2026-12-25-1'); $('#code').setAttribute('viewBox', `0 0 ${rows.length} ${rows.length}`); $('#code').innerHTML = `<path d="${qrPath(rows)}" fill="#0b1424" shape-rendering="crispEdges"/>`;
+const wave = (list, x, y, step, high, color) => list.map((v, i) => `<path d="M${x + i * step} ${y - Math.max(1.5, v * high)}V${y + Math.max(1.5, v * high)}" stroke="${color}" stroke-width="3.6"/>`).join('');
+const line = (d, color = '#f3efe0', dash = '') => `<path d="${d}" stroke="${color}" stroke-width="4" ${dash && `stroke-dasharray="${dash}"`}/>`, tip = (x, y, a, color = '#f3efe0') => `<path d="M-16 -10L0 0L-16 10" transform="translate(${x} ${y}) rotate(${a})" stroke="${color}" stroke-width="4"/>`;
+$('#lines').innerHTML = line('M442 392C480 330 480 152 548 152', '#ffc833') + wave(HEARD, 562, 152, 6, 44, '#ffc833') + line('M1078 152C1130 152 1130 238 1196 240') + tip(1200, 240, 4)
+  + line('M1330 196C1330 130 1342 104 1384 102', '#f3efe0', '3 13') + tip(1390, 102, 0) + line('M1580 240C1690 250 1700 420 1548 524') + tip(1542, 528, 146)
+  + line('M1088 566C1056 562 1066 512 1030 511', '#ffc833') + tip(1024, 511, 182, '#ffc833') + wave(SAID, 562, 588, 5.3, 38, '#ff8f3f') + line('M548 588C490 588 480 640 452 700', '#ff8f3f') + tip(449, 706, 118, '#ff8f3f') + line('M1606 830C1570 830 1566 680 1540 668') + tip(1534, 664, 205);
+const { Paper, printed } = await import('../box/paper.js'), bill = { no: 7, status: 'paid', how: 'phone', total: 76, was: null, at: Date.parse('2026-12-25T08:20:00+05:30'), lines: [{ good: 'tomato', names: { te: 'టమాటా' }, unit: 'kg', qty: 2, price: 38, amount: 76 }] };
+lay($('#bill'), at.slot); $('#bill').style.height = ''; new Paper($('#bill')).print(await printed({ bill, language: 'te', name: 'శ్రీ లక్ష్మి కూరగాయలు' }));
+</script>
+</html>
