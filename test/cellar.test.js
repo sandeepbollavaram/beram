@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { cellar, ledger, phrases } from '../cloud/cellar.js';
+import { cellar, common, ledger, phrases } from '../cloud/cellar.js';
 import { shops } from '../server/shops.js';
 
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')), room = () => { const db = new DatabaseSync(':memory:'); return { exec: (what, ...with_) => { const all = db.prepare(what).all(...with_); return { toArray: () => all }; } }; };
@@ -20,7 +20,13 @@ test('a room holds one shop, and nobody moves in on top of it', async () => {
   await assert.rejects(() => other.create({ ...kind, name: 'B', language: 'te' }, 'shop-0002')); assert.equal((await shops({ store: cellar(sql), idle: 0 }).load('shop-0001')).shop.name, 'A');
 });
 test('spoken sentences: the newest stay', () => {
-  const sql = room(); let now = 0; const kept = phrases(sql, () => ++now); for (let i = 0; i < 170; i++) kept.keep(`te ${i}`, [Buffer.alloc(3000, i), Buffer.alloc(9000, i)]); kept.keep('short', [Buffer.alloc(10)]);
+  const sql = room(); let now = 0; const kept = phrases(sql, { clock: () => ++now }); for (let i = 0; i < 181; i++) kept.keep(`te ${i}`, [Buffer.alloc(3000, i), Buffer.alloc(9000, i)]); kept.keep('short', [Buffer.alloc(10)]);
   assert.deepEqual([kept.get('te 0'), kept.get('short')], [null, null]); assert.deepEqual([Buffer.concat(kept.get('te 169')).length, kept.get('te 169')[0][0]], [12000, 169]);
+});
+test('a sentence without a name is paid for once, one with a name does not leave the shop', async () => {
+  const all = phrases(room()), far = () => ({ whole: async (k) => all.whole(k), keep: async (k, sound) => all.keep(k, [Buffer.from(sound)]) }), one = common(phrases(room()), far), two = common(phrases(room()), far), wait = () => new Promise((r) => { setTimeout(r, 10); });
+  one.keep('te 72', [Buffer.alloc(9000, 7)], false); one.keep('te Sita 72', [Buffer.alloc(5000, 8)], true); await wait();
+  assert.equal(Buffer.concat(await two.get('te 72', false)).length, 9000); assert.deepEqual([await two.get('te Sita 72', true), await two.get('te Sita 72', false)], [null, null]); assert.equal((await one.get('te Sita 72', true))[0][0], 8);
+  const lost = common(phrases(room()), () => ({ whole: () => new Promise(() => {}), keep: async () => { throw new Error('away'); } }), 30), before = Date.now(); assert.equal(await lost.get('te 72', false), null); assert.ok(Date.now() - before < 200, 'Beram does not wait for it');
 });
 test('what a day has cost', () => { const book = ledger(room()); assert.equal(book.get('2026-12-25'), 0); book.add('2026-12-25', 1.5); assert.equal(book.add('2026-12-25', 1), 2.5); assert.equal(book.get('2026-12-26'), 0); });

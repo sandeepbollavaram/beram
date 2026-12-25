@@ -10,6 +10,8 @@ import { paid } from '../core/money.js';
 import { names, think } from './mind.js';
 
 const MOMENT = 3000; // milliseconds to say "no" before a bill is closed
+/** Is there somebody's name in what Beram says? Then the sound of it does not leave the shop. */
+const named = (plan) => Boolean(plan?.name);
 const LATE = 30_000; // so long Beram waits for a payment before it says that nothing has come
 
 export function counters({ rooms, state = null }) {
@@ -28,7 +30,7 @@ export function counters({ rooms, state = null }) {
     };
   }
 
-  const aloud = (id, shop, plan) => { const l = tongues.get(id) ?? shop.language; rooms.speak(id, say(plan, l), l); };
+  const aloud = (id, shop, plan) => { const l = tongues.get(id) ?? shop.language; rooms.speak(id, say(plan, l), l, named(plan)); };
   /** After "he gave the money": if nobody objects, the bill is closed. The server watches the clock, so it also works when the page is gone. */
   function watch(id, shop) {
     const { closing } = shop, name = `${id} ${closing?.n}`; if (!closing || watched.has(name)) return;
@@ -53,7 +55,7 @@ export function counters({ rooms, state = null }) {
 
   return {
     view, books,
-    /** A sentence. office: it was said on the owner's page, far from the customers. -> { text, language } to be spoken, or null */
+    /** A sentence. office: it was said on the owner's page, far from the customers. -> { text, language, own } to be spoken, or null. own: a name is in it */
     async sentence(id, text, { by = null, k = null, before = [], shop, service = null, office = false }) {
       const meant = await think(text, shop, { service, by, before }); if (office) meant.facts = meant.facts.map((f) => (f.do === 'price' ? { do: 'tag', good: f.good, rupees: f.rupees } : ['want', 'more'].includes(f.do) ? { do: 'stock', good: f.good, qty: f.qty } : f));
       const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
@@ -63,10 +65,10 @@ export function counters({ rooms, state = null }) {
       const did = meant.facts.some((f) => !f.nod);
       if (!plan) return { text: null, language, did, saved };
       const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn);
-      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, did, saved };
+      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, own: named(plan), did, saved };
     },
     /** A button, or the owner's page. */
-    async press(id, facts, { by = null, k = null } = {}) { const { after, plan, saved } = await write(id, () => ({ by, ...(k && { k }), facts })); return { text: plan && say(plan, after.language), language: after.language, saved }; },
+    async press(id, facts, { by = null, k = null } = {}) { const { after, plan, saved } = await write(id, () => ({ by, ...(k && { k }), facts })); return { text: plan && say(plan, after.language), language: after.language, own: named(plan), saved }; },
     /** The shop has just opened under its own name. */
     open: (id) => { show(id, rooms.look(id)); },
     /** The server was away: a bill that was about to close still does. */

@@ -4,6 +4,8 @@
 
 ![A customer asks for tomatoes in Telugu and offers 35. The box says 38. While the customer still speaks, two kilos appear on the bill. At the end the payment code stands on the screen, and the printed bill comes out in front and hangs over the edge of the counter](docs/talk.webp)
 
+**Try it: [beram.bollavaramsandeep.workers.dev](https://beram.bollavaramsandeep.workers.dev).** Touch the box and bargain in Telugu, Hindi, Tamil or English, or type.
+
 [The same with sound](docs/talk.mp4). The page and the services are real, the voices of the customer and the owner are computer voices.
 
 Small shops sell loose goods at a price that is talked over. Billing software wants that price typed in. Beram listens to both people, follows the price until they agree, shows the payment code and prints the bill. When nobody is at the counter it sells by itself, and never below the lowest price the owner allows. Nobody touches a key.
@@ -84,7 +86,7 @@ Every number from 1 to 199, in four languages and with everything that can hang 
 
 `node sim/play.js 1000` plays invented mornings: customers who bargain, take three things in one breath and change their minds, and an owner in between. Whoever invents a story knows its end, so every bill, price, stock and debt can be checked. On 25 December 2026: 10,000 mornings, 151,000 sentences, no mistake, with the rules alone. That only shows that the arithmetic of a talk is right. The sentences are ours, put together by chance; real people will find others.
 
-`node sim/talk.js` asks for sentences as people really say them ("then I might as well close the shop" is a no). Each list was written before anybody looked how Beram would do. Only the first try is an honest number; afterwards the mistakes were repaired in principle, never sentence by sentence. The fifth list taught Beram to hear part by part: "drop the onions, make the tomatoes three kilos and tell me the total" are three wishes, and each finds the shop as the one before has left it.
+`node sim/talk.js` asks for sentences as people really say them ("then I might as well close the shop" is a no). Each list was written before anybody looked how Beram would do. Only the first try is an honest number; afterwards the mistakes were repaired in principle, never sentence by sentence. The fifth list taught Beram to hear part by part: "drop the onions, make the tomatoes three kilos and tell me the total" are three wishes, and each finds the shop as the one before has left it. The sixth list is the most important one: a sentence that is missed gets said again, but a bag that turns into a kilo of onions costs somebody money. The bill only moves when somebody has said what for.
 
 | list | sentences | right at the first try | now |
 |---|---|---|---|
@@ -93,6 +95,8 @@ Every number from 1 to 199, in four languages and with everything that can hang 
 | 3 | 64 | 47 (73 %) | 64 |
 | 4 | 48 | 38 (79 %) | 47 |
 | 5, two or three wishes in one breath | 40 | 25 (63 %) | 40 |
+| 6, nothing is sold: a bag, change, a phone call, last month's price | 48 | 33 (69 %) | 48 |
+| 7, the same with new sentences, to see whether the repair was real | 24 | 23 (96 %) | 24 |
 
 The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)). When a Telugu shop hears the Hindi, Tamil and English ones, its ear writes them down as they sound ("థైలీ దే దోగి క్యా"): 25 of 33 at first, 31 now.
 

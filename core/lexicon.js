@@ -33,7 +33,7 @@ for (const l of Object.values(LANGUAGES)) {
     if (l.half) learn(word + l.half, is('amount', { unit, qty: 1.5 })); // కిలోన్నర
     for (const [part, qty] of Object.entries(l.parts)) if (qty < 1 && unit === 'kg') learn(part + word, is('amount', { unit, qty })); // అరకిలో
   }
-  for (const [s, words] of Object.entries(l.signs)) for (const word of list(words)) learn(word, is('sign', { s }));
+  for (const [s, words] of Object.entries(l.signs)) for (const word of list(words)) { learn(word, is('sign', { s })); if (/ाओ$/.test(word)) learn(word.replace(/ाओ$/, 'ावु'), is('sign', { s })); } // a Telugu ear hears जाओ as జావు
   for (const k of ['money', 'cash', 'gave', 'joined', 'pending', 'alone', 'fill']) for (const word of list(l[k])) learn(word, is(k));
   for (const word of list(l.came)) learn(word, is('landed')); // money that has arrived, says the owner
   for (const word of list(l.wired)) learn(word, is('wired')); // sent through the phone, nothing else can be meant

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { goodsIndex } from '../core/lexicon.js';
-import { hear, split } from '../core/hear.js';
+import { hear, pieces, split } from '../core/hear.js';
 
 const { goods } = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
 const shelf = { goods: new Map(goods.map((g) => [g.id, g])), index: goodsIndex(goods) };
@@ -53,3 +53,15 @@ test('commas, fractions and endings that stand alone', () => {
   assert.deepEqual(split('2,500 రూపాయలు, 40-కి').words.map((w) => [w.text, w.cut, w.glued]), [['2,500', false, false], ['రూపాయలు', false, false], ['40', true, false], ['కి', false, true]]);
   assert.equal(facts('1/2 కిలో వంకాయ'), 'want brinjal 0.5');
 });
+
+test('nothing is sold: the bill does not move', () => {
+  const none = (text, topic = 'onion', more = {}) => { const r = hear(text, now(topic, { bargained: () => true, ...more }), shelf); assert.deepEqual([r.facts, r.nothing], [[], true], text); };
+  for (const text of ['ఒక కవర్ ఇవ్వండి', 'రెండు కవర్లలో పెట్టండి', 'थैली दे दोगी क्या?', 'एक थैली और दे दो, यह फट जाएगी', 'ज़रा पानी पिला दो', 'स्कूटर हटा लो भैया, गाड़ी आ रही है', 'ஒரு பை குடுங்க', 'Can I have a bag?']) none(text); // things that are not for sale
+  for (const text of ['వంద రూపాయలకి చిల్లర ఉందా?', 'ఈ నోటు చినిగింది, వేరేది ఇవ్వండి', 'यह नोट फटा हुआ है, दूसरा दीजिए', 'நூறு ரூபாய்க்கு சில்லறை இருக்கா?', 'Do you have change for five hundred?']) none(text);
+  for (const text of ['పోయిన నెల ఇవే అరవై ఉండేవి', 'पिछले हफ़्ते यही साठ का था', 'போன வாரம் இதே அறுபது இருந்துச்சு', 'They were sixty last month']) none(text, 'tomato'); // old prices
+});
+test('and what is sold still gets onto it', () => table([
+  ['ఒక కిలో కవర్‌లో వెయ్యండి', 'want tomato 1', 'tomato'], ['రెండు కిలోలు ఇవ్వండి, కవర్‌లో పెట్టండి', 'want tomato 2', 'tomato'], ['మొత్తం ఎంత అయింది?', 'code'], ['कुल कितना हुआ?', 'code'],
+  ['పోయిన వారం ముప్పై ఉండేవి', 'price tomato 30 customer', 'tomato', { bargained: () => true }], ['మూడు కిలోలకి వంద తీసుకో', 'price tomato 33.333333333333336 customer, want tomato 3', 'tomato', { bargained: () => true }],
+]));
+test('a phone is no three quarters', () => { for (const word of ['ఫోన్', 'फ़ोन', 'போன்', 'போன', 'phone']) assert.deepEqual(pieces(split(`${word} ఉంది`).words, shelf.index).filter((p) => p.k !== 'known' && p.k !== 'unknown' && p.k !== 'sign'), [], word); assert.equal(facts('पौन किलो प्याज', 'onion'), 'want onion 0.75'); });

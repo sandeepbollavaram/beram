@@ -1,8 +1,8 @@
 // What does Beram make of the sentences in sim/sentences.js? The rules read them first, the rest goes to the language
 // model. Answers are kept in data/minds, so only new questions cost something.
 //
-//   node sim/talk.js all [first … fifth]      with the model (needs a key; the first run costs about half a rupee)
-//   node sim/talk.js rules [first … fifth]    how far do the rules come alone?
+//   node sim/talk.js all [first … seventh]      with the model (needs a key; the first run costs about half a rupee)
+//   node sim/talk.js rules [first … seventh]    how far do the rules come alone?
 //   node sim/talk.js all third third              the same sentences, spoken in loud shops: see sim/spoken.js. third-te: a
 //                                                  Telugu shop has heard the Hindi, Tamil and English ones
 

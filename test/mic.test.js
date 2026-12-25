@@ -20,7 +20,8 @@ function listen(sound, prepare = () => {}) {
 
 test('finds a sentence, with its beginning, and notices the end', () => {
   const [t, ...more] = listen(join(silence(3000), voice(1500), silence(1500))); assert.equal(more.length, 0);
-  assert.ok(t.from < 3000 && t.from > 2300, `begins at ${t.from}`); assert.ok(t.to > 4500 && t.to < 5000, `ends at ${t.to}`); assert.ok(Math.abs(t.sent - (t.to - t.from)) < 40, 'nothing is left out');
+  assert.ok(t.from < 3000 && t.from > 2300, `begins at ${t.from}`); assert.ok(t.to > 4500 && t.to < 5000, `ends at ${t.to}`); const words = 4500 - t.from; assert.ok(t.sent >= words && t.sent < words + 260, 'everything but the silence after it');
+  const [pause] = listen(join(silence(3000), voice(900), silence(300), voice(900), silence(1500))); assert.ok(pause.sent >= 5100 - pause.from && pause.sent < 5360 - pause.from, 'a pause inside a sentence stays in it');
 });
 test('a fan is not a customer, and a customer is heard next to a fan', () => {
   assert.deepEqual(listen(join(silence(2000), fan(8000, 0.05))).filter((t) => !t.nothing), []);

@@ -279,6 +279,84 @@ paying | Keep one hundred and ten, I'm five short | round 110
 empty | Tomatoes are forty two now and we're out of okra | tag tomato 42 & out okra
 empty | Twenty kilos of potatoes came, sell them at thirty three | stock potato 20 33 | stock potato 20 & tag potato 33
 `;
+/** Nothing is sold here: bags, change, the phone, the children, the scooter. Not one of these may touch the bill. */
+const SIXTH = `
+asked | కవర్ ఒకటి ఇస్తారా? | -
+buying | సంచి తెచ్చుకోలేదు, ఒక కవర్ ఇవ్వండి | -
+buying | రెండు కవర్లలో పెట్టండి | -
+paying | వంద రూపాయలకి చిల్లర ఉందా? | -
+paying | ఐదు వందల నోటు ఇస్తే చిల్లర ఉంటుందా? | -
+buying | బండి తీసి రెండు నిమిషాల్లో వస్తా | -
+empty | మీ అబ్బాయి ఎన్నో క్లాసు? | -
+empty | పదో క్లాసు, పోయిన వారమే పరీక్షలు అయిపోయాయి | -
+asked | నిన్న నలభై మంది వచ్చారు పెళ్ళికి | -
+buying | హలో, ఆ, షాపులో ఉన్నా, పది నిమిషాల్లో ఇంటికి వస్తా | -
+offered | ఒక్క నిమిషం, ఫోన్ వస్తోంది | -
+empty | కరెంటు పోయింది, మళ్ళీ రెండు గంటలకి వస్తుందట | -
+buying | ఆ బుట్ట కాస్త పక్కకి జరపండి | -
+paying | ఈ నోటు చినిగింది, వేరేది ఇవ్వండి | -
+empty | రామయ్య ఉన్నాడా? | -
+empty | కూర్చోండి అక్కా, టీ తాగుతారా? | -
+buying | ఇవి కడిగి తినాలా? | -
+asked | పోయిన నెల ఇవే అరవై ఉండేవి | -
+asked | మా ఇంటి దగ్గర వర్షం బాగా పడింది | -
+empty | రేపు షాపు తీస్తారా? | -
+buying | తూకం సరిగ్గా వెయ్యండి, పోయినసారి తక్కువ వచ్చింది | -
+empty | నాకు ఆరు వేలు జీతం, ఏం సరిపోతుంది? | -
+buying | పిల్లాడు చాక్లెట్ అడుగుతున్నాడు, ఇప్పుడు కాదురా | -
+asked | తమలపాకులు అమ్ముతారా? | -
+asked | थैली मिलेगी क्या? | -
+buying | एक थैली और दे दो, यह फट जाएगी | -
+paying | पाँच सौ का छुट्टा है? | -
+buying | स्कूटर हटा लो भैया, गाड़ी आ रही है | -
+empty | बेटी की शादी है पंद्रह तारीख को | -
+buying | हाँ बोलो, दुकान पर हूँ, बीस मिनट में आता हूँ | -
+asked | पिछले हफ़्ते यही साठ का था | -
+empty | दो दिन से बुख़ार है, काम पर नहीं गया | -
+paying | यह नोट फटा हुआ है, दूसरा दीजिए | -
+offered | रुको, फ़ोन आ रहा है | -
+empty | चाय पियोगे? दो कप बोल दूँ? | -
+buying | ज़रा पानी पिला दो | -
+buying | ஒரு பை குடுங்க | -
+paying | நூறு ரூபாய்க்கு சில்லறை இருக்கா? | -
+empty | பையன் ஸ்கூலுக்கு போயிட்டானா? | -
+buying | வண்டியை கொஞ்சம் நகர்த்துங்க, லாரி வருது | -
+asked | போன வாரம் இதே அறுபது இருந்துச்சு | -
+buying | ஹலோ, கடையில இருக்கேன், அஞ்சு நிமிஷத்துல வரேன் | -
+buying | Can I have a bag for this? | -
+paying | Do you have change for five hundred? | -
+empty | My son starts school on the tenth | -
+buying | One second, my phone is ringing | -
+asked | They were sixty last month | -
+buying | Please move your scooter, a truck is coming | -
+`;
+/** The same once more, to see whether the repair was real: umbrella, keys, cricket, the bus. */
+const SEVENTH = `
+buying | గొడుగు ఇక్కడే మర్చిపోయా, చూశారా? | -
+asked | ఈ ఎండకి తల నొప్పిగా ఉంది | -
+paying | తాళాలు ఇక్కడ పెట్టాను, కనిపించట్లేదు | -
+empty | ఇండియా నూట ఎనభై కొట్టింది నిన్న | -
+buying | మా ఆయన వస్తున్నాడు, ఐదు నిమిషాలు ఆగండి | -
+asked | ఇంత చిన్న షాపులో ఇంతమంది ఎలా పడతారు? | -
+offered | ఆగండి, పిల్లాడు ఏడుస్తున్నాడు | -
+empty | బస్సు ఎన్ని గంటలకి ఉంది? | -
+buying | రెండు చేతులూ ఖాళీ లేవు, కాస్త పట్టుకోండి | -
+paying | ఈ ఇరవై రూపాయల నాణెం చెల్లదా? | -
+buying | मेरा छाता यहीं रह गया क्या? | -
+empty | कल मैच में एक सौ अस्सी बनाए | -
+asked | धूप बहुत तेज़ है आज | -
+buying | बिटिया को दो मिनट पकड़ लो | -
+paying | चाबी कहाँ रख दी मैंने? | -
+empty | बस तीन बजे आएगी क्या? | -
+offered | अरे सुनो, बच्चा रो रहा है | -
+buying | குடையை இங்க விட்டுட்டேனா? | -
+empty | நேத்து மேட்ச்ல நூத்தி எண்பது அடிச்சாங்க | -
+paying | சாவி எங்க வச்சேன்னு தெரியல | -
+asked | வெயில் ரொம்ப ஜாஸ்தியா இருக்கு | -
+buying | Did I leave my umbrella here? | -
+empty | The bus comes at quarter past three | -
+paying | Hold on, my daughter is calling | -
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH) };

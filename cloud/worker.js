@@ -3,15 +3,17 @@
 //   Shop    a room for each shop (a Durable Object). It keeps the shop's journal in a small database of its own. When nobody
 //           speaks it falls asleep, with all lines still open, and costs nothing; the next word wakes it up
 //   Purse   one for all: what the day has cost so far
+//   Voice   eight for all: what Beram has said in any shop, as long as nobody's name is in it
 //
 // Whatever happens in a shop happens in one place, so a counter and three phones never disagree.
 
+import { createHash } from 'node:crypto';
 import { DurableObject } from 'cloudflare:workers';
 import { health } from '../server/health.js';
 import { house, SAFE as HEADERS } from '../server/house.js';
 import { sarvam } from '../server/sarvam.js';
 import { SAFE } from '../server/shops.js';
-import { cellar, ledger, phrases } from './cellar.js';
+import { cellar, common, ledger, phrases } from './cellar.js';
 import { Socket, wire } from './socket.js';
 
 const MOST = 256_000; // bytes in one message
@@ -23,7 +25,7 @@ export class Shop extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); const { sql } = ctx.storage, { SARVAM_API_KEY: key, SARVAM_HOST: host, RUPEES_A_DAY: day = '60', RUPEES_A_GUEST: guest = '5' } = env, state = health(); this.lines = new Map();
     this.home = house({
-      state, store: cellar(sql), spoken: phrases(sql), idle: 0, limits: { day: Number(day), guest: Number(guest), ledger: ledger(sql), store: () => env.PURSE.getByName('all') },
+      state, store: cellar(sql), idle: 0, spoken: common(phrases(sql), (key) => env.VOICE.getByName(`voice ${createHash('sha1').update(key).digest()[0] % 8}`)), limits: { day: Number(day), guest: Number(guest), ledger: ledger(sql), store: () => env.PURSE.getByName('all') },
       service: key ? sarvam({ key: key.trim(), Socket, report: state.report, patience: { rest: REST }, ...(host && { host, secure: false }) }) : null,
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}')); // "is anybody there?" wakes nobody up
@@ -49,6 +51,12 @@ export class Purse extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.book = ledger(ctx.storage.sql); }
   /** One server has spent so much more. -> what all have spent on this day */
   add(day, rupees) { return rupees > 0 ? this.book.add(day, rupees) : this.book.get(day); }
+}
+
+export class Voice extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.kept = phrases(ctx.storage.sql, { most: 4000 }); }
+  whole(key) { const all = this.kept.whole(key); return all && new Uint8Array(all); }
+  keep(key, sound) { this.kept.keep(key, [Buffer.from(sound)]); }
 }
 
 export default {

@@ -87,12 +87,14 @@ export function check(answer, text, shop) {
   const shelf = shelfOf(shop), list = pieces(split(text).words, shelf.index), numbers = list.flatMap((p) => [p.v, p.qty]).filter((n) => n > 0), all = letters(text);
   const said = (n) => Number(n) > 0 && numbers.some((x) => Math.abs(x - Number(n)) < 1e-6);
   const goodOf = (g) => {
-    if (!g) return { good: shop.topic ?? undefined, silent: true };
+    if (!g) return { good: shop.topic ?? undefined, silent: true, unnamed: true };
     const words = String(g).trim().split(/\s+/), id = shop.goods.find((x) => x.id === g)?.id ?? goodAt(words, 0, shelf.index)?.ids[0], named = list.some((p) => p.k === 'good' && p.ids.includes(id));
-    if (id && (named || id === shop.topic || shop.bill.lines.some((l) => l.good === id))) return { good: id };
+    if (id && (named || id === shop.topic || shop.bill.lines.some((l) => l.good === id))) return { good: id, unnamed: !named };
     return (letters(String(g)).length > 2 && all.includes(letters(String(g)))) || (bones(String(g)).length > 2 && bones(text).includes(bones(String(g)))) ? { stranger: String(g) } : { wrong: true };
   };
-  const facts = [], lost = [], strange = [];
+  const facts = [], lost = [], strange = [], is = (...signs) => list.some((p) => signs.some((s) => p.is?.has(s)));
+  const beside = (n) => list.some((p, i) => p.k === 'unknown' && (numbers.length ? [list[i - 1], list[i + 1]].some((x) => (['number', 'loose'].includes(x?.k) || (x?.k === 'amount' && !x.unit)) && (x.v ?? x.qty) === n) : n === 1)); // "two agarbatti": the two belongs to a thing we do not know
+  const priced = (g, n, by) => { const now = moment(shop).price(g.good), first = shelf.goods.get(g.good)?.price ?? now; return !g.unnamed || numbers.some((q) => q > 1 && q !== n && n / q <= now) || (by === 'customer' ? n <= now : n <= Math.max(first, now) || is('set', 'cost', 'day', 'cannot', 'no')); }; // nobody offers more than is asked
   for (const f of raw.do.slice(0, 10)) {
     const g = goodOf(f?.good), rupees = Number(f?.rupees), name = f?.name && person(f.name, text, shop), kind = f?.do;
     const keep = (more = {}) => facts.push({ do: kind, ...more }), miss = () => lost.push(kind);
@@ -102,6 +104,8 @@ export function check(answer, text, shop) {
       const qty = kind === 'stock' && said(f.qty) ? Number(f.qty) : null, fact = tidy({ do: 'new', name: asSaid(g.stranger, text), ...(qty && { qty, unit: f.unit ?? 'kg' }), ...(said(rupees) && { rupees }) });
       if (fact && (qty || fact.rupees)) facts.push(fact); else miss(); continue;
     }
+    if (kind === 'undo' && !is('undo', 'no', 'cannot', 'instead', 'only', 'stays')) continue;
+    if (g.unnamed && ((kind === 'drop' && !is('no', 'less', 'enough', 'instead', 'cannot', 'undo')) || (['want', 'more', 'only'].includes(kind) && beside(Number(f.qty ?? 1))) || (kind === 'price' && (shop.bill.status === 'paying' || !priced(g, rupees, f.by))))) continue; // the bill only moves when somebody has said what for
     if (['want', 'more', 'only', 'stock'].includes(kind)) { const qty = g.good && !g.wrong && (kind !== 'stock' || !g.silent) ? amount() : null; if (qty) keep({ good: g.good, qty, ...(kind === 'stock' && said(rupees) && { rupees }) }); else miss(); } else if (['price', 'worth', 'tag', 'floor'].includes(kind)) { if (g.good && !g.wrong && said(rupees)) keep({ good: g.good, rupees, ...(kind === 'price' && { by: f.by === 'customer' ? 'customer' : 'shop' }) }); else miss(); } else if (['drop', 'ask', 'out'].includes(kind)) { if (g.good && !g.wrong) keep({ good: g.good }); else if (kind === 'drop') facts.push({ do: 'no' }); else miss(); } else if (kind === 'cheaper') keep(g.good && !g.wrong ? { good: g.good } : {});
     else if (['yes', 'refuse', 'no', 'code', 'undo', 'next', 'print'].includes(kind)) keep();
     else if (kind === 'paid') keep({ how: f.how === 'phone' ? 'phone' : f.how === 'cash' ? 'cash' : shop.bill.way ?? 'cash' });

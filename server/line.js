@@ -131,17 +131,18 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms());
     if (reply.saved && t.k) send({ t: 'done', k: t.k }); // what is not on the disk yet stays with the device as well
     if (reply.did && !t.typed) send({ t: 'meant' });
-    if (reply.text) speak(reply.text, reply.language, /\s/.test(text.trim()) ? 0 : 650); // after a single word people mostly go on: "all right … two kilos"
+    if (reply.text) speak(reply.text, reply.language, /\s/.test(text.trim()) ? 0 : 650, reply.own); // after a single word people mostly go on: "all right … two kilos"
   }
-  async function speak(text, language, pause) {
+  /** own: somebody's name is in it, so nobody else may have the sound of it. */
+  async function speak(text, language, pause, own = false) {
     if (!room.shop.settings.voice) { send({ t: 'say', text }); return; }
-    saying.stop(); let on = true; const now = saying = { text: '', until: 0, stop: () => { on = false; } };
-    await new Promise((r) => { setTimeout(r, pause); }); if (!on || (pause && (turn || waiting.length))) return;
-    const key = `${language} ${text}`, old = spoken.get(key), kept = []; now.text = text; now.until = clock() + 1500; send({ t: 'say', text, language: LANGUAGES[language].speech, rate: VOICE_RATE });
+    saying.stop(); let on = true; const now = saying = { text: '', until: 0, stop: () => { on = false; } }, key = `${language} ${text}`, known = Promise.resolve(spoken.get(key, own)).catch(() => null), kept = [];
+    await new Promise((r) => { setTimeout(r, pause); }); const old = await known; if (!on || (pause && (turn || waiting.length))) return;
+    now.text = text; now.until = clock() + 1500; send({ t: 'say', text, language: LANGUAGES[language].speech, rate: VOICE_RATE });
     let begun = 0, long = 0;
     try {
       for await (const part of old ?? (mine && !mine.empty() ? mine.voice(text, LANGUAGES[language].speech) : [])) { if (!on || !line.open) break; begun ||= clock(); long += part.length / 2 / VOICE_RATE * 1000; now.until = begun + long; send(part); kept.push(part); }
-      if (on && !old) spoken.keep(key, kept);
+      if (on && !old) spoken.keep(key, kept, own);
     } catch (e) { console.error(e.message); }
     if (on && !begun) now.until = clock() + 90 * text.length; // the device speaks for itself: do not listen to it
     send({ t: 'said', ...(on && !begun && { silent: true }) });
@@ -152,14 +153,14 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     const got = await claim(id, { name: name.trim(), language, upi, kind }); if (!got) { send({ t: 'trouble', why: 'not_here' }); return; }
     const text = say({ act: 'opened', name: name.trim() }, language), boxes = [...room.watchers].filter((w) => !room.owners.has(w));
     for (const w of room.owners) w({ t: 'shop', id, key: got.owner, owner: true, ...(w === send && { number: got.number }) }); for (const w of boxes) w({ t: 'shop', id, key: got.key });
-    counters.open(id); if (room.mouth) room.mouth(text, language); else for (const w of boxes) w({ t: 'say', text }); for (const w of boxes) w({ t: 'slip', name: name.trim(), number: got.number });
+    counters.open(id); if (room.mouth) room.mouth(text, language, true); else for (const w of boxes) w({ t: 'say', text }); for (const w of boxes) w({ t: 'slip', name: name.trim(), number: got.number });
   }
 
   const watch = (limits.idle || limits.life) && setInterval(() => {
     if (turn || waiting.length) return;
     if (limits.idle && clock() - used > limits.idle * 1000) line.close(4000); else if (limits.life && clock() - born > limits.life * 1000) { born = Infinity; send({ t: 'anew' }); }
   }, 1000); let born = clock(); watch?.unref?.();
-  const mouth = (text, language) => speak(text, language, 0).catch(console.error);
+  const mouth = (text, language, own) => speak(text, language, 0, own).catch(console.error);
   line.onclose = () => { clearInterval(watch); ear?.close(); service?.meet?.(); room?.watchers.delete(send); room?.owners.delete(send); if (knocking) rooms.at(id)?.knocks.delete(knocking); if (room?.mouth === mouth) room.mouth = null; saying.stop(); };
   line.onmessage = (data) => {
     used = clock();
@@ -177,7 +178,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
       case 'noise': end({ noise: true }); break;
       case 'quiet': saying.stop(); saying.until = 0; break;
       case 'text': if (typeof m.text === 'string') { const at = clock(), t = { k, at, ended: at, typed: true, by }, text = m.text.slice(0, 300); does(() => take(text, t), () => take(text, t, null)); } break;
-      case 'press': if (Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && (may || !OWNER.has(f.do)) && tidy(f))) does(async () => { const r = await counters.press(id, m.facts.map(tidy), { by, k }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
+      case 'press': if (Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && (may || !OWNER.has(f.do)) && tidy(f))) does(async () => { const r = await counters.press(id, m.facts.map(tidy), { by, k }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
       case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;
       case 'pair': if (may) does(async () => { const key = await rooms.pair(id); await counters.press(id, [{ do: 'settings', value: { phone: true } }]); send({ t: 'paired', key }); }); break;
       case 'door': does(async () => send({ t: 'door', url: door, ...(room.owner && { key: office ? room.counter : await rooms.pass(id) }) })); break;

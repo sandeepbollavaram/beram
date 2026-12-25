@@ -118,7 +118,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     /** What the owner's page shows goes to those who have asked for it. */
     owners: (id) => open.get(id)?.owners ?? new Set(), said: (id) => new Map((open.get(id)?.journal ?? []).filter((e) => e.said).map((e) => [e.n, e.said])),
     /** Beram says something that nobody has asked for just now. The device that listens speaks. */
-    speak(id, text, language) { open.get(id)?.mouth?.(text, language); },
+    speak(id, text, language, own = false) { open.get(id)?.mouth?.(text, language, own); },
     knows: (id, k) => open.get(id)?.journal.some((e) => e.k === k) ?? false,
 
     /** A sample shop that nobody here knows, from the copy its phone has kept. Never for shops that are kept on disk. */

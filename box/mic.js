@@ -20,12 +20,12 @@ const loudness = (energy) => 10 * Math.log10(energy / FRAME + 1e-10);
  * listening to thousands of sentences in loud shops (sim/loud.js).
  */
 export class Finder {
-  constructor(on, { rise = 6, jump = 8, stay = 3.5, above = 1, depth = 16, far = 7, hold = 9, pause = 400, lead = 400, least = 220 } = {}) {
-    Object.assign(this, { on, rise, jump, stay, above, depth, far, hold, near: null, top: null, pause: pause / MS, lead: lead / MS, least: least / MS, firm: 0, usual: -60 });
+  constructor(on, { rise = 6, jump = 8, stay = 3.5, above = 1, depth = 16, far = 7, hold = 9, pause = 400, lead = 240, tail = 160, least = 220 } = {}) {
+    Object.assign(this, { on, rise, jump, stay, above, depth, far, hold, near: null, top: null, pause: pause / MS, lead: lead / MS, tail: tail / MS, least: least / MS, firm: 0, usual: -60 });
     this.clean = filter(180); this.bands = [[250, 700], [700, 1700], [1700, 3600]].map(([a, b]) => ({ pass: filter(a, b), room: null }));
     this.rest = new Float32Array(0); this.quiet();
   }
-  quiet() { this.speaking = false; this.kept = []; this.louds = []; this.hits = []; this.still = 0; this.voiced = 0; this.peak = -100; this.louder = []; this.lately = []; this.patience = this.pause; }
+  quiet() { this.speaking = false; this.kept = []; this.held = []; this.louds = []; this.hits = []; this.still = 0; this.voiced = 0; this.peak = -100; this.louder = []; this.lately = []; this.patience = this.pause; }
   /** What was said so far is `done` ("… give me"): a short silence is enough. Or it is `open` ("three kilos …"): people think while they count up. */
   pace(how) { this.patience = { done: 260, open: 640 }[how] / MS || this.pause; }
   /** The last sentence was meant for Beram: so loud are the people at this counter. */
@@ -61,8 +61,9 @@ export class Finder {
       if (this.hits.filter(Boolean).length >= 5 && Math.max(...this.louds.slice(-8)) - Math.min(...before) >= this.jump) { this.speaking = true; this.voiced = 5; this.on.start(join(this.kept)); }
       return;
     }
-    this.on.more(frame); if (this.near !== null) this.near -= 0.0004; // after a quiet minute the ear opens a little
+    if (this.near !== null) this.near -= 0.0004; // after a quiet minute the ear opens a little
     if (voice) { this.voiced++; this.louder.push(loud); this.still = Math.max(0, this.still - 3); } else this.still++;
+    this.held.push(frame); if (voice || this.still <= this.tail) { this.on.more(this.held.length > 1 ? join(this.held) : frame); this.held = []; } // silence waits here: it is only sent, and paid for, when somebody goes on speaking
     this.lately.push([loud, ...now]); if (this.lately.length > 125) this.lately.shift();
     for (const [long, even] of [[75, 1.6], [125, 2.5]]) { // equally loud all the time: a machine was switched on, or many people talk at once
       const last = this.lately.slice(-long); if (last.length < long || spread(last.map(([l]) => l)) >= even) continue;
