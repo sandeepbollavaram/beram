@@ -10,7 +10,7 @@ import { purse } from './purse.js';
 import { shops } from './shops.js';
 
 const KINDS = { vegetables, kirana, empty: { kind: 'empty', goods: [] } };
-const NAMES = { te: 'శ్రీ లక్ష్మి కూరగాయలు', hi: 'श्री लक्ष्मी सब्ज़ी', ta: 'ஸ்ரீ லட்சுமி காய்கறி', en: 'Sri Lakshmi Vegetables' };
+const NAMES = { te: 'శ్రీ లక్ష్మి కూరగాయలు', hi: 'श्री लक्ष्मी सब्ज़ी', ta: 'ஸ்ரீ லட்சுமி காய்கறி', kn: 'ಶ್ರೀ ಲಕ್ಷ್ಮಿ ತರಕಾರಿ', en: 'Sri Lakshmi Vegetables' };
 
 /** What every page may do and what not: no strange scripts, no frames, the microphone and the camera only for Beram itself. */
 export const SAFE = {

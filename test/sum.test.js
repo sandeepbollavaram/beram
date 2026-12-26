@@ -11,3 +11,4 @@ const BILL = [{ do: 'want', good: 'tomato', qty: 2 }, { do: 'want', good: 'onion
 test('nothing more, how much: the sum', () => { for (const text of ["That's all, how much?", 'What do I owe you?', 'అంతే అన్నా, ఎంత?', 'और कुछ नहीं, कितना?', 'அவ்வளவுதான், எவ்வளவு?']) assert.deepEqual(said(text, ...BILL), ['code'], text); });
 test('how much, and nothing else: a price', () => { assert.deepEqual(said('How much?', ...ASKED), ['ask']); assert.deepEqual(said('How much are the carrots?', ...BILL), ['ask']); });
 test('a number of people is no price', () => assert.deepEqual(said('Is that enough for four people?', ...BILL), []));
+test('a number of minutes is no amount, and "I am coming" is no eight', () => { for (const text of ['ಒಂದು ನಿಮಿಷ ಇರಿ, ಫೋನ್ ಬರ್ತಿದೆ', 'हाँ बोलो, दुकान पर हूँ, बीस मिनट में आता हूँ', 'one minute please']) assert.ok(!said(text, ...BILL).includes('want'), text); });

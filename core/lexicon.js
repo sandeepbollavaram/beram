@@ -2,10 +2,11 @@
 import te from './words/te.js';
 import hi from './words/hi.js';
 import ta from './words/ta.js';
+import kn from './words/kn.js';
 import en from './words/en.js';
 import { alphabet, loose, sound } from './letters.js';
 
-export const LANGUAGES = { te, hi, ta, en };
+export const LANGUAGES = { te, hi, ta, kn, en };
 const list = (text = '') => text.trim().split(/\s+/).filter(Boolean);
 
 const exact = new Map(), soft = new Map(), hard = new Map(), stems = [], hardStems = [], pairs = new Map();
@@ -24,6 +25,7 @@ function learn(word, meaning) {
 for (const l of Object.values(LANGUAGES)) {
   const is = (k, more) => ({ k, language: l.code, ...more });
   for (const [word, v] of Object.entries(l.numbers)) learn(word, is('number', { v }));
+  for (const [word, v] of Object.entries(l.prices ?? {})) learn(word, is('number', { v, price: true })); // ಮೂವತ್ತೆಂಟಕ್ಕೆ: for thirty-eight
   for (const [word, v] of Object.entries(l.hundreds)) learn(word, is('hundred', { v }));
   for (const [word, v] of Object.entries(l.thousands)) learn(word, is('thousand', { v }));
   for (const [word, v] of Object.entries(l.parts)) learn(word, is('part', { v }));
@@ -70,7 +72,7 @@ export const oneWordPair = (word) => pairs.get(loose(sound(word))) ?? null;
 export const isEnding = (word) => /^(ki|ku|ke|kku|ukku|lo|la|lu|ni|nu|men|mem)$/.test(loose(sound(word)));
 
 // ---------- the goods of a shop ----------
-const endings = (l) => list(l.endings).map((e) => loose(sound(e))), ENDINGS = new Set(Object.values(LANGUAGES).flatMap(endings).concat('')), long = (l) => endings(l).filter((e) => e.length > 1), OWN = { te: new Set(long(te)), ta: new Set(long(ta)), en: new Set(['s']), hi: new Set() };
+const endings = (l) => list(l.endings).map((e) => loose(sound(e))), ENDINGS = new Set(Object.values(LANGUAGES).flatMap(endings).concat('')), long = (l) => endings(l).filter((e) => e.length > 1), OWN = { te: new Set(long(te)), ta: new Set(long(ta)), kn: new Set(long(kn)), en: new Set(['s']), hi: new Set() };
 const trunk = (key) => key.replace(/[aeiou]+$/, ''); // the last vowel changes with the ending
 
 export function goodsIndex(goods) {

@@ -1,6 +1,6 @@
 /* The owner's side: a signboard, the day's bills on a wire, price slates, the red account book, and the back of the box. */
 :root { --paper: #fbfaf4; --ink: #13213b; --rust: #a5331b; --leaf: #12695c; --sun: #ffc833; --chalk: #f3efe0; --brass: #c9a042; --cloth: #7f1a1d; }
-* { box-sizing: border-box; margin: 0; } html { background: #143c38 url(/pictures/wall.webp); color: var(--chalk); font: 500 18px/1.4 'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', sans-serif; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; margin: 0; } html { background: #143c38 url(/pictures/wall.webp); color: var(--chalk); font: 500 18px/1.4 'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', 'Anek Kannada', sans-serif; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; } button { cursor: pointer; } input { outline: 0; min-width: 0; } h2 { font-size: 21px; font-weight: 600; opacity: .8; }
 body { padding-bottom: 130px; }
 

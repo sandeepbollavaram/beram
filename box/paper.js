@@ -2,10 +2,10 @@
 // know no Telugu. And the way of the paper: out of the slot, over the edge of the counter, down.
 import { amountOf, nameOf } from '/core/say.js';
 
-const WIDE = 384, EDGE = 14, FONT = "'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', sans-serif";
-const WORDS = { te: ['మొత్తం', 'తగ్గింపు', 'క్యాష్', 'ఖాతా', 'ధన్యవాదాలు, మళ్ళీ రండి'], hi: ['कुल', 'छूट', 'नकद', 'खाता', 'धन्यवाद, फिर आइएगा'], ta: ['மொத்தம்', 'தள்ளுபடி', 'ரொக்கம்', 'கணக்கு', 'நன்றி, மீண்டும் வாங்க'], en: ['Total', 'Less', 'Cash', 'Account', 'Thank you, come again'] };
+const WIDE = 384, EDGE = 14, FONT = "'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', 'Anek Kannada', sans-serif";
+const WORDS = { te: ['మొత్తం', 'తగ్గింపు', 'క్యాష్', 'ఖాతా', 'ధన్యవాదాలు, మళ్ళీ రండి'], hi: ['कुल', 'छूट', 'नकद', 'खाता', 'धन्यवाद, फिर आइएगा'], ta: ['மொத்தம்', 'தள்ளுபடி', 'ரொக்கம்', 'கணக்கு', 'நன்றி, மீண்டும் வாங்க'], kn: ['ಒಟ್ಟು', 'ರಿಯಾಯಿತಿ', 'ನಗದು', 'ಖಾತೆ', 'ಧನ್ಯವಾದ, ಮತ್ತೆ ಬನ್ನಿ'], en: ['Total', 'Less', 'Cash', 'Account', 'Thank you, come again'] };
 
-const NUMBER = { te: ['మీ షాపు నంబర్', 'ఫోన్ పోతే ఇదే తాళం.', 'దాచుకోండి.'], hi: ['आपकी दुकान का नंबर', 'फ़ोन खो जाए तो यही चाबी है।', 'सँभालकर रखिए।'], ta: ['உங்க கடை நம்பர்', 'ஃபோன் தொலைஞ்சா இதுதான் சாவி.', 'பத்திரமா வைங்க.'], en: ['The number of your shop', 'If the phone is lost, this is the key.', 'Keep it.'] };
+const NUMBER = { te: ['మీ షాపు నంబర్', 'ఫోన్ పోతే ఇదే తాళం.', 'దాచుకోండి.'], hi: ['आपकी दुकान का नंबर', 'फ़ोन खो जाए तो यही चाबी है।', 'सँभालकर रखिए।'], ta: ['உங்க கடை நம்பர்', 'ஃபோன் தொலைஞ்சா இதுதான் சாவி.', 'பத்திரமா வைங்க.'], kn: ['ನಿಮ್ಮ ಅಂಗಡಿ ನಂಬರ್', 'ಫೋನ್ ಕಳೆದರೆ ಇದೇ ಬೀಗದ ಕೈ.', 'ಜೋಪಾನವಾಗಿಡಿ.'], en: ['The number of your shop', 'If the phone is lost, this is the key.', 'Keep it.'] };
 /** Rows of a slip: add(left, right, size, weight, more), rule(), gap(high). */
 async function sheet(sample) {
   await Promise.all([500, 700, 800].map((w) => document.fonts.load(`${w} 24px ${FONT}`, sample))).catch(() => {}); const rows = [];

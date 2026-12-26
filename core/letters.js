@@ -4,7 +4,7 @@
 // matters here: speech recognition that listens in Telugu writes Hindi words in Telugu letters, ప్యాజ్ for प्याज. With
 // one key for both, a single open ear is enough for a counter where people change the language in every sentence.
 
-const BLOCKS = { hi: 0x0900, ta: 0x0b80, te: 0x0c00 };
+const BLOCKS = { hi: 0x0900, ta: 0x0b80, te: 0x0c00, kn: 0x0c80 };
 
 const table = (text) => Object.fromEntries(text.trim().split(/\s+/).map((pair) => {
   const [place, letters] = pair.split(':');

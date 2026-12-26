@@ -6,7 +6,7 @@ import { LANGUAGES, meanings } from './lexicon.js';
 import { pieces, split } from './hear.js';
 import { loose, sound } from './letters.js';
 
-/** -> 'te' | 'hi' | 'ta' | 'en', or null if the words belong to several languages or to none. */
+/** -> 'te' | 'hi' | 'ta' | 'kn' | 'en', or null if the words belong to several languages or to none. */
 export function tongue(text, shelf) {
   const { words } = split(text), score = Object.fromEntries(Object.keys(LANGUAGES).map((l) => [l, 0])), letters = alphabet(text);
   if (!words.length || !letters) return null;
@@ -20,7 +20,7 @@ export function tongue(text, shelf) {
     const said = loose(sound(words[p.at].text)), names = shelf.goods.get(p.ids[0]).names;
     for (const l of Object.keys(score)) if (names[l] && loose(sound(names[l].split(' ')[0])).slice(0, 4) === said.slice(0, 4)) score[l] += 1;
   }
-  if (letters === 'hi' || letters === 'ta') score[letters] += 2; // nobody writes Telugu in these
+  if (letters === 'hi' || letters === 'ta' || letters === 'kn') score[letters] += 2; // nobody writes Telugu in these
   if (letters === 'en') score.en += 0.5;
   const [[best, most], [, second]] = Object.entries(score).sort((a, b) => b[1] - a[1]);
   return most >= 1 && most >= second + 0.5 ? best : null;

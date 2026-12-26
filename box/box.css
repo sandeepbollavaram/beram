@@ -1,7 +1,7 @@
 /* The box stands on a counter. On a wide screen you see all of it. A phone is the box itself, with a longer screen. */
 :root { --paper: #fbfaf4; --ink: #13213b; --pencil: #8f8979; --rust: #a5331b; --leaf: #12695c; --sun: #ffc833; --chalk: #f3efe0; }
 * { box-sizing: border-box; margin: 0; }
-html, body { height: 100%; overflow: hidden; background: #14110e; font-family: 'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', sans-serif; -webkit-user-select: none; user-select: none; }
+html, body { height: 100%; overflow: hidden; background: #14110e; font-family: 'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', 'Anek Kannada', sans-serif; -webkit-user-select: none; user-select: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .scene { position: fixed; inset: 0; --mm: calc(80vh / 188); --low: 4.5vh; --mid: 72vw; transform: translateY(min(0px, calc(var(--low) + 22 * var(--mm) - var(--bill, 0) * var(--mm)))); transition: transform 1.1s cubic-bezier(.3, 0, .15, 1); }
 
@@ -58,5 +58,5 @@ footer { position: fixed; inset: auto auto 0 0; padding: 2vh 6vw; display: flex;
   .glass { left: calc(6 * var(--mm)); right: calc(6 * var(--mm)); width: auto; top: calc((var(--th) - .4) * var(--mm)); bottom: calc((var(--lh) + .8) * var(--mm)); height: auto; background: #121212; border-radius: calc(6 * var(--mm)); } .screen { inset: calc(3.4 * var(--mm)); width: auto; height: auto; border-radius: calc(1 * var(--mm)); }
   .talk { inset: auto 5vw 8.5dvh; height: 13dvh; } .words { min-height: 0; height: 100%; align-items: center; justify-content: center; text-align: center; font-size: clamp(18px, 5.2vw, 30px); } .words:has(small) { align-items: center; justify-content: center; } .words small { font-size: 14px; margin-top: .2em; } .chalk { display: none; }
   .phone { inset: auto calc(50vw - 30 * var(--mm)) calc(var(--low) + 17 * var(--mm)); width: auto; height: 6.4dvh; aspect-ratio: auto; border: 0; border-radius: 9em; padding: 0; background: var(--sun); grid-auto-flow: column; justify-content: center; align-items: center; gap: .6em; opacity: 0; pointer-events: none; transform: scale(.94); transition: .25s; box-shadow: none; outline: 0; z-index: 1; } .phone.up { opacity: 1; pointer-events: auto; } .phone b { font-size: 24px; } .phone span { font-size: 17px; background: none; color: inherit; padding: .2em 0 0; } .phone svg { width: 34px; }
-  .movie { display: none; } footer { padding: 1dvh 5vw; gap: 10px; justify-content: space-between; } .type input { width: 28vw; } .tongues { gap: 0; } .tongues button { min-width: 2.05em; padding-inline: .2em; } .words, footer { transition: opacity .3s; } .scene:has(.bill.out) .words, .scene:has(.bill.out) ~ footer { opacity: 0; }
+  .movie { display: none; } footer { padding: 1dvh 5vw; gap: 10px; justify-content: space-between; } .type { flex: 1; min-width: 0; } .type input { width: 100%; } .tongues { gap: 0; } .tongues button { min-width: 1.9em; padding-inline: .1em; } .words, footer { transition: opacity .3s; } .scene:has(.bill.out) .words, .scene:has(.bill.out) ~ footer { opacity: 0; }
 }

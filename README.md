@@ -8,7 +8,7 @@
 
 [![A shop counter with tomatoes on a hanging scale, limes, a slate, and the box](film/poster.jpg)](https://beram.bollavaramsandeep.workers.dev/film)
 
-**Try it: [beram.bollavaramsandeep.workers.dev](https://beram.bollavaramsandeep.workers.dev).** Touch the box and bargain in Telugu, Hindi, Tamil or English, or type.
+**Try it: [beram.bollavaramsandeep.workers.dev](https://beram.bollavaramsandeep.workers.dev).** Touch the box and bargain in Telugu, Hindi, Tamil, Kannada or English, or type.
 
 [The same with sound, 36 seconds](https://beram.bollavaramsandeep.workers.dev/talk.mp4), filmed on the public page. The voices of the customer and the owner are computer voices.
 
@@ -39,7 +39,7 @@ npx wrangler deploy
 ![The way of a sentence. Somebody says "give me two kilos". Saaras writes it down word by word, the rules make "tomato, 2 kg" of it, the journal gets a new line, Bulbul answers 0.8 seconds after the last word. The owner's phone reports the money, and the bill comes out. In orange: what steps in when a part fails](docs/how.webp)
 
 - **Everything is live.** The bill changes while somebody is still speaking, in pencil. When the sentence is over it turns to ink.
-- **One ear for four languages.** Telugu, Hindi, Tamil and English, mixed as people mix them. The alphabets of India were built alike, and an ear that listens in Telugu writes Hindi words in Telugu letters. So a word gets one key, whatever letters it is written in ([core/letters.js](core/letters.js)). Beram answers in the language it was spoken to.
+- **One ear for five languages.** Telugu, Hindi, Tamil, Kannada and English, mixed as people mix them. The alphabets of India were built alike, and an ear that listens in Telugu writes Hindi words in Telugu letters. So a word gets one key, whatever letters it is written in ([core/letters.js](core/letters.js)). Beram answers in the language it was spoken to.
 - **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to ([core/shop.js](core/shop.js)). So "undo" crosses out a line, and every line of a bill knows the sentences it came from.
 - **A model never makes a number.** The rules read every sentence first ([core/hear.js](core/hear.js)). What they do not know every word of goes to a language model, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
 - **"He gave the money"** closes the bill after three seconds in which anybody can say no. **"I have paid"** waits until the owner's phone has reported the sum ([docs/payments.md](docs/payments.md)).
@@ -100,7 +100,7 @@ A plate of 15 mm, a small foot with the printer in it, one plug. It is drawn, ch
 
 ## Is it right?
 
-Every number from 1 to 199, in four languages and with everything that can hang on it ("for thirty-eight", "ముప్పై ఎనిమిదికి ఇస్తారా?"), is read in each test run.
+Every number from 1 to 199 (Tamil and Kannada: to 99), in five languages and with everything that can hang on it ("for thirty-eight", "ముప్పై ఎనిమిదికి ఇస్తారా?"), is read in each test run.
 
 `node sim/play.js 1000` plays invented mornings: customers who bargain, take three things in one breath and change their minds, and an owner in between. Whoever invents a story knows its end, so every bill, price, stock and debt can be checked. On 25 December 2026: 10,000 mornings, 151,000 sentences, no mistake, with the rules alone. That only shows that the arithmetic of a talk is right. The sentences are ours, put together by chance; real people will find others.
 
@@ -117,6 +117,7 @@ Every number from 1 to 199, in four languages and with everything that can hang 
 | 7, the same with new sentences, to see whether the repair was real | 24 | 23 (96 %) | 24 |
 | 8, "that's all, how much?", and what only sounds like it (rules alone) | 22 | 9 (41 %) | 22 |
 | 9, the same with new sentences (rules alone) | 16 | 15 (94 %) | 15 |
+| Kannada, begun on 26 December (rules alone) | 24 | 19 (79 %) | 23 |
 
 The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)). When a Telugu shop hears the Hindi, Tamil and English ones, its ear writes them down as they sound ("థైలీ దే దోగి క్యా"): 25 of 33 at first, 30 now.
 

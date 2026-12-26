@@ -38,7 +38,7 @@ export function pieces(words, index) {
   const out = [], mean = words.map((w) => (/^\d/.test(w.text) ? [{ k: 'number', v: Number(w.text.replace(/,/g, '')), digits: true }] : FRACTION[w.text] ? [{ k: 'part', v: FRACTION[w.text] }] : english && /^[a-z'’]+$/i.test(w.text) ? plainEnglish(w.text) : meanings(w.text)));
   for (const [i, m] of mean.entries()) if (m.some((x) => x.guess)) { // a word that only resembles another one
     const own = alphabet(words[i].text), short = loose(sound(words[i].text)).length < 5, unit = mean[i + 1]?.some((x) => x.k === 'unit');
-    mean[i] = m.filter((x) => !x.guess || ((unit || !['part', 'shift'].includes(x.k)) && !(short && x.k === 'sign' && ['hi', 'ta'].includes(own) && x.language !== own))); // फ़ोन is no पौन, and पिला no பில்
+    mean[i] = m.filter((x) => !x.guess || ((unit || !['part', 'shift'].includes(x.k)) && !(short && x.k === 'sign' && ['hi', 'ta', 'kn'].includes(own) && x.language !== own))); // फ़ोन is no पौन, and पिला no பில்
   }
   const has = (i, k) => mean[i]?.find((m) => m.k === k), sign = (i, s) => mean[i]?.some((m) => m.k === 'sign' && m.s === s);
   const put = (at, size, piece) => { out.push({ at, size, cut: words[at].cut, ...piece }); return at + size; };
@@ -155,7 +155,7 @@ export function hear(text, now, shelf) {
   const of = (k) => list.filter((p) => p.k === k), say = new Set(list.flatMap((p) => [...(p.is ?? [])]));
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
   if (say.has('became') && (say.has('ask') || say.has('many') || !of('unknown').length)) say.add('total'); // "what has it come to?", but not "this note has come apart"
-  for (const p of list) if (['number', 'price', 'amount'].includes(p.k) && !p.unit && list[list.indexOf(p) + 1]?.is?.has('people')) { p.k = 'known'; p.kinds = new Set(['fill']); } // "enough for four people" names no price
+  for (const p of list) if (['number', 'price', 'amount'].includes(p.k) && !p.unit && list[list.indexOf(p) + 1]?.is?.has('people')) { p.k = 'known'; p.kinds = new Set(['fill']); } // "enough for four people", "one minute": such a number is no price and no amount
   const goods = of('good'), facts = [], strange = strangers();
   // రెండు వెయ్యి is "put in two", but వెయ్యి is also a thousand, and the ear writes 2000
   if (alphabet(text) === 'te' && (goods.length || now.topic) && !['came', 'add', 'khata', 'rupee'].some((s) => say.has(s)) && !kinds.has('gave') && !kinds.has('money')) for (const p of of('number')) if (p.v >= 1000 && p.v <= 20_000 && p.v % 1000 === 0) { if (p.v === 1000 && list[list.indexOf(p) - 1]?.k === 'amount') { p.k = 'known'; p.kinds = new Set(['fill']); } else p.v /= 1000; say.add('want'); }
@@ -171,6 +171,7 @@ export function hear(text, now, shelf) {
   if (say.has('away')) say.add('give'); // "take it with you": that is the shop
   if (every(['sigh'])) return { ...done([]), nothing: true };
   if (every(['nod', 'sigh'])) return done([{ do: 'yes', nod: true }]);
+  if (say.has('people') && !goods.length && !numbers.length && !kinds.has('gave') && !['ask', 'total', 'code', 'enough', 'only', 'khata', 'want', 'offer', 'no', 'cannot', 'less', 'next', 'undo', 'print'].some((s) => say.has(s))) return { ...done([]), nothing: true }; // "yes, I will be there in twenty minutes"
   if (say.has('same')) return { ...done([]), nothing: true }; // "leave the tomatoes as they are"
   const firm = (s) => list.some((p) => !p.guess && p.is?.has(s)); // Priya is not free
   if (firm('free') || (say.has('total') && say.has('no') && !goods.length)) return { ...done([]), nothing: true }; // a gift is the owner's affair; "no bill, thanks"

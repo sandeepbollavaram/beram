@@ -94,7 +94,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   const terms = () => Object.keys(room.shop.book).slice(-30); // the people with an account, but no products: see sarvam.js
   const listen = () => { ear ??= mine?.ear({ language: LANGUAGES[room.shop.language].speech, terms: terms(), on: { words, sentence, lost: (why) => { if (why === 'bad_key' || turn || waiting.length) send({ t: 'trouble', why }); } } }); };
   /** Hindi that the ear wrote in Telugu letters gets its own letters back. */
-  const own = (text) => { const l = tongue(text, shelfOf(room.shop)); return l === 'hi' || l === 'ta' ? rewrite(text, l) : text; };
+  const own = (text) => { const l = tongue(text, shelfOf(room.shop)); return ['hi', 'ta', 'kn'].includes(l) ? rewrite(text, l) : text; };
   /** Please say that again! Unless it is written down already: the line broke before the device was told. */
   const again = (k) => { if (k && (rooms.knows(id, k) || !rooms.forget(id, k, send))) return; send({ t: 'trouble', why: 'again', ...(k && { k }) }); };
   const nod = (text) => { const list = pieces(split(text).words, shelfOf(room.shop).index); return list.length > 0 && list.every((p) => p.is?.has('nod') || p.is?.has('sigh')); }; // "aa." So the ear writes down a noise

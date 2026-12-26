@@ -20,6 +20,8 @@ const tens = (code) => (n) => NUMBERS[code][n] ?? (n > 100 ? `${{ te: 'నూట
 const HINDI = { 1: 'एक', 2: 'दो', 3: 'तीन', 4: 'चार', 5: 'पाँच', 6: 'छह', 10: 'दस', 12: 'बारह', 15: 'पंद्रह', 18: 'अठारह', 20: 'बीस', 23: 'तेईस', 25: 'पच्चीस', 28: 'अट्ठाईस', 30: 'तीस', 33: 'तैंतीस', 35: 'पैंतीस', 38: 'अड़तीस', 40: 'चालीस', 45: 'पैंतालीस', 50: 'पचास', 55: 'पचपन', 60: 'साठ', 65: 'पैंसठ', 70: 'सत्तर', 80: 'अस्सी', 90: 'नब्बे', 120: 'एक सौ बीस' };
 const TAMIL = { 1: 'ஒரு', 2: 'ரெண்டு', 3: 'மூணு', 4: 'நாலு', 5: 'அஞ்சு', 6: 'ஆறு', 10: 'பத்து', 12: 'பன்னெண்டு', 15: 'பதினஞ்சு', 20: 'இருபது', 25: 'இருபத்தஞ்சு', 30: 'முப்பது', 35: 'முப்பத்தஞ்சு', 40: 'நாப்பது', 45: 'நாப்பத்தஞ்சு', 50: 'அம்பது', 55: 'அம்பத்தஞ்சு', 60: 'அறுபது', 65: 'அறுபத்தஞ்சு', 70: 'எழுபது' };
 
+const KANNADA = { 1: 'ಒಂದು', 2: 'ಎರಡು', 3: 'ಮೂರು', 4: 'ನಾಲ್ಕು', 5: 'ಐದು', 6: 'ಆರು', 10: 'ಹತ್ತು', 12: 'ಹನ್ನೆರಡು', 15: 'ಹದಿನೈದು', 20: 'ಇಪ್ಪತ್ತು', 25: 'ಇಪ್ಪತ್ತೈದು', 30: 'ಮೂವತ್ತು', 35: 'ಮೂವತ್ತೈದು', 38: 'ಮೂವತ್ತೆಂಟು', 40: 'ನಲವತ್ತು', 45: 'ನಲವತ್ತೈದು', 50: 'ಐವತ್ತು', 55: 'ಐವತ್ತೈದು', 60: 'ಅರವತ್ತು', 65: 'ಅರವತ್ತೈದು', 70: 'ಎಪ್ಪತ್ತು', 80: 'ಎಂಬತ್ತು', 90: 'ತೊಂಬತ್ತು' };
+
 const TALK = {
   te: {
     count: tens('te'), kilos: { 0.25: 'పావు కిలో', 0.5: 'అర కిలో', 1: 'కిలో', 1.5: 'కిలోన్నర', 2.5: 'రెండున్నర కిలోలు' }, many: { kg: 'కిలోలు', bunch: 'కట్టలు', dozen: 'డజన్లు' }, single: { bunch: 'ఒక కట్ట', dozen: 'ఒక డజను' },
@@ -41,6 +43,13 @@ const TALK = {
     want: ['{g} {a} கொடுங்க', '{a} {g} வேணும்', 'அண்ணா {g} {a}'], all: '{list} கொடுங்க', less: ['{a} போதும்'], drop: ['{g} வேண்டாம்'], total: ['மொத்தம் எவ்வளவு?', 'எவ்வளவு ஆச்சு?', 'க்யூஆர் காட்டுங்க', 'அவ்வளவுதான்', 'போதும்'], cash: ['கேஷ் குடுத்துட்டாரு'], phone: ['ஜிபே பண்ணிட்டேன்'], book: ['{x} கணக்குல எழுதுங்க'], people: ['குமரன்', 'மீனாட்சி', 'அப்துல்'],
     chat: ['இன்னைக்கு கூட்டம் அதிகமா இருக்கே'], arrive: ['{g} {a} வந்துச்சு'], fresh: ['{g} {a} வந்துச்சு, கிலோ {p}', '{g} {a} வந்துச்சு'], cost: ['{p}', 'கிலோ {p}'], tag: ['இன்னைக்கு {g} {p} ரூபாய்'], out: ['{g} தீர்ந்துச்சு'],
   },
+  kn: {
+    count: (n) => KANNADA[n], kilos: { 0.25: 'ಕಾಲು ಕೆಜಿ', 0.5: 'ಅರ್ಧ ಕೆಜಿ', 1: 'ಒಂದು ಕೆಜಿ', 1.5: 'ಒಂದೂವರೆ ಕೆಜಿ', 2.5: 'ಎರಡೂವರೆ ಕೆಜಿ' }, many: { kg: 'ಕೆಜಿ', bunch: 'ಕಟ್ಟು', dozen: 'ಡಜನ್' }, single: { bunch: 'ಒಂದು ಕಟ್ಟು', dozen: 'ಒಂದು ಡಜನ್' },
+    ask: ['{g} ಎಷ್ಟು?', '{g} ಹೇಗೆ ಅಣ್ಣ?', '{g} ಕೆಜಿಗೆ ಎಷ್ಟು?', '{g} ಬೆಲೆ ಎಷ್ಟು?'], quote: ['ಕೆಜಿಗೆ {p}', '{p} ರೂಪಾಯಿ', '{p}'], offer: ['{p} ರೂಪಾಯಿಗೆ ಕೊಡ್ತೀರಾ?', '{p}ಕ್ಕೆ ಕೊಡ್ತೀರಾ ಅಣ್ಣ?', '{p} ಮಾಡ್ಕೊಳ್ಳಿ'], counter: ['ಆಗಲ್ಲ, {p}', '{p} ಲಾಸ್ಟ್', 'ಬರಲ್ಲಮ್ಮ, {p} ಕೊಡಿ'], never: ['ಆಗಲ್ಲ', 'ಬರಲ್ಲಪ್ಪ'], fine: ['ಸರಿ', 'ಆಯ್ತು', 'ಸರಿ ಅಣ್ಣ'], take: ['ಸರಿ ತಗೊಳ್ಳಿ', 'ಆಯ್ತು ತಗೋ'], then: ['ಸರಿ, {a}', '{a} ಕೊಡಿ', '{a} ಹಾಕಿ'],
+    want: ['{g} {a} ಕೊಡಿ', '{a} {g} ಬೇಕು', 'ಅಣ್ಣ {g} {a} ಹಾಕು', '{g} {a}', 'ನಂಗೆ {a} {g} ಕೊಡು'], all: '{list} ಕೊಡಿ', less: ['{a} ಸಾಕು'], drop: ['{g} ಬೇಡ', '{g} ತೆಗೆದುಬಿಡಿ'], total: ['ಒಟ್ಟು ಎಷ್ಟು?', 'ಎಷ್ಟು ಆಯ್ತು?', 'ಕ್ಯೂಆರ್ ತೋರಿಸಿ', 'ಅಷ್ಟೇ', 'ಸಾಕು', 'ಇನ್ನೇನು ಬೇಡ', 'ಅಷ್ಟೇ, ಎಷ್ಟು ಆಯ್ತು?'],
+    cash: ['ಕ್ಯಾಶ್ ಕೊಟ್ಟರು', 'ನೋಟು ಕೊಟ್ಟ'], phone: ['ಫೋನ್ ಪೇ ಮಾಡಿದೆ', 'ಗೂಗಲ್ ಪೇ ಆಯ್ತು', 'ಫೋನ್ ಪೇ ಬಂತು'], book: ['{x} ಖಾತೆಗೆ ಬರೆಯಿರಿ', '{x} ಅವರ ಖಾತೆಗೆ ಹಾಕಿ'], people: ['ರಮೇಶ', 'ಲಕ್ಷ್ಮಮ್ಮ', 'ಬಸವರಾಜ', 'ಫಾತಿಮಾ'],
+    chat: ['ಇವತ್ತು ತುಂಬಾ ಜನ', 'ನಿಮ್ಮ ಮಗ ಸ್ಕೂಲಿಗೆ ಹೋದನಾ?'], arrive: ['{g} {a} ಬಂತು', '{a} {g} ತಂದಿದ್ದೀನಿ'], fresh: ['{g} {a} ಬಂತು, ಕೆಜಿಗೆ {p}', '{g} {a} ಬಂತು'], cost: ['{p}', 'ಕೆಜಿಗೆ {p}'], tag: ['ಇವತ್ತು {g} {p} ರೂಪಾಯಿ'], out: ['{g} ಖಾಲಿ', '{g} ಮುಗೀತು'],
+  },
   en: {
     count: tens('en'), kilos: { 0.25: 'a quarter kilo', 0.5: 'half a kilo', 1: 'a kilo', 1.5: 'one and a half kilos', 2.5: 'two and a half kilos' }, many: { kg: 'kilos', bunch: 'bunches', dozen: 'dozen' }, single: { bunch: 'one bunch', dozen: 'one dozen' },
     ask: ['How much is the {g}?', 'What is the rate for {g}?'], quote: ['{p} a kilo', '{p} rupees', '{p}'], offer: ['Can you make it {p}?', '{p}?', 'Give it for {p}'], counter: ['No, {p}', '{p}, last price'], never: ['Not possible', 'No'], fine: ['Okay', 'Fine'], take: ['Okay, take it'], then: ['Okay, {a}', 'Give me {a}'],
@@ -50,15 +59,15 @@ const TALK = {
 };
 
 /** What an owner may bring that the shop did not have. */
-const FRESH = [['కాశ్మీరీ యాపిల్', 'कश्मीरी सेब', 'காஷ்மீர் ஆப்பிள்', 'kashmiri apple'], ['ద్రాక్ష', 'अंगूर', 'திராட்சை', 'grapes'], ['బొప్పాయి', 'पपीता', 'பப்பாளி', 'papaya'], ['కాకరకాయ', 'करेला', 'பாகற்காய்', 'bitter gourd'], ['బీట్‌రూట్', 'चुकंदर', 'பீட்ரூட்', 'beetroot'], ['అల్లం', 'अदरक', 'இஞ்சி', 'ginger']];
+const FRESH = [['కాశ్మీరీ యాపిల్', 'कश्मीरी सेब', 'காஷ்மீர் ஆப்பிள்', 'kashmiri apple', 'ಕಾಶ್ಮೀರಿ ಸೇಬು'], ['ద్రాక్ష', 'अंगूर', 'திராட்சை', 'grapes', 'ದ್ರಾಕ್ಷಿ'], ['బొప్పాయి', 'पपीता', 'பப்பாளி', 'papaya', 'ಪಪ್ಪಾಯಿ'], ['కాకరకాయ', 'करेला', 'பாகற்காய்', 'bitter gourd', 'ಹಾಗಲಕಾಯಿ'], ['బీట్‌రూట్', 'चुकंदर', 'பீட்ரூட்', 'beetroot', 'ಬೀಟ್ರೂಟ್'], ['అల్లం', 'अदरक', 'இஞ்சி', 'ginger', 'ಶುಂಠಿ']];
 
 /** A morning at the counter: some customers, and the owner in between. -> { language, steps: [{ said, by, truth }] } */
 export function morning(seed, shelf, { customers = 2 } = {}) {
-  const { pick, chance } = dice(seed), code = pick(['te', 'te', 'te', 'hi', 'hi', 'ta', 'en']), t = TALK[code], steps = [], goods = [...shelf];
+  const { pick, chance } = dice(seed), code = pick(['te', 'te', 'te', 'hi', 'hi', 'ta', 'kn', 'kn', 'en']), t = TALK[code], steps = [], goods = [...shelf];
   const other = code === 'hi' && chance(0.5); // a Telugu ear writes Hindi in Telugu letters
   const digits = chance(0.55), n = (x) => (digits ? String(x) : t.count(x) ?? String(x));
   const price = Object.fromEntries(goods.map((g) => [g.id, g.price])), stock = Object.fromEntries(goods.map((g) => [g.id, g.stock])), book = {}, bills = [];
-  const name = (g) => g.names[code], fill = (text, x) => text.replace(/\{(\w+)\}/g, (_, k) => x[k]);
+  const name = (g) => g.names[code], fill = (text, x) => text.replace(/\{(\w+)\}/g, (_, k) => x[k]).replace(/ುಕ್ಕೆ/g, 'ಕ್ಕೆ');
   const amount = (g, q) => (g.unit === 'kg' ? t.kilos[q] ?? `${n(q)} ${t.many.kg}` : g.unit === 'piece' ? n(q) : q === 1 ? t.single[g.unit] : `${n(q)} ${t.many[g.unit]}`);
   const say = (text, by = null) => steps.push({ said: other ? rewrite(text, 'te') : text, by });
   const truth = () => { steps.at(-1).truth = { bills: structuredClone(bills), price: { ...price }, stock: { ...stock }, book: { ...book } }; };
@@ -68,7 +77,7 @@ export function morning(seed, shelf, { customers = 2 } = {}) {
     if (chance(0.5)) { // nobody is there: the owner talks to the shop
       const g = pick(goods.filter((x) => x.unit === 'kg')), what = pick(['arrive', 'tag', 'out', 'fresh']);
       if (what === 'arrive') { const q = pick([5, 10, 15, 20]); say(fill(pick(t.arrive), { g: name(g), a: amount(g, q) }), 'owner'); stock[g.id] = round(stock[g.id] + q); } else if (what === 'tag') { const p = pick([30, 35, 40, 45, 50, 55]); say(fill(pick(t.tag), { g: name(g), p: n(p) }), 'owner'); price[g.id] = p; } else if (what === 'fresh') {
-        const called = pick(FRESH)[['te', 'hi', 'ta', 'en'].indexOf(code)], id = idOf(other ? rewrite(called, 'te') : called); if (goods.some((x) => x.id === id)) continue;
+        const called = pick(FRESH)[['te', 'hi', 'ta', 'en', 'kn'].indexOf(code)], id = idOf(other ? rewrite(called, 'te') : called); if (goods.some((x) => x.id === id)) continue;
         const it = { id, unit: 'kg', names: { [code]: called } }, q = pick([5, 10, 20]), p = pick([60, 80, 90, 120]), line = pick(t.fresh); say(fill(line, { g: called, a: amount(it, q), p: n(p) }), 'owner'); if (!line.includes('{p}')) say(fill(pick(t.cost), { p: n(p) }), 'owner');
         goods.push(it); stock[id] = q; price[id] = p;
       } else { say(fill(pick(t.out), { g: name(g) }), 'owner'); stock[g.id] = 0; }

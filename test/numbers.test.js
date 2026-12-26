@@ -1,4 +1,4 @@
-// Every number a price can have, as it is said in four languages, with everything that hangs on it: "for thirty-eight",
+// Every number a price can have, as it is said in five languages, with everything that hangs on it: "for thirty-eight",
 // "thirty-eight rupees", "at thirty-eight a kilo?" Nothing is as bad as a wrong number.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,5 +18,6 @@ test('Telugu', () => { const all = upTo('te', 199); assert.ok(all.length > 190, 
   .map((end) => [`${t}${end}`, n]))); });
 test('Hindi', () => { const all = upTo('hi', 199); assert.ok(all.length > 90, `${all.length} numbers`); check(all.flatMap(([n, t]) => ['', ' रुपये', ' में', ' में दे दो', ' में दोगे?', ' लगा लो'].filter((e) => !(n <= 2 && e.length !== 6)).map((end) => [`${t}${end}`, n]))); });
 test('Tamil', () => { const all = upTo('ta', 99); assert.ok(all.length > 60, `${all.length} numbers`); check(all.flatMap(([n, t]) => ['', ' ரூபாய்', 'க்கு', 'க்கு குடுங்க', 'க்கு தருவீங்களா?'].filter((e) => !(n === 1 && e)).map((end) => [`${t}${end}`, n]))); });
+test('Kannada', () => { const all = upTo('kn', 99); assert.equal(all.length, 99); check(all.flatMap(([n, t]) => [t, `${t} ರೂಪಾಯಿ`, `${t} ರೂಪಾಯಿಗೆ ಕೊಡಿ`, ...(t.endsWith('ು') ? [`${t.slice(0, -1)}ಕ್ಕೆ`, `${t.slice(0, -1)}ಕ್ಕೆ ಕೊಡ್ತೀರಾ?`] : [])].filter((x) => !(n === 1 && x !== `${t} ರೂಪಾಯಿ`)).map((x) => [x, n]))); });
 test('English', () => { const all = upTo('en', 199); assert.ok(all.length > 190, `${all.length} numbers`); check(all.flatMap(([n, t]) => [t, `${t} rupees`, `for ${t}`, `Give it for ${t}`, `Make it ${t}`].filter((x) => !(n === 1 && x !== `${t} rupees`)).map((x) => [x, n]))); });
 test('digits, as the ear writes them', () => check(Array.from({ length: 300 }, (_, i) => i + 1).flatMap((n) => [`${n}`, `₹${n}`, `${n}కి`, `${n}-కి ఇవ్వు`, `${n} రూపాయలు`, `${n} में`, `${n} रुपये`, `${n}க்கு`, `${n} ரூபாய்`, `for ${n}`, `${n} rupees`].map((t) => [t, n]))));

@@ -401,6 +401,33 @@ buying | முடிஞ்சது அண்ணா, எவ்வளவு? | c
 buying | எல்லாம் ஃப்ரெஷ்ஷா இருக்கா? | -
 buying | We are six people at home | -
 `;
+/** Kannada, written before anybody looked what Beram makes of it. */
+const KANNADA = `
+asked | ಅಷ್ಟೊಂದು ರೇಟಾ? ಸ್ವಲ್ಪ ಕಡಿಮೆ ಮಾಡಿ | cheaper tomato
+asked | ಮೂವತ್ತೈದಕ್ಕೆ ಬರುತ್ತಾ? | price tomato 35 customer
+asked | ಸರಿ, ಎರಡು ಕೆಜಿ ಹಾಕಿ | want tomato 2
+asked | ಮೊದಲು ಅರ್ಧ ಕೆಜಿ ಕೊಡಿ | want tomato 0.5
+offered | ಆಗಲ್ಲಮ್ಮ, ನಮಗೇ ಗಿಟ್ಟಲ್ಲ | refuse
+offered | ಸರಿ ಹೋಗ್ಲಿ, ತಗೊಳ್ಳಿ | yes
+offered | ಮೂವತ್ತೆಂಟು ಮಾಡ್ಕೊಳ್ಳಿ, ಇಬ್ಬರಿಗೂ ಸರಿ | price tomato 38 shop | price tomato 38 customer | price tomato 38 both
+offered | ಬೇಡ ಬಿಡಿ | no | drop tomato
+buying | ಈರುಳ್ಳಿ ಬೇಡ, ಬದಲಿಗೆ ಕ್ಯಾರೆಟ್ ಅರ್ಧ ಕೆಜಿ ಹಾಕಿ | drop onion & want carrot 0.5
+buying | ಟೊಮೆಟೊ ಇನ್ನೊಂದು ಕೆಜಿ ಹಾಕಿ | more tomato 1 | want tomato 3
+buying | ಕಾಲು ಕೆಜಿ ಮೆಣಸಿನಕಾಯಿ, ಒಂದು ಕಟ್ಟು ಕೊತ್ತಂಬರಿ | want chilli 0.25 & want coriander 1
+buying | ಅಷ್ಟೇ ಅಣ್ಣ, ಎಷ್ಟು ಕೊಡ್ಬೇಕು? | code
+buying | ಇನ್ನೇನೂ ಬೇಡ, ಲೆಕ್ಕ ಹೇಳಿ | code
+buying | ಕವರ್ ಇದೆಯಾ? | -
+buying | ಒಂದು ನಿಮಿಷ ಇರಿ, ಫೋನ್ ಬರ್ತಿದೆ | -
+buying | ಸ್ಕ್ಯಾನರ್ ಎಲ್ಲಿದೆ? | code
+paying | ನೂರು ರೂಪಾಯಿಗೆ ಚಿಲ್ಲರೆ ಇದೆಯಾ? | -
+whose | ಲಕ್ಷ್ಮಮ್ಮ | book ಲಕ್ಷ್ಮಮ್ಮ
+buying | ಬಸವರಾಜ ಅವರ ಖಾತೆಗೆ ಬರೆಯಿರಿ | book ಬಸವರಾಜ
+empty | ಈರುಳ್ಳಿ ಹತ್ತು ಕೆಜಿ ಬಂದಿದೆ | stock onion 10
+empty | ಬೆಂಡೆಕಾಯಿ ಖಾಲಿ ಆಯ್ತು | out okra
+empty | ಇವತ್ತಿಂದ ಆಲೂಗಡ್ಡೆ ಮೂವತ್ತೆರಡು ರೂಪಾಯಿ | tag potato 32
+empty | ಇವತ್ತು ಮಳೆ ಬರೋ ಹಾಗಿದೆ | -
+empty | ಬಸ್ ಎಷ್ಟು ಗಂಟೆಗೆ? | -
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA) };
