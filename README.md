@@ -146,6 +146,7 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | 17, the same in new words, and customers who want a whole sack (rules alone) | 14 | 12 (86 %) | 14 |
 | 18, Beram asks "how many kilos in all?" and gets an answer: all of it, the weight of one sack, or something else (rules alone) | 36 | 10 (28 %) | 36 |
 | 19, the same in new words (rules alone) | 27 | 21 (78 %) | 27 |
+| `sim/vague.js`: "some tomatoes", a wish without an amount. Put together by a program, each one a small talk: the wish, Beram's question, "okay", a real amount | 11,000 of 70,590 | 48 % (of the first 2,750) | 11,000 |
 
 `node sim/strict.js` sends hard customers: "I need it only for fifteen rupees", "fifteen, final", "okay, fifteen", for a kilo that costs forty, in eleven languages and nine kinds of talk. The first run, on 26 December, was a shock: in 412 of 891 talks the box gave in, mostly because a bare "fifteen rupees" was taken for the word of the shop. Now only the owner and Beram name a price for the shop, an "okay" agrees to the shop's last word and never to one's own, and less than half of the price moves nobody: 891 of 891, and none of the 2,112 talks made from all the other lists goes below the owner's limit.
 

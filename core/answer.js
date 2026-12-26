@@ -59,9 +59,12 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   if (!(g.price > 0) && !line(id)?.price && !did('drop')) return tell('howmuch', { good: g }, [{ do: 'wonder', good: id }]);
   if (did('ask')) return g.stock <= 0 ? tell('out', { good: g }) : tell('price', { good: g, price: t?.shop ?? g.price }, t?.offers.length ? [] : [{ do: 'price', good: id, rupees: g.price, by: 'shop' }]);
   if (t?.open && (did('price') || did('cheaper'))) return bargain(id, g, t, line(id), did('cheaper'));
+  const open = (after.wishes ?? []).find((w) => good(w)?.stock > 0), ask = (w) => { const p = after.talk[w]?.shop ?? good(w).price; return tell('howmany', { good: good(w), price: p }, [...(after.talk[w]?.offers.length ? [] : [{ do: 'price', good: w, rupees: p, by: 'shop' }]), { do: 'topic', good: w, much: true }]); };
   const bought = facts.filter((f) => ['want', 'more', 'only', 'worth'].includes(f.do) && line(f.good));
+  if (bought.length && open && good(open).price > 0) return ask(open); // two kilos of these, and some of those: how many of those?
   if (bought.length) return bought.length === 1 ? tell('added', { good: good(bought[0].good), qty: line(bought[0].good).qty, sum: amount(line(bought[0].good)) }) : tell('sofar', { sum: total(bill) });
   if (did('yes') && t && !line(id)) return tell('much');
+  if (last.do === 'topic' && last.much && g.stock > 0) return ask(open ?? id); // "some tomatoes": Beram never puts an amount of its own on a bill
   if (last.do === 'topic') return g.stock <= 0 ? tell('out', { good: g }) : tell('price', { good: g, price: t?.shop ?? g.price }, t?.offers.length ? [] : [{ do: 'price', good: id, rupees: g.price, by: 'shop' }]);
   return null;
 

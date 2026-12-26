@@ -148,6 +148,7 @@ export function distance(a, b, most) {
 /** The product that begins at word `at`: by its name, by the last word of its name, or by something close to it. Two that fit are both returned: "apples" -> which ones? */
 export function goodAt(words, at, index) {
   const said = words.slice(at, at + 3).map((w) => loose(sound(w))), mine = apart(words[at]), harder = mine ? [] : said.map(harden), may = (name) => (mine ? name.letters === mine || LOANS.has(name.letters) : !OWN_ONLY.has(name.letters));
+  const own = alphabet(words[at]); // गुड़ is jaggery in Hindi letters, whatever గుడ్డు is in Telugu
   for (const [slack, part, hard] of [[0, false, false], [0, true, false], [1, false, false], [0, false, true]]) {
     let best = null;
     for (const name of index) {
@@ -156,9 +157,9 @@ export function goodAt(words, at, index) {
       const marks = name.words.map((w, i) => (mine && name.letters !== mine ? (said[i] === w ? 0 : null) : fits((hard ? harder : said)[i], w, name.own, name.ends))); // a borrowed name fits exactly or not at all: ബിന്ദു is a woman, no भिंडी
       if (marks.some((m) => m === null || m > slack)) continue;
       if ((slack || hard) && meanings(words[at], index.at).length) continue; // a word that means something else is not misheard goods
-      if (!best) best = { ids: [name.id], size: name.size, guess: slack > 0 || hard }; else if (!best.ids.includes(name.id)) best.ids.push(name.id);
+      if (!best) best = { ids: [name.id], size: name.size, guess: slack > 0 || hard, mine: new Set() }; else if (!best.ids.includes(name.id)) best.ids.push(name.id); if (name.letters === own) best.mine.add(name.id);
     }
-    if (best) return best;
+    if (best) { const { mine: ours, ...it } = best; return it.ids.length > 1 && ours.size ? { ...it, ids: it.ids.filter((id) => ours.has(id)) } : it; }
   }
   return null;
 }

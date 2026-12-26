@@ -14,6 +14,6 @@ export default {
   },
   money: 'money cash payment amount note change మనీ క్యాష్ పేమెంట్', cash: 'cash note క్యాష్', gave: 'gave given handed గేవ్', came: 'came come received got arrived రిసీవ్డ్ గాట్', sent: 'sent done complete successful through డన్ సెంట్ కంప్లీట్', wired: 'sent transferred సెంట్ సెండ్ ట్రాన్స్ఫర్డ్', alone: 'paid పేడ్',
   pending: 'not didn\'t didnt hasn\'t hasnt no did will if when yesterday tomorrow later old be to',
-  fill: 'a far knock would an of the is it are me i you we have please sir madam brother uncle aunty all in on my your his her he she this that these those how what where show and so then now here good fresh today some let us up ద ది ఎ ఏ ఆఫ్ అండ్ ఈస్ ఇస్ ఇట్ వాట్ షో ఆన్ పుట్ బై హౌ యు ఐ హి షి టుడే ప్లీజ్ మై వన్స్ too so very that\'s it\'s i\'m other shop them they is are was your my we our here there please actually than tell',
+  fill: 'can could like hello hi listen a far knock would an of the is it are me i you we have please sir madam brother uncle aunty all in on my your his her he she this that these those how what where show and so then now here good fresh today some let us up ద ది ఎ ఏ ఆఫ్ అండ్ ఈస్ ఇస్ ఇట్ వాట్ షో ఆన్ పుట్ బై హౌ యు ఐ హి షి టుడే ప్లీజ్ మై వన్స్ too so very that\'s it\'s i\'m other shop them they is are was your my we our here there please actually than tell',
   endings: 's es',
 };

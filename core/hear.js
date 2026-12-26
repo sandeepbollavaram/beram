@@ -7,7 +7,7 @@
 //   now.qty(id)     how much of it is on the bill, 0 if nothing
 //   now.bargained(id)  has a price been asked or named for it?
 //   now.total       the sum, when the bill is ready to be paid, otherwise 0
-//   now.asked       'price', if Beram has just asked what now.topic costs
+//   now.asked       'amount', if Beram has just asked how much of now.topic somebody wants; 'price', if Beram has just asked what now.topic costs
 //   now.sacks       { good, qty }, if Beram has just asked how much is in the sacks that came
 //   now.empty       nobody is buying: a price that is named now is the price for everybody
 //   now.closed      the last bill has just been paid
@@ -21,6 +21,8 @@ const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['
 const FRACTION = { '½': 0.5, '¼': 0.25, '¾': 0.75, '1/2': '½', '1/4': '¼', '3/4': '¾' };
 const ARTICLE = /^(ఒక|एक|ஒரு|ಒಂದು|ഒരു|একটা|এক|ਇੱਕ|એક|ଏକ|one)$/i; // "a half kilo", "some five kilos"
 const EACH = /\b(?:each|apiece|per)\b|ఒక్కో|ఒక్కొక్క|(?<!\p{L})(?:(?:हर|ਹਰ)(?!\p{L}|\p{M})|हरेक|प्रत्येक|ਹਰੇਕ|દરેક)|ஒவ்வொ|ಒಂದೊಂದ|ಪ್ರತಿ|ഓരോ|প্রতি|ପ୍ରତି|ପ୍ରତ୍ୟେକ/iu; // the weight of one sack, not of all
+/** "Some", "a few", "a little", "a lot": a wish without an amount. Nobody may put a one in its place. */
+const SOME = /^(?:some|few|little|bit|lots?|plenty|several|కొన్ని|కొని|కొంచెం|కొంచం|కొంచము|కాస్త|కాసిన్ని|కొద్దిగా|కొన్నే|చాలా|ఎక్కువ|थोड़[ाीे]|थोड[ाीे]|थोड़[ाीे]|ज़?रा|जरा|कुछ|काफ़?ी|बहुत|खूब|கொஞ்சம்|கொஞ்சூண்டு|சில|நிறைய|ಸ್ವಲ್ಪ|ಕೆಲವು|ಒಂದಿಷ್ಟು|ಒಂಚೂರು|ತುಂಬಾ|കുറച്ച്|കുറച്ചു|കുറേ|കൊറച്ച്|അൽപം|അല്പം|थोडं|थोडेसे|थोडीशी|काही|जरासे|भरपूर|થોડ[ાીુંો]+|થોડાક|કેટલાક|જરાક?|ઘણા|কিছু|কয়েকটা|একটু|অল্প|খানিকটা|অনেক|ਥੋੜ੍ਹ[ਾੇੀ]|ਥੋੜ[ਾੇੀ]|ਕੁਝ|ਕੁੱਝ|ਜ਼ਰਾ|ਕਾਫ਼ੀ|ਬਹੁਤ|କିଛି|ଟିକେ|ଟିକିଏ|ଅଳ୍ପ|କେତେଟା|ବହୁତ)$/iu;
 const SMALL = { g: ['kg', 0.001], ml: ['litre', 0.001] };
 
 /** `cut`: a comma or another sign stands before the word. `glued`: nothing stands before it, as in "40కి". */
@@ -49,7 +51,8 @@ export function pieces(words, index) {
   for (let i = 0; i < words.length;) {
     const half = has(i, 'part') && !has(i, 'part').guess && has(i + 1, 'unit'); // আধ কেজি is half a kilo, though আদা is ginger
     const thing = mean[i].some((m) => m.k === 'sign' && !m.guess && ['sack', 'aside'].includes(m.s) && m.language === alphabet(texts[i])); // ಚೀಲ is a bag, and only sounds like chilli
-    const good = !has(i, 'number') && !half && !thing && goodAt(texts, i, index);
+    const count = has(i, 'number'), small = english && /^(?:and|an|a|all|of|the)$/i.test(texts[i]); // "and" is no అండా
+    const like = (!count || count.guess) && !half && !thing && !small && !SOME.test(texts[i]) && goodAt(texts, i, index), good = like && !(count && like.guess) ? like : null; // आटा is flour, and only sounds like आठ
     if (good) { i = put(i, good.size, { k: 'good', id: good.ids.length === 1 ? good.ids[0] : null, ids: good.ids, guess: good.guess }); continue; }
     // the ear has cut a name in two: డోస్ అకాయ్
     const whole = words[i + 1] && !words[i + 1].cut && !mean[i].length && !mean[i + 1].length && goodAt([texts[i] + texts[i + 1]], 0, index);
@@ -160,6 +163,11 @@ function whose(text) {
 const COUNTS = new Set(['good', 'number', 'price', 'amount', 'each', 'loose']), IDLE = new Set(['want', 'give', 'offer', 'ask', 'and', 'but', 'nod', 'sigh', 'mine', 'do', 'past', 'more']); // what may stand beside a bag without a word about the goods
 export function hear(text, now, shelf, joined = false) {
   const { words, question } = split(text), list = pieces(words, shelf.index), good = (id) => shelf.goods.get(id);
+  let some = false; // "some tomatoes": the word stands before the product, or right behind it, and is no "less" and no "nothing else"
+  for (const [i, p] of list.entries()) if (SOME.test(words[p.at].text)) {
+    const next = list.slice(i + 1).find((x) => !(x.k === 'known' || x.k === 'unknown' || x.is?.has('want'))), before = list[i - 1];
+    if (next?.k === 'good' || (before?.k === 'good' && !next && !p.cut)) { some = true; (next?.k === 'good' ? next : before).vague = true; Object.assign(p, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined, qty: undefined }); }
+  }
   const of = (k) => list.filter((p) => p.k === k), say = new Set(list.flatMap((p) => [...(p.is ?? [])]));
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
   if (say.has('became') && !say.has('less') && (say.has('ask') || say.has('many') || (!of('unknown').length && !(say.has('yes') && now.topic && now.theirs(now.topic) !== undefined)))) say.add('total'); // "what has it come to?", but not "this note has come apart", and ಆಯ್ತು after a wish is "agreed"
@@ -326,7 +334,8 @@ export function hear(text, now, shelf, joined = false) {
       if (!g || (list[i + 1]?.k === 'unknown' && !list[i + 1].cut && !p.guess && p.v <= 60 && list[i + 1].at === p.at + p.size && !goods.length)) { p.k = 'loose'; continue; } // "one minute"
       const loose = g.unit === 'kg' || g.unit === 'litre', price = now.price(id), spoken = goods.some((x) => x.id === id);
       let cost;
-      if (now.bargained(id) && loose && p.v > 12 && near(p.v, price) && !say.has('came') && right?.k !== 'good') cost = true; // "thirty-seven, that's it"
+      if (now.asked === 'amount' && id === now.topic && !goods.length && (!loose || !near(p.v, price)) && p.v <= 30 && !['offer', 'less', 'last', 'cannot'].some((s) => say.has(s))) cost = false; // "how much would you like?" "Fifteen"
+      else if (now.bargained(id) && loose && p.v > 12 && near(p.v, price) && !say.has('came') && right?.k !== 'good') cost = true; // "thirty-seven, that's it"
       else if (right?.k === 'good' && left?.k !== 'each') cost = loose && p.v > 20 && near(p.v, price);
       else if (left?.k === 'each' || right?.k === 'each') cost = true;
       else if (say.has('only') && loose && p.v > 12 && (now.qty(id) > 0 || now.bargained(id)) && !say.has('more') && !say.has('came')) cost = true; // "I will pay only fifteen": after a kilo nobody wants fifteen
@@ -366,7 +375,8 @@ export function hear(text, now, shelf, joined = false) {
     if (!things.length) return map;
     if (!staying.length && !strange.length) { if (now.topic && !goods.length) map.set(now.topic, things.at(-1)); return map; }
     // a product the shop does not have takes its amount along
-    const all = [...staying, ...strange.map((p) => ({ ...p, k: 'good', id: Symbol('strange') }))];
+    const counted = staying.filter((g) => !g.vague); // "some of this and two kilos of that"
+    const all = [...(counted.length ? counted : staying), ...strange.map((p) => ({ ...p, k: 'good', id: Symbol('strange') }))];
     const part = (p) => words.slice(0, p.at + 1).filter((w) => w.cut).length, row = [...all, ...things].sort((a, b) => a.at - b.at), left = new Set(row);
     const join = (a, b) => { const [g, t] = a.k === 'good' ? [a, b] : [b, a]; if (map.has(g.id)) return; map.set(g.id, t); left.delete(a); left.delete(b); };
     for (const k of new Set(row.map(part))) { const here = row.filter((p) => part(p) === k); if (here.length === 2 && (here[0].k === 'good') !== (here[1].k === 'good')) join(...here); }
@@ -402,7 +412,7 @@ export function hear(text, now, shelf, joined = false) {
     else if (a) facts.push({ do: say.has('more') ? 'more' : say.has('only') ? 'only' : 'want', good: id, qty: Math.round(qty * 1000) / 1000 });
     else if (!p && spoken && !say.has('cannot') && !say.has('ask')) {
       const loose = g.unit === 'kg' || g.unit === 'litre';
-      facts.push(!loose && (say.has('want') || say.has('more') || goods.length > 1) ? { do: say.has('more') ? 'more' : 'want', good: id, qty: 1 } : { do: 'topic', good: id });
+      facts.push(!loose && !some && (say.has('want') || say.has('more') || goods.length > 1) ? { do: say.has('more') ? 'more' : 'want', good: id, qty: 1 } : { do: 'topic', good: id, ...((some || say.has('want') || say.has('more')) && { much: true }) });
     }
   }
   /** A word nobody knows, right beside an amount: a product this shop does not have. */
