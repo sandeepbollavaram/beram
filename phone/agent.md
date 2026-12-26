@@ -43,7 +43,7 @@ The agent cannot sell at a price that the caller has not heard. If it says *yes*
 
 ## In the browser
 
-`/call` opens a live line to this agent without a phone number. The server asks `apps.sarvam.ai/api/app-runtime` for an address that is good for one call ([server/call.js](../server/call.js)); the page sends the microphone and plays the answer ([box/call.js](../box/call.js)). A call ends after three minutes, and all calls together may use half of the day's money.
+`/call` opens a live line to this agent without a phone number. The server asks `apps.sarvam.ai/api/app-runtime` for an address that is good for one call ([server/call.js](../server/call.js)); the page sends the microphone and plays the answer ([box/call.js](../box/call.js)). A call ends after two minutes, and all calls together may use half of the day's money.
 
 ## Languages
 

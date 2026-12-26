@@ -11,6 +11,6 @@ test('the page gets an address for one call, never the key', async () => {
 });
 test('without a key the phone rests, and calls take at most half of the day', async () => {
   const id = 'beram-on-the-phone'; assert.equal(await house({ service: {} }).call(null, '', id), null); let calls = 0;
-  const home = house({ service: {}, phone: async () => { calls++; return 'wss://x'; }, limits: { day: 60, guest: 5 } }); for (let i = 0; i < 6; i++) await home.call(null, '', id); assert.equal(calls, 2); // 21 of 60 rupees; the third one would be more than half
+  const home = house({ service: {}, phone: async () => { calls++; return 'wss://x'; }, limits: { day: 60, guest: 5 } }); for (let i = 0; i < 6; i++) await home.call(null, '', id); assert.equal(calls, 4); // 28 of 60 rupees; the fifth one would be more than half
   assert.equal(await home.call(null, '', '../x'), null);
 });

@@ -28,7 +28,7 @@ async function lift() {
     socket = new WebSocket(url); const send = (type, more) => socket.readyState === 1 && socket.send(JSON.stringify({ type, origin: 'client', timestamp: Date.now() / 1000, ...more }));
     socket.onopen = async () => {
       send('client.action.interaction_start', { initial_language_name: LANGUAGES[language].english }); ring.className = 'ring live';
-      close = await microphone((samples) => { let loud = 0; for (const x of samples) loud = Math.max(loud, Math.abs(x)); ring.style.setProperty('--loud', (loud / 32768).toFixed(2)); send('client.media.audio_chunk', { audio_base64: pack(samples), format: 'linear16', sample_rate: RATE }); }).catch(() => { mine.over(); return () => {}; }); if (call !== mine) close();
+      close = await microphone((samples) => { let loud = 0; for (const x of samples) loud = Math.max(loud, Math.abs(x)); ring.style.setProperty('--loud', (loud / 32768).toFixed(2)); send('client.media.audio_chunk', { audio_base64: pack(samples), format: 'audio/wav', sample_rate: RATE }); }).catch(() => { mine.over(); return () => {}; }); if (call !== mine) close();
     };
     socket.onclose = socket.onerror = () => mine.over();
     socket.onmessage = ({ data }) => {
