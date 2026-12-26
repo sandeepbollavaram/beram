@@ -3,6 +3,7 @@
 import kirana from '../shops/kirana.json' with { type: 'json' };
 import vegetables from '../shops/vegetables.json' with { type: 'json' };
 import { arrived } from '../core/notice.js';
+import TALK from '../core/talk/all.js';
 import { counters } from './counter.js';
 import { health } from './health.js';
 import { session } from './line.js';
@@ -10,7 +11,6 @@ import { purse } from './purse.js';
 import { shops } from './shops.js';
 
 const KINDS = { vegetables, kirana, empty: { kind: 'empty', goods: [] } };
-const NAMES = { te: 'శ్రీ లక్ష్మి కూరగాయలు', hi: 'श्री लक्ष्मी सब्ज़ी', ta: 'ஸ்ரீ லட்சுமி காய்கறி', kn: 'ಶ್ರೀ ಲಕ್ಷ್ಮಿ ತರಕಾರಿ', en: 'Sri Lakshmi Vegetables' };
 
 /** What every page may do and what not: no strange scripts, no frames, the microphone and the camera only for Beram itself. */
 export const SAFE = {
@@ -25,7 +25,7 @@ export const SAFE = {
 export function house({ service = null, store = null, spoken, limits = {}, state = health(), idle }) {
   const { report } = state, rooms = shops({ store, report, idle }), desk = counters({ rooms, state }), bag = service && purse(service, limits);
   /** A shop for somebody who only wants to look. Its name is made up, Beram may come down a little in price, and one can pretend to pay: no payment app knows "@sample", so nobody can really send money to a stranger. */
-  const sample = (language, id) => rooms.create({ ...vegetables, goods: vegetables.goods.map((g) => ({ ...g, floor: Math.ceil(g.price * 0.88) })), name: NAMES[language], language, upi: 'beram@sample', sample: true, settings: { phone: true } }, id);
+  const sample = (language, id) => rooms.create({ ...vegetables, goods: vegetables.goods.map((g) => ({ ...g, floor: Math.ceil(g.price * 0.88) })), name: TALK[language].sample, language, upi: 'beram@sample', sample: true, settings: { phone: true } }, id);
   const claim = (id, { kind, ...options }) => rooms.claim(id, { ...KINDS[kind] ?? vegetables, ...options });
   return {
     rooms, desk, state,

@@ -4,21 +4,22 @@
 // matters here: speech recognition that listens in Telugu writes Hindi words in Telugu letters, ప్యాజ్ for प्याज. With
 // one key for both, a single open ear is enough for a counter where people change the language in every sentence.
 
-const BLOCKS = { hi: 0x0900, ta: 0x0b80, te: 0x0c00, kn: 0x0c80 };
+const BLOCKS = { hi: 0x0900, ta: 0x0b80, te: 0x0c00, kn: 0x0c80, ml: 0x0d00, bn: 0x0980, pa: 0x0a00, gu: 0x0a80, od: 0x0b00 };
 
 const table = (text) => Object.fromEntries(text.trim().split(/\s+/).map((pair) => {
   const [place, letters] = pair.split(':');
   return [parseInt(place, 16), letters];
 }));
 const CONSONANTS = table(`15:k 16:kh 17:g 18:gh 19:n 1a:c 1b:ch 1c:j 1d:jh 1e:n 1f:T 20:Th 21:D 22:Dh 23:N 24:t 25:th
-  26:d 27:dh 28:n 29:n 2a:p 2b:ph 2c:b 2d:bh 2e:m 2f:y 30:r 31:r 32:l 33:L 34:L 35:v 36:s 37:s 38:s 39:h`);
+  26:d 27:dh 28:n 29:n 2a:p 2b:ph 2c:b 2d:bh 2e:m 2f:y 30:r 31:r 32:l 33:L 34:L 35:v 36:s 37:s 38:s 39:h 5f:y`);
+const ENDS = { 'ൺ': 'N', 'ൻ': 'n', 'ർ': 'r', 'ൽ': 'l', 'ൾ': 'L', 'ൿ': 'k', 'ৎ': 't', 'ੰ': 'n', 'ୱ': 'v' }; // letters that never carry a vowel; each alphabet has a few of its own
 const VOWELS = table('05:a 06:aa 07:i 08:ii 09:u 0a:uu 0b:ri 0d:e 0e:e 0f:e 10:ai 11:o 12:o 13:o 14:au');
 const SIGNS = table('3e:aa 3f:i 40:ii 41:u 42:uu 43:ri 45:e 46:e 47:e 48:ai 49:o 4a:o 4b:o 4c:au');
 const SILENT = 0x4d; // no vowel after this consonant
 
 const blockOf = (code) => Object.values(BLOCKS).find((start) => code >= start && code < start + 0x80);
 /** Dots under Hindi letters and invisible joiners change nothing. */
-const clean = (word) => word.normalize('NFD').replace(/[\u093c\u200b-\u200d\ufeff]/g, '').normalize('NFC').replace(/’/g, "'");
+const clean = (word) => word.normalize('NFD').replace(/[\u093c\u09bc\u0a3c\u0a71\u0abc\u0b3c\u200b-\u200d\ufeff]/g, '').normalize('NFC').replace(/’/g, "'").replaceAll('റ്റ', 'ട്ട');
 
 /** How a word sounds, in Latin letters. The short a at the end is left out: Hindi does not speak it. */
 export function sound(word) {
@@ -27,7 +28,8 @@ export function sound(word) {
   if (/^[a-z'’]+$/i.test(word)) return word.replace(/’/g, "'").toLowerCase().replace(/ee/g, 'ii').replace(/oo/g, 'uu'); // typed in Latin letters
   for (const letter of clean(word)) {
     const code = letter.codePointAt(0), start = blockOf(code), place = code - start;
-    if (start === undefined) vowel(letter.toLowerCase());
+    if (ENDS[letter]) vowel(ENDS[letter]);
+    else if (start === undefined) vowel(letter.toLowerCase());
     else if (CONSONANTS[place]) { if (waiting) out += 'a'; out += CONSONANTS[place]; waiting = true; }
     else if (SIGNS[place]) { out += SIGNS[place]; waiting = false; }
     else if (place === SILENT) waiting = false;

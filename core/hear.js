@@ -18,7 +18,7 @@ import { goodAt, isEnding, isEnglish, meanings, plainEnglish, oneWordPair, toget
 
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
 const FRACTION = { '½': 0.5, '¼': 0.25, '¾': 0.75, '1/2': '½', '1/4': '¼', '3/4': '¾' };
-const ARTICLE = /^(ఒక|एक|ஒரு|one)$/i; // "a half kilo", "some five kilos"
+const ARTICLE = /^(ఒక|एक|ஒரு|ಒಂದು|ഒരു|একটা|এক|ਇੱਕ|એક|ଏକ|one)$/i; // "a half kilo", "some five kilos"
 const SMALL = { g: ['kg', 0.001], ml: ['litre', 0.001] };
 
 /** `cut`: a comma or another sign stands before the word. `glued`: nothing stands before it, as in "40కి". */
@@ -99,10 +99,10 @@ export function pieces(words, index) {
     if (before?.is?.has('before')) price = by = true; // "for forty", "for a hundred"
     if (sign(i, 'rupee') && !words[i].cut) {
       const word = texts[i], genitive = /ల$/.test(word) || /க்கு$/.test(word), of = /^(का|की|के|of|worth)$/i.test(texts[i + 1] ?? '');
-      return { k: 'price', v, sure: true, marked: by || /(కి|కు|க்கு)$/.test(word), worth: genitive || of, size: i + 1 - from };
+      return { k: 'price', v, sure: true, marked: by || /(కి|కు|க்கு|ಗೆ|യ്ക്ക്|ക്ക്|টাকায়|টাকায়|টাকাতে|માં|ରେ|ांना|ाला)$/.test(word), worth: genitive || of, size: i + 1 - from };
     }
     if (price) return { k: 'price', v, sure: true, marked: by, size: i - from };
-    if (/^(కి|కు|కే|చొప్పున|వీతం|வீதம்|में|మే|మేం|మెం|க்கு|mein|mai?n)$/.test(texts[i] ?? '') && !words[i].cut) return { k: 'price', v, sure: true, marked: true, size: i + 1 - from };
+    if (/^(కి|కు|కే|చొప్పున|వీతం|வீதம்|में|మే|మేం|మెం|க்கு|mein|mai?n|ला|ना|માં|ਵਿੱਚ|ਵਿਚ|'?ਚ|ਨੂੰ|এ|তে|ରେ|ന്|നു)$/.test(texts[i] ?? '') && !words[i].cut) return { k: 'price', v, sure: true, marked: true, size: i + 1 - from };
     const skip = /^(a|an|of|ఎ|ఏ|ఆఫ్)$/i.test(texts[i] ?? '') && !words[i].cut && has(i + 1, 'unit') ? 1 : 0, unit = has(i + skip, 'unit');
     // "lemons five, a kilo of carrots": the comma keeps number and unit apart
     const apart = unit && words[i + skip].cut && out.at(-1)?.k === 'good' && goodAt(texts, i + skip + 1, index);

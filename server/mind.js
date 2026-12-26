@@ -9,7 +9,7 @@ import { inUnit, pieces, split } from '../core/hear.js';
 import { bargaining, buying, moment, shelfOf, tidy, understand } from '../core/shop.js';
 
 const RULES = `You are the ears of a small Indian shop. SAID was just spoken at the counter and written down by a speech recognizer: words can be misspelled, letters can belong to another language, two or three people can speak in one line. Say what it does to the shop. Answer with JSON only, on one line: {"lang":"te","do":[]}
-lang: the language that was really spoken: te, hi, ta, kn or en.
+lang: the language that was really spoken: ${Object.values(LANGUAGES).map((l) => `${l.code} (${l.english})`).join(', ')}.
 do: what happens, in the order it was said, only from this list. Most talk is about something else: family, weather, bags, change, whether the goods are fresh or rotten, waiting a minute. That is []. Never add a step that was not said.
 {"do":"want","good":G,"qty":N,"unit":U} the customer takes it, it goes on the bill. "more" instead of "want": so much on top of it. "only": just so much in the end
 {"do":"worth","good":G,"rupees":N} goods for a sum of money
@@ -186,7 +186,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   return { ...own(told.lost.length && simple && rules.sure ? rules.facts : []), lang: told.lang, rupees: said.rupees };
 }
 
-const NAMES = `A small Indian shop has a new product. Write its everyday name as people say it at a counter, in Telugu, Hindi, Tamil, Kannada and English, each in its own letters, and the English name once more in Telugu letters, as it sounds (cucumber is క్యూకుంబర్). Answer with JSON only: {"te":"","hi":"","ta":"","kn":"","en":"","sound":""}`;
+const NAMES = `A small Indian shop has a new product. Write its everyday name as people say it at a counter, in ${Object.values(LANGUAGES).map((l) => l.english).join(', ')}, each in its own letters, and the English name once more in Telugu letters, as it sounds (cucumber is క్యూకుంబర్). Answer with JSON only: {${Object.keys(LANGUAGES).map((l) => `"${l}":""`).join(',')},"sound":""}`;
 /**
  * What a new product is called in the other languages. -> { names: { te, hi, ta, kn, en }, also: [] } with only those that can be trusted.
  * The language model has said spinach for cucumber, and the translation garlic for okra; but they make different mistakes.
@@ -194,9 +194,9 @@ const NAMES = `A small Indian shop has a new product. Write its everyday name as
  * Beram writes the owner's own word in the letters of the other language.
  */
 export async function names(said, service) {
-  const { text } = await service.mind([{ role: 'system', content: NAMES }, { role: 'user', content: said }], { patience: 6000, most: 120 }); let all;
+  const { text } = await service.mind([{ role: 'system', content: NAMES }, { role: 'user', content: said }], { patience: 8000, most: 60 + 25 * Object.keys(LANGUAGES).length }); let all;
   try { all = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { return { names: {}, also: [] }; }
-  const fine = (x, l) => typeof x === 'string' && x.trim() && x.length <= 40 && !/\d/.test(x) && alphabet(x) === l, own = alphabet(said), english = fine(all?.en, 'en') ? all.en.trim().toLowerCase() : null;
+  const fine = (x, l) => typeof x === 'string' && x.trim() && x.length <= 40 && !/\d/.test(x) && alphabet(x) === (LANGUAGES[l].letters ?? l), own = alphabet(said), english = fine(all?.en, 'en') ? all.en.trim().toLowerCase() : null;
   const alike = (a, b) => { const x = letters(a), y = letters(b); return x === y || (Math.min(x.length, y.length) > 4 && distance(x, y, 1) <= 1); }, same = (a) => english && letters(a.toLowerCase().replace(/\b(the|a|an|fresh)\b/g, '')).replace(/s$/, '') === letters(english).replace(/s$/, '');
   const turn = async (x, from, to) => (await service.translate(x, LANGUAGES[from].speech, LANGUAGES[to].speech)).text, found = {};
   if (english && own !== 'en' && service.translate) try { // everything hangs on the English word, so it has to lead back to what the owner has said: బీరకాయ is a ridge gourd, and the model has said cucumber
