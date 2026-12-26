@@ -13,6 +13,9 @@ const brief = (f) => [f.do, f.good, f.rupees, f.do === 'price' && f.by].filter(B
 test('a sum taken off, a loss, a price repeated in anger: in every language', () => {
   for (const { where, text, right } of [...LISTS.twelfth, ...LISTS.thirteenth]) { const [l, m] = where.split(' '), got = heard(l, m, text).map(brief).join(' & '); assert.ok(right.includes(got), `${where} ${text}: ${got}`); }
 });
+test('one more kilo makes three out of two, and "and" joins two things', () => {
+  for (const { where, text, right } of [...LISTS.fourteenth, ...LISTS.fifteenth]) { const [l, m] = where.split(' '), got = heard(l, m, text).map((f) => [f.do, f.good, f.qty].filter(Boolean).join(' ')).join(' & '); assert.ok(right.includes(got), `${where} ${text}: ${got}`); }
+});
 test('the shop takes something off as well, and not one rupee is a refusal', () => {
   for (const [l, text] of [['te', 'మూడు రూపాయలు తగ్గిస్తాను, తీసుకోండి'], ['en', "I'll take three rupees off for you"]]) assert.deepEqual(heard(l, 'offered', text).map(brief), ['price tomato 37 shop'], text);
   assert.deepEqual(heard('hi', 'offered', 'चालीस से एक रुपया कम नहीं').map(brief), ['price tomato 40 shop']);

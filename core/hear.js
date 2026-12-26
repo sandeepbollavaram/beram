@@ -124,6 +124,7 @@ export function clauses(text, index) {
   for (const p of pieces(words, index)) { if (ends || p.cut || p.is?.has('and') || p.is?.has('but')) parts.push([]); parts.at(-1).push(p); ends = Boolean(p.is?.has('then')); }
   const has = (part, signs) => part.some((p) => signs.some((s) => p.is?.has(s))), k = (part, ...kinds) => part.some((p) => kinds.includes(p.k)), thing = (part) => k(part, 'good') && k(part, 'amount', 'number', 'price', 'each'), whole = (part) => has(part, VERB) || thing(part) || (part.some((p) => p.k === 'price' && p.sure) && k(part, 'amount'));
   const instead = (a, b) => b && !k(b, 'good') && k(b, 'amount', 'each') && a.some((p, i) => p.k === 'amount' && p.unit && a.slice(i).some((x) => x.is?.has('no') || x.is?.has('cannot')) && a.slice(0, i).some((x) => x.k === 'good')); // "tomatoes: not two kilos, make it three" is one thing
+  for (let i = 1; i < parts.length;) if (parts[i][0].is?.has('again') && !k(parts[i], 'good', 'amount', 'number', 'price', 'each')) parts.splice(i - 1, 2, [...parts[i - 1], ...parts[i]]); else i++; // "a kilo of tomatoes और दे दो": nothing new begins there
   for (let i = 0; i < parts.length;) {
     const next = parts[i + 1]; if (whole(parts[i]) && !instead(parts[i], next) && !(next && thing(parts[i]) && !has(parts[i], VERB) && has(next, RULING) && !/^[a-z]/i.test(words[next[0].at].text))) { i++; continue; }
     if (next) parts.splice(i, 2, [...parts[i], ...next]); else if (i) { parts.splice(i - 1, 2, [...parts[i - 1], ...parts[i]]); break; } else break;
@@ -154,7 +155,7 @@ function whose(text) {
   return null;
 }
 const COUNTS = new Set(['good', 'number', 'price', 'amount', 'each', 'loose']), IDLE = new Set(['want', 'give', 'offer', 'ask', 'and', 'but', 'nod', 'sigh', 'mine', 'do', 'past', 'more']); // what may stand beside a bag without a word about the goods
-export function hear(text, now, shelf) {
+export function hear(text, now, shelf, joined = false) {
   const { words, question } = split(text), list = pieces(words, shelf.index), good = (id) => shelf.goods.get(id);
   const of = (k) => list.filter((p) => p.k === k), say = new Set(list.flatMap((p) => [...(p.is ?? [])]));
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
@@ -243,6 +244,7 @@ export function hear(text, now, shelf) {
 
   if (say.has('if') && amounts.size && say.has('ask')) return done([...amounts.keys()].map((id) => ({ do: 'cheaper', good: id })), false); // "and if I take five kilos?"
   const again = list.findIndex((p) => p.is?.has('again')); if (again >= 0 && list[again + 1]?.k === 'amount' && list[again + 2]?.k !== 'good') say.add('more'); // ଆଉ is "and", and "one kilo more"
+  if (again >= (joined ? 1 : 0) && amounts.size === 1 && goods.length < 2 && now.qty([...amounts.keys()][0]) > 0 && !['do', 'set', 'only', 'less', 'no', 'cannot'].some((s) => say.has(s))) say.add('more'); // और joins two things. With one alone, which is on the bill already, it asks for more of it
   const lower = say.has('less') && !list.some((p) => p.is?.has('ask') && !p.is.has('noun') && !p.is.has('less')); // "reduce the price" does not ask for it
   if (say.has('ask') && !lower && !amounts.size && !(prices.size && goods.length && !question && !say.has('offer'))) { // "tomatoes, price fifty" asks nothing
     const named = goods.length ? about : now.topic && !strange.length && share === 1 ? [now.topic] : [];

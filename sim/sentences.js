@@ -617,6 +617,76 @@ od offered | ତିନି ଟଙ୍କା କମ କରି ଦିଅ | price tom
 od offered | ସେ ଦାମରେ ଦେଲେ କ୍ଷତି ହେବ | refuse
 od buying | ପିଆଜରେ ପାଞ୍ଚ ଟଙ୍କା କମ କରନ୍ତୁ | price onion 30 customer
 `;
+/** One more: with two kilos on the bill, "one more kilo" makes three. And five traps where the same word only means "and". */
+const FOURTEENTH = `
+te buying | టమాటా ఇంకో కిలో వెయ్యండి | more tomato 1 | want tomato 3 | only tomato 3
+te buying | ఉల్లిపాయలు ఇంకా అర కిలో ఇవ్వండి | more onion 0.5 | want onion 1.5 | only onion 1.5
+te buying | మరో కిలో టమాటా కావాలి | more tomato 1 | want tomato 3 | only tomato 3
+hi buying | टमाटर एक किलो और दे दो | more tomato 1 | want tomato 3 | only tomato 3
+hi buying | आधा किलो प्याज़ और चाहिए | more onion 0.5 | want onion 1.5 | only onion 1.5
+hi buying | और एक किलो टमाटर डाल दो | more tomato 1 | want tomato 3 | only tomato 3
+ta buying | தக்காளி இன்னும் ஒரு கிலோ போடுங்க | more tomato 1 | want tomato 3 | only tomato 3
+ta buying | இன்னொரு அரை கிலோ வெங்காயம் வேணும் | more onion 0.5 | want onion 1.5 | only onion 1.5
+ta buying | கூட ஒரு கிலோ தக்காளி குடுங்க | more tomato 1 | want tomato 3 | only tomato 3
+en buying | one more kilo of tomatoes | more tomato 1 | want tomato 3 | only tomato 3
+en buying | give me another half kilo of onions | more onion 0.5 | want onion 1.5 | only onion 1.5
+en buying | a kilo of tomatoes more, please | more tomato 1 | want tomato 3 | only tomato 3
+kn buying | ಟೊಮೆಟೊ ಇನ್ನೊಂದು ಕೆಜಿ ಹಾಕಿ | more tomato 1 | want tomato 3 | only tomato 3
+kn buying | ಈರುಳ್ಳಿ ಇನ್ನೂ ಅರ್ಧ ಕೆಜಿ ಕೊಡಿ | more onion 0.5 | want onion 1.5 | only onion 1.5
+kn buying | ಮತ್ತೆ ಒಂದು ಕೆಜಿ ಟೊಮೆಟೊ ಬೇಕು | more tomato 1 | want tomato 3 | only tomato 3
+ml buying | തക്കാളി ഒരു കിലോ കൂടി തരൂ | more tomato 1 | want tomato 3 | only tomato 3
+ml buying | ഉള്ളി അര കിലോ കൂടെ വേണം | more onion 0.5 | want onion 1.5 | only onion 1.5
+ml buying | ഇനി ഒരു കിലോ തക്കാളി കൂടി | more tomato 1 | want tomato 3 | only tomato 3
+mr buying | टोमॅटो अजून एक किलो द्या | more tomato 1 | want tomato 3 | only tomato 3
+mr buying | कांदे आणखी अर्धा किलो पाहिजेत | more onion 0.5 | want onion 1.5 | only onion 1.5
+mr buying | अजून एक किलो टोमॅटो टाका | more tomato 1 | want tomato 3 | only tomato 3
+gu buying | ટામેટાં હજુ એક કિલો આપો | more tomato 1 | want tomato 3 | only tomato 3
+gu buying | ડુંગળી અડધો કિલો વધારે જોઈએ | more onion 0.5 | want onion 1.5 | only onion 1.5
+gu buying | બીજા એક કિલો ટામેટાં નાખો | more tomato 1 | want tomato 3 | only tomato 3
+bn buying | টমেটো আরও এক কেজি দিন | more tomato 1 | want tomato 3 | only tomato 3
+bn buying | পেঁয়াজ আর আধ কেজি লাগবে | more onion 0.5 | want onion 1.5 | only onion 1.5
+bn buying | আরেক কেজি টমেটো দিন | more tomato 1 | want tomato 3 | only tomato 3
+pa buying | ਟਮਾਟਰ ਇੱਕ ਕਿਲੋ ਹੋਰ ਦੇ ਦਿਓ | more tomato 1 | want tomato 3 | only tomato 3
+pa buying | ਪਿਆਜ਼ ਅੱਧਾ ਕਿਲੋ ਹੋਰ ਚਾਹੀਦਾ | more onion 0.5 | want onion 1.5 | only onion 1.5
+pa buying | ਹੋਰ ਇੱਕ ਕਿਲੋ ਟਮਾਟਰ ਪਾ ਦਿਓ | more tomato 1 | want tomato 3 | only tomato 3
+od buying | ଟମାଟୋ ଆଉ ଏକ କିଲୋ ଦିଅ | more tomato 1 | want tomato 3 | only tomato 3
+od buying | ପିଆଜ ଆଉ ଅଧ କିଲୋ ଦରକାର | more onion 0.5 | want onion 1.5 | only onion 1.5
+od buying | ଆଉ ଏକ କିଲୋ ଟମାଟୋ ପକାଅ | more tomato 1 | want tomato 3 | only tomato 3
+te buying | మూడు కిలోల టమాటా ఇంకా రెండు కిలోల ఉల్లిపాయలు ఇవ్వండి | want tomato 3 & want onion 2
+hi buying | तीन किलो टमाटर और दो किलो प्याज़ कर दो | want tomato 3 & want onion 2
+kn buying | ಮೂರು ಕೆಜಿ ಟೊಮೆಟೊ ಮತ್ತೆ ಎರಡು ಕೆಜಿ ಈರುಳ್ಳಿ ಕೊಡಿ | want tomato 3 & want onion 2
+bn buying | তিন কেজি টমেটো আর দুই কেজি পেঁয়াজ দিন | want tomato 3 & want onion 2
+od buying | ତିନି କିଲୋ ଟମାଟୋ ଆଉ ଦୁଇ କିଲୋ ପିଆଜ ଦିଅ | want tomato 3 & want onion 2
+`;
+/** The same in new words, to see whether the repair was real; and where "and" sets an amount or brings something new. */
+const FIFTEENTH = `
+te buying | ఇంకా ఒక కిలో ఉల్లిపాయలు కూడా వేయండి | more onion 1 | want onion 2 | only onion 2
+te buying | టమాటా ఇంకో రెండు కిలోలు ఇవ్వు | more tomato 2 | want tomato 4 | only tomato 4
+hi buying | प्याज़ एक किलो और डाल दीजिए | more onion 1 | want onion 2 | only onion 2
+hi buying | और दो किलो टमाटर चाहिए | more tomato 2 | want tomato 4 | only tomato 4
+ta buying | வெங்காயம் இன்னும் ஒரு கிலோ வேணும் | more onion 1 | want onion 2 | only onion 2
+ta buying | இன்னும் ரெண்டு கிலோ தக்காளி குடுங்க | more tomato 2 | want tomato 4 | only tomato 4
+en buying | I need one more kilo of onions | more onion 1 | want onion 2 | only onion 2
+en buying | two more kilos of tomatoes please | more tomato 2 | want tomato 4 | only tomato 4
+kn buying | ಈರುಳ್ಳಿ ಇನ್ನೂ ಒಂದು ಕೆಜಿ ಬೇಕು | more onion 1 | want onion 2 | only onion 2
+kn buying | ಮತ್ತೆ ಎರಡು ಕೆಜಿ ಟೊಮೆಟೊ ಕೊಡಿ | more tomato 2 | want tomato 4 | only tomato 4
+ml buying | ഉള്ളി ഒരു കിലോ കൂടി വേണം | more onion 1 | want onion 2 | only onion 2
+ml buying | രണ്ട് കിലോ തക്കാളി കൂടി ഇടൂ | more tomato 2 | want tomato 4 | only tomato 4
+mr buying | आणखी एक किलो कांदे द्या | more onion 1 | want onion 2 | only onion 2
+mr buying | टोमॅटो अजून दोन किलो पाहिजेत | more tomato 2 | want tomato 4 | only tomato 4
+gu buying | હજુ એક કિલો ડુંગળી આપો | more onion 1 | want onion 2 | only onion 2
+gu buying | ટામેટાં બે કિલો વધારે આપો | more tomato 2 | want tomato 4 | only tomato 4
+bn buying | আর এক কেজি পেঁয়াজ দিন | more onion 1 | want onion 2 | only onion 2
+bn buying | টমেটো আরও দুই কেজি লাগবে | more tomato 2 | want tomato 4 | only tomato 4
+pa buying | ਇੱਕ ਕਿਲੋ ਪਿਆਜ਼ ਹੋਰ ਪਾ ਦਿਓ | more onion 1 | want onion 2 | only onion 2
+pa buying | ਟਮਾਟਰ ਦੋ ਕਿਲੋ ਹੋਰ ਚਾਹੀਦੇ | more tomato 2 | want tomato 4 | only tomato 4
+od buying | ପିଆଜ ଆଉ ଏକ କିଲୋ ଦରକାର | more onion 1 | want onion 2 | only onion 2
+od buying | ଆଉ ଦୁଇ କିଲୋ ଟମାଟୋ ଦିଅ | more tomato 2 | want tomato 4 | only tomato 4
+hi buying | और टमाटर तीन किलो कर दो | want tomato 3 | only tomato 3
+te buying | ఇంకా టమాటా మూడు కిలోలు చేయండి | want tomato 3 | only tomato 3
+hi buying | और गाजर एक किलो | want carrot 1 | more carrot 1
+te asked | దయచేసి ఏదో ఒకటి తగ్గించండి | cheaper tomato
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
