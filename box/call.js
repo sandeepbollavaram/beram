@@ -26,10 +26,13 @@ async function lift() {
   try {
     const res = await fetch('/call/line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); if (!res.ok) throw new Error('resting'); const { url } = await res.json(); if (call !== mine) return;
     socket = new WebSocket(url); const send = (type, more) => socket.readyState === 1 && socket.send(JSON.stringify({ type, origin: 'client', timestamp: Date.now() / 1000, ...more }));
-    socket.onopen = () => send('client.action.interaction_start', { initial_language_name: LANGUAGES[language].english }); socket.onclose = socket.onerror = () => mine.over();
-    socket.onmessage = async ({ data }) => {
+    socket.onopen = async () => {
+      send('client.action.interaction_start', { initial_language_name: LANGUAGES[language].english }); ring.className = 'ring live';
+      close = await microphone((samples) => { let loud = 0; for (const x of samples) loud = Math.max(loud, Math.abs(x)); ring.style.setProperty('--loud', (loud / 32768).toFixed(2)); send('client.media.audio_chunk', { audio_base64: pack(samples), format: 'linear16', sample_rate: RATE }); }).catch(() => { mine.over(); return () => {}; }); if (call !== mine) close();
+    };
+    socket.onclose = socket.onerror = () => mine.over();
+    socket.onmessage = ({ data }) => {
       const m = JSON.parse(data); if (m.type === 'server.system.ping') send('client.system.pong', { event_id: m.event_id });
-      else if (m.type === 'server.action.interaction_connected') { ring.className = 'ring live'; close = await microphone((samples) => { let loud = 0; for (const x of samples) loud = Math.max(loud, Math.abs(x)); ring.style.setProperty('--loud', (loud / 32768).toFixed(2)); send('client.media.audio_chunk', { audio_base64: pack(samples), format: 'linear16', sample_rate: RATE }); }).catch(() => { mine.over(); return () => {}; }); if (call !== mine) close(); }
       else if (m.type === 'server.media.audio_chunk' && m.audio_base64) voice.add(unpack(m.audio_base64));
       else if (m.type === 'server.event.user_interrupt') voice.stop();
       else if (m.type === 'server.event.transcription' && m.content) line(m.role === 'user' ? 'me' : 'shop', m.content);
