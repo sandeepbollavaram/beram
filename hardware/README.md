@@ -29,16 +29,16 @@ Prices from 25 December 2026. "–": not looked up yet.
 
 | From the board | Pins | To |
 |---|---|---|
-| Sound in | 9, 10, 11 (SCK, WS, SD) | both ears on the same three wires: left with L/R to ground, right with L/R to 3.3 V |
+| Sound in | 40, 41, 42 (SCK, WS, SD) | both ears on the same three wires: left with L/R to ground, right with L/R to 3.3 V |
 | Lights | 38 | the first of five WS2812B behind the sign |
 | Next customer | 39 | the brass knob, to ground |
 | Ear off | 21 | the switch |
-| Bill | 17 out, 18 in | the printer board, at 9600 or 115200 baud |
+| Bill | 17 out, 18 in through two resistors (5 V to 3.3 V) | the printer board, at 9600 or 115200 baud |
 | Voice | its speaker socket | the speaker |
 | Battery | its battery socket | the cell |
 | 5 V | 5V, GND | the power board, which feeds the printer as well |
 
-**The switch takes the current from the ears, and the green light hangs on the same wire.** When the light is off nothing can listen, whatever a program says.
+**The switch takes the current from the ears, and the green light hangs on the same wire.** The switch has to cut the sound line as well, and the small microphone on the board itself has to come off. Only then is it true that nothing can listen while the light is off, whatever a program says.
 
 When the power goes, the battery keeps ears, screen and code alive, for about eight hours by calculation (0.3 A). The printer waits for the plug.
 
@@ -70,6 +70,8 @@ The files are in [print/](print/). Every part already lies the right way round, 
 PLA or PETG, layers of 0.2 mm, three walls, 20 % filling. The sign changes its colour where the letters begin; its amber should let light through.
 
 Screws, all with countersunk heads: 4 × M2.5 × 10 (back to front), 4 × M3 × 6 with 4 brass inserts for a 4 mm hole (plate to foot), 4 × M3 × 8 (floor).
+
+**The foot, the lid and the floor will change:** the bare printer mechanism is sold in lots of twenty only, so the foot will be drawn again around a complete small printer. Print the other parts first.
 
 Nobody has printed this box yet. The program that draws it checks that every part is closed and that no two are in the same place; what a real printer makes of the gaps of 0.15 to 0.25 mm, the test piece will show.
 
