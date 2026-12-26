@@ -523,6 +523,100 @@ od buying | ପଅରଦିନ ନେଇଥିବା ଏକ କିଲୋ ବା�
 od buying | ଗାଜର ଅଧ କିଲୋ ନୁହେଁ, ଏକ କିଲୋ ଦିଅ | want carrot 1
 od buying | ଗତ ସପ୍ତାହରେ ଟମାଟୋ ପନ୍ଦର ଟଙ୍କା ଥିଲା | - | cheaper tomato
 `;
+/** Five rupees off, a loss at that price, "forty a kilo?!", ten rupees off the bill, and no rupee less: written before anybody looked. */
+const TWELFTH = `
+te asked | ఐదు రూపాయలు తగ్గించండి | price tomato 35 customer | cheaper tomato
+te offered | ముప్పై ఐదుకి ఇస్తే నాకు నష్టం | refuse
+te asked | కిలో నలభైయా? చాలా ఎక్కువ చెప్తున్నారు | cheaper tomato
+te paying | బిల్లులో పది రూపాయలు తగ్గించండి | round 105
+te offered | ఐదు రూపాయలు తగ్గించడం కుదరదు | refuse
+hi asked | पाँच रुपये कम कर दो भैया | price tomato 35 customer | cheaper tomato
+hi offered | पैंतीस में तो मेरा नुकसान हो जाएगा | refuse
+hi asked | चालीस रुपये किलो? बहुत ज़्यादा है | cheaper tomato
+hi paying | बिल में दस रुपये कम कर दो | round 105
+hi offered | पाँच रुपये कम नहीं हो पाएगा | refuse
+ta asked | அஞ்சு ரூபாய் குறைச்சுக்கோங்க | price tomato 35 customer | cheaper tomato
+ta offered | முப்பத்தஞ்சுக்கு குடுத்தா எனக்கு நஷ்டம் | refuse
+ta asked | கிலோ நாப்பதா? ரொம்ப அதிகம் | cheaper tomato
+ta paying | பில்லுல பத்து ரூபாய் குறைங்க | round 105
+ta offered | அஞ்சு ரூபாய் குறைக்க முடியாது | refuse
+en asked | knock five rupees off | price tomato 35 customer | cheaper tomato
+en offered | at thirty-five I would make a loss | refuse
+en asked | forty a kilo? that is far too much | cheaper tomato
+en paying | take ten rupees off the bill | round 105
+en offered | I can't take five rupees off | refuse
+kn asked | ಐದು ರೂಪಾಯಿ ಕಡಿಮೆ ಮಾಡಿ | price tomato 35 customer | cheaper tomato
+kn offered | ಮೂವತ್ತೈದಕ್ಕೆ ಕೊಟ್ಟರೆ ನನಗೆ ನಷ್ಟ | refuse
+kn asked | ಕೆಜಿ ನಲವತ್ತಾ? ತುಂಬಾ ಜಾಸ್ತಿ ಆಯ್ತು | cheaper tomato
+kn paying | ಬಿಲ್ಲಲ್ಲಿ ಹತ್ತು ರೂಪಾಯಿ ಕಡಿಮೆ ಮಾಡಿ | round 105
+kn offered | ಐದು ರೂಪಾಯಿ ಕಡಿಮೆ ಮಾಡೋಕೆ ಆಗಲ್ಲ | refuse
+ml asked | അഞ്ച് രൂപ കുറയ്ക്കൂ ചേട്ടാ | price tomato 35 customer | cheaper tomato
+ml offered | മുപ്പത്തിയഞ്ചിന് കൊടുത്താൽ എനിക്ക് നഷ്ടമാണ് | refuse
+ml asked | കിലോ നാൽപ്പതോ? വളരെ കൂടുതലാണ് | cheaper tomato
+ml paying | ബില്ലിൽ പത്ത് രൂപ കുറയ്ക്കൂ | round 105
+ml offered | അഞ്ച് രൂപ കുറയ്ക്കാൻ പറ്റില്ല | refuse
+mr asked | पाच रुपये कमी करा | price tomato 35 customer | cheaper tomato
+mr offered | पस्तीसला दिले तर माझं नुकसान होईल | refuse
+mr asked | चाळीस रुपये किलो? फार जास्त आहे | cheaper tomato
+mr paying | बिलात दहा रुपये कमी करा | round 105
+mr offered | पाच रुपये कमी होणार नाहीत | refuse
+gu asked | પાંચ રૂપિયા ઓછા કરો | price tomato 35 customer | cheaper tomato
+gu offered | પાંત્રીસમાં આપું તો મને નુકસાન થાય | refuse
+gu asked | ચાલીસ રૂપિયે કિલો? બહુ વધારે છે | cheaper tomato
+gu paying | બિલમાં દસ રૂપિયા ઓછા કરો | round 105
+gu offered | પાંચ રૂપિયા ઓછા નહીં થાય | refuse
+bn asked | পাঁচ টাকা কম করুন | price tomato 35 customer | cheaper tomato
+bn offered | পঁয়ত্রিশে দিলে আমার লোকসান হবে | refuse
+bn asked | চল্লিশ টাকা কেজি? অনেক বেশি | cheaper tomato
+bn paying | বিলে দশ টাকা কমিয়ে দিন | round 105
+bn offered | পাঁচ টাকা কম হবে না | refuse
+pa asked | ਪੰਜ ਰੁਪਏ ਘੱਟ ਕਰੋ ਜੀ | price tomato 35 customer | cheaper tomato
+pa offered | ਪੈਂਤੀ ਵਿੱਚ ਤਾਂ ਮੇਰਾ ਨੁਕਸਾਨ ਹੋ ਜਾਊ | refuse
+pa asked | ਚਾਲੀ ਰੁਪਏ ਕਿਲੋ? ਬਹੁਤ ਜ਼ਿਆਦਾ ਹੈ | cheaper tomato
+pa paying | ਬਿੱਲ ਵਿੱਚੋਂ ਦਸ ਰੁਪਏ ਘਟਾ ਦਿਓ | round 105
+pa offered | ਪੰਜ ਰੁਪਏ ਘੱਟ ਨਹੀਂ ਹੋਣੇ | refuse
+od asked | ପାଞ୍ଚ ଟଙ୍କା କମ କରନ୍ତୁ | price tomato 35 customer | cheaper tomato
+od offered | ପଇଁତିରିଶରେ ଦେଲେ ମୋର କ୍ଷତି ହେବ | refuse
+od asked | କିଲୋ ଚାଳିଶ ଟଙ୍କା? ବହୁତ ଅଧିକ | cheaper tomato
+od paying | ବିଲରେ ଦଶ ଟଙ୍କା କମ କରନ୍ତୁ | round 105
+od offered | ପାଞ୍ଚ ଟଙ୍କା କମ ହେବ ନାହିଁ | refuse
+`;
+/** The same thoughts in new words, in all eleven languages, to see whether the repair was real. */
+const THIRTEENTH = `
+te offered | మూడు రూపాయలు తగ్గించి ఇవ్వండి | price tomato 37 customer
+te offered | ఆ రేటుకి ఇస్తే నష్టపోతాను | refuse
+te buying | ఉల్లిపాయ మీద ఐదు రూపాయలు తగ్గించండి | price onion 30 customer
+hi offered | तीन रुपये कम करके दे दो | price tomato 37 customer
+hi offered | इतने में दिया तो घाटा हो जाएगा | refuse
+hi buying | प्याज़ पर पाँच रुपये कम कर दो | price onion 30 customer
+ta offered | மூணு ரூபாய் குறைச்சு குடுங்க | price tomato 37 customer
+ta offered | அந்த விலைக்கு குடுத்தா நஷ்டம் ஆயிடும் | refuse
+ta buying | வெங்காயத்துல அஞ்சு ரூபாய் குறைங்க | price onion 30 customer
+en offered | give me three rupees less | price tomato 37 customer
+en offered | I would be selling at a loss | refuse
+en buying | take five rupees off the onions | price onion 30 customer
+kn offered | ಮೂರು ರೂಪಾಯಿ ಕಡಿಮೆ ಮಾಡಿ ಕೊಡಿ | price tomato 37 customer
+kn offered | ಆ ಬೆಲೆಗೆ ಕೊಟ್ಟರೆ ನಷ್ಟ ಆಗುತ್ತೆ | refuse
+kn buying | ಈರುಳ್ಳಿ ಮೇಲೆ ಐದು ರೂಪಾಯಿ ಕಡಿಮೆ ಮಾಡಿ | price onion 30 customer
+ml offered | മൂന്ന് രൂപ കുറച്ച് തരൂ | price tomato 37 customer
+ml offered | ആ വിലയ്ക്ക് തന്നാൽ നഷ്ടം വരും | refuse
+ml buying | ഉള്ളിക്ക് അഞ്ച് രൂപ കുറയ്ക്കൂ | price onion 30 customer
+mr offered | तीन रुपये कमी करून द्या | price tomato 37 customer
+mr offered | त्या भावात दिलं तर तोटा होईल | refuse
+mr buying | कांद्यावर पाच रुपये कमी करा | price onion 30 customer
+gu offered | ત્રણ રૂપિયા ઓછા કરીને આપો | price tomato 37 customer
+gu offered | એ ભાવે આપું તો ખોટ જાય | refuse
+gu buying | ડુંગળીમાં પાંચ રૂપિયા ઓછા કરો | price onion 30 customer
+bn offered | তিন টাকা কম করে দিন | price tomato 37 customer
+bn offered | ওই দামে দিলে ক্ষতি হয়ে যাবে | refuse
+bn buying | পেঁয়াজে পাঁচ টাকা কম করুন | price onion 30 customer
+pa offered | ਤਿੰਨ ਰੁਪਏ ਘੱਟ ਕਰਕੇ ਦੇ ਦਿਓ | price tomato 37 customer
+pa offered | ਇਸ ਭਾਅ ਵਿੱਚ ਤਾਂ ਘਾਟਾ ਪੈ ਜਾਊ | refuse
+pa buying | ਪਿਆਜ਼ ਦੇ ਪੰਜ ਰੁਪਏ ਘਟਾ ਦਿਓ | price onion 30 customer
+od offered | ତିନି ଟଙ୍କା କମ କରି ଦିଅ | price tomato 37 customer
+od offered | ସେ ଦାମରେ ଦେଲେ କ୍ଷତି ହେବ | refuse
+od buying | ପିଆଜରେ ପାଞ୍ଚ ଟଙ୍କା କମ କରନ୍ତୁ | price onion 30 customer
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

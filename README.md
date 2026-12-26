@@ -138,6 +138,8 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | Odia, Marathi | 24 each | 22 and 23 (94 %) | 24 |
 | 10, the seven youngest languages: nothing is sold ("I took two kilos yesterday, half were bad") | 49 | 35 (71 %) | 49 |
 | 11, the same thoughts in new words, in all eleven languages | 33 | 32 (97 %) | 33 |
+| 12, five rupees less, a loss at that price, "forty a kilo?!", in all eleven languages (rules alone) | 55 | 14 (25 %) | 55 |
+| 13, the same thoughts in new words, in all eleven languages (rules alone) | 33 | 21 (64 %) | 33 |
 
 `node sim/exam.js bn` lets a stranger write the exam: an agent in Sarvam Cowork invents sentences and their meaning, and has never seen the rules. The first one, in Telugu and Hindi on 26 December, was humbling: with the rules alone 45 of 80 as the examiner meant it. That is where the next mistakes come from.
 
