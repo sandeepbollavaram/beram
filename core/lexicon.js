@@ -113,12 +113,13 @@ export const isEnding = (word) => (AFTER[apart(word)] ?? /^(ki|ku|ke|kku|ukku|lo
 const endings = (l) => list(l.endings).map((e) => loose(sound(e))), ENDINGS = new Set(Object.values(LANGUAGES).filter((l) => TOGETHER.has(l.code)).flatMap(endings).concat('')), YOUNG = Object.fromEntries([...OWN_ONLY].filter((l) => LANGUAGES[l]).map((l) => [l, new Set(endings(LANGUAGES[l]).concat(''))])), long = (l) => endings(l).filter((e) => e.length > 1), OWN = { te: new Set(long(te)), ta: new Set(long(ta)), kn: new Set(long(kn)), en: new Set(['s']), hi: new Set() };
 const trunk = (key) => key.replace(/[aeiou]+$/, ''); // the last vowel changes with the ending
 
+const MARATHI_ENDINGS = new Set(endings(LANGUAGES.mr).concat('', ...ENDINGS));
 /** at: the language of the shop. Marathi names count only there: मीठ is salt, but मीठा is something sweet in Hindi. */
 export function goodsIndex(goods, at = null) {
   const names = [];
   for (const g of goods) for (const name of [...Object.entries(g.names).filter(([l]) => l !== 'mr' || at === 'mr').map(([, n]) => n), ...(g.also ?? [])]) {
-    const words = name.trim().split(/\s+/);
-    const one = { id: g.id, words: words.map((w) => loose(sound(w))), size: words.length, own: OWN[alphabet(name)] ?? YOUNG[apart(name)] ?? ENDINGS, ends: YOUNG[apart(name)] ?? ENDINGS, letters: alphabet(name) }; names.push(one); if (alphabet(name) === 'ta') names.push({ ...one, words: one.words.map(harden), hard: true });
+    const words = name.trim().split(/\s+/), theirs = at === 'mr' && alphabet(name) === 'hi' ? MARATHI_ENDINGS : null; // कांद्याचं: of the onion
+    const one = { id: g.id, words: words.map((w) => loose(sound(w))), size: words.length, own: OWN[alphabet(name)] ?? YOUNG[apart(name)] ?? ENDINGS, ends: theirs ?? YOUNG[apart(name)] ?? ENDINGS, letters: alphabet(name) }; names.push(one); if (alphabet(name) === 'ta') names.push({ ...one, words: one.words.map(harden), hard: true });
     if (one.size > 1) names.push({ ...one, words: one.words.slice(-1), size: 1, part: true }); // Kashmiri apple: "apples"
   }
   return Object.assign(names.sort((a, b) => b.size - a.size || b.words.join('').length - a.words.join('').length), { at });
@@ -129,6 +130,7 @@ function fits(spoken, name, own, ENDINGS) {
   const stem = trunk(name), end = spoken.slice(stem.length), bare = end.replace(/^[aeiou]+/, '');
   if (stem.length > 3 && spoken.startsWith(stem) && (ENDINGS.has(bare) || ENDINGS.has(end))) return 0;
   if (stem.length === 3 && spoken.startsWith(stem) && (/^[aeiou]?$/.test(end) || own.has(end) || (bare && own.has(bare)))) return 0; // Kiran is not खीरा with an ending
+  if (stem.length === 2 && name.length === 3 && spoken.startsWith(name) && spoken.length > 3 && own.has(spoken.slice(3))) return 0; // আলুর: of the potato
   const long = name.replace(/kay$/, '').length, most = long >= 8 ? 2 : long >= 5 ? 1 : 0;
   return most && spoken[0] === name[0] && distance(spoken, name, most) <= most ? 1 : null;
 }

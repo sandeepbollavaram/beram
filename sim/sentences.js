@@ -687,6 +687,59 @@ te buying | ఇంకా టమాటా మూడు కిలోలు చే�
 hi buying | और गाजर एक किलो | want carrot 1 | more carrot 1
 te asked | దయచేసి ఏదో ఒకటి తగ్గించండి | cheaper tomato
 `;
+/** Goods come in sacks and crates. How much is in one nobody has said: then nothing is written down, and nothing is sold. */
+const SIXTEENTH = `
+te empty | ఈరోజు పొద్దున ఒక బస్తా బంగాళదుంపలు వచ్చాయి | -
+te empty | ఒక బస్తా ఉల్లిపాయలు వచ్చాయి, యాభై కిలోలు | stock onion 50
+te empty | రెండు డబ్బాల టమాటా దిగింది | -
+hi empty | आज सुबह आलू की एक बोरी आ गई है | -
+hi empty | प्याज़ की एक बोरी आई है, पचास किलो | stock onion 50
+hi empty | टमाटर की दो पेटियाँ आई हैं | -
+ta empty | இன்னைக்கு காலைல ஒரு மூட்டை உருளைக்கிழங்கு வந்துச்சு | -
+ta empty | ஒரு மூட்டை வெங்காயம் வந்துச்சு, அம்பது கிலோ | stock onion 50
+ta empty | ரெண்டு பெட்டி தக்காளி வந்துச்சு | -
+en empty | a sack of potatoes came this morning | -
+en empty | one sack of onions came, fifty kilos | stock onion 50
+en empty | two crates of tomatoes came | -
+kn empty | ಇವತ್ತು ಬೆಳಿಗ್ಗೆ ಒಂದು ಚೀಲ ಆಲೂಗಡ್ಡೆ ಬಂತು | -
+kn empty | ಒಂದು ಚೀಲ ಈರುಳ್ಳಿ ಬಂತು, ಐವತ್ತು ಕೆಜಿ | stock onion 50
+kn empty | ಎರಡು ಬಾಕ್ಸ್ ಟೊಮೆಟೊ ಬಂತು | -
+ml empty | ഇന്ന് രാവിലെ ഒരു ചാക്ക് ഉരുളക്കിഴങ്ങ് വന്നു | -
+ml empty | ഒരു ചാക്ക് ഉള്ളി വന്നു, അമ്പത് കിലോ | stock onion 50
+ml empty | രണ്ട് പെട്ടി തക്കാളി വന്നു | -
+mr empty | आज सकाळी बटाट्याचं एक पोतं आलं | -
+mr empty | कांद्याचं एक पोतं आलं, पन्नास किलो | stock onion 50
+mr empty | टोमॅटोच्या दोन पेट्या आल्या | -
+gu empty | આજે સવારે બટાકાની એક ગુણ આવી | -
+gu empty | ડુંગળીની એક ગુણ આવી, પચાસ કિલો | stock onion 50
+gu empty | ટામેટાંની બે પેટી આવી | -
+bn empty | আজ সকালে এক বস্তা আলু এসেছে | -
+bn empty | এক বস্তা পেঁয়াজ এসেছে, পঞ্চাশ কেজি | stock onion 50
+bn empty | দুই পেটি টমেটো এসেছে | -
+pa empty | ਅੱਜ ਸਵੇਰੇ ਆਲੂਆਂ ਦੀ ਇੱਕ ਬੋਰੀ ਆਈ ਹੈ | -
+pa empty | ਪਿਆਜ਼ ਦੀ ਇੱਕ ਬੋਰੀ ਆਈ, ਪੰਜਾਹ ਕਿਲੋ | stock onion 50
+pa empty | ਟਮਾਟਰਾਂ ਦੀਆਂ ਦੋ ਪੇਟੀਆਂ ਆਈਆਂ | -
+od empty | ଆଜି ସକାଳେ ଗୋଟେ ବସ୍ତା ଆଳୁ ଆସିଛି | -
+od empty | ଗୋଟେ ବସ୍ତା ପିଆଜ ଆସିଛି, ପଚାଶ କିଲୋ | stock onion 50
+od empty | ଦୁଇ ପେଟି ଟମାଟୋ ଆସିଛି | -
+`;
+/** The same in new words, to see whether the repair was real; and customers who want a whole sack. */
+const SEVENTEENTH = `
+te empty | ఉల్లిపాయల మూట ఒకటి దిగింది, నలభై కిలోలు | stock onion 40
+hi empty | प्याज़ के दो कट्टे आए हैं | -
+ta empty | தக்காளி ரெண்டு கூடை வந்துருக்கு | -
+en empty | three boxes of okra have come | -
+kn empty | ಟೊಮೆಟೊ ಮೂರು ಕ್ರೇಟ್ ಬಂದಿದೆ | -
+ml empty | ഉള്ളി രണ്ട് ചാക്ക് വന്നിട്ടുണ്ട് | -
+mr empty | बटाट्याच्या तीन पोती आल्या, एकशे वीस किलो | stock potato 120
+gu empty | ડુંગળીની બે ગુણી આવી છે | -
+bn empty | আলুর দুই বস্তা এসেছে, একশো কেজি | stock potato 100
+pa empty | ਆਲੂ ਦੀਆਂ ਦੋ ਬੋਰੀਆਂ ਆਈਆਂ, ਸੌ ਕਿਲੋ | stock potato 100
+od empty | ଆଳୁ ତିନି ବସ୍ତା ଆସିଲା | -
+te buying | ఒక బస్తా ఉల్లిపాయలు కావాలి | -
+hi buying | एक बोरी आलू चाहिए | -
+en buying | I need a sack of onions | -
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

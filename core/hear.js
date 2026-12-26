@@ -46,7 +46,8 @@ export function pieces(words, index) {
 
   for (let i = 0; i < words.length;) {
     const half = has(i, 'part') && !has(i, 'part').guess && has(i + 1, 'unit'); // আধ কেজি is half a kilo, though আদা is ginger
-    const good = !has(i, 'number') && !half && goodAt(texts, i, index);
+    const thing = mean[i].some((m) => m.k === 'sign' && !m.guess && ['sack', 'aside'].includes(m.s) && m.language === alphabet(texts[i])); // ಚೀಲ is a bag, and only sounds like chilli
+    const good = !has(i, 'number') && !half && !thing && goodAt(texts, i, index);
     if (good) { i = put(i, good.size, { k: 'good', id: good.ids.length === 1 ? good.ids[0] : null, ids: good.ids, guess: good.guess }); continue; }
     // the ear has cut a name in two: డోస్ అకాయ్
     const whole = words[i + 1] && !words[i + 1].cut && !mean[i].length && !mean[i + 1].length && goodAt([texts[i] + texts[i + 1]], 0, index);
@@ -171,6 +172,10 @@ export function hear(text, now, shelf, joined = false) {
   const share = content.length ? 1 - of('unknown').length / content.length : 0;
   const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say, complete: goods.length > 0 && say.has('want') && found.every((f) => f.qty > 0) });
 
+  if (say.has('sack')) { // "two sacks of potatoes came": how much is in a sack nobody has said, so two is no weight
+    for (const [i, p] of list.entries()) if (p.is?.has('sack') && (list[i - 1]?.k === 'number' || (list[i - 1]?.k === 'amount' && !list[i - 1].unit))) Object.assign(list[i - 1], silent, { v: undefined, qty: undefined });
+    if (!of('amount').some((a) => a.unit)) return { ...done([]), nothing: !say.has('want') };
+  }
   const every = (s) => list.length > 0 && list.every((p) => s.some((x) => p.is?.has(x)));
   if (say.has('mine')) say.add('want'); // "I will take three"
   if (list.some((p, i) => p.is?.has('cannot') && list[i - 1]?.k === 'amount' && list[i - 1].unit && list.slice(0, i).some((x) => x.k === 'good') && list.slice(i + 1).some((x) => x.k === 'amount') && !list.slice(i + 1).some((x) => x.k === 'good'))) say.delete('cannot'); // "tomatoes: not two kilos, three" refuses nothing
