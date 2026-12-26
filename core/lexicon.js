@@ -28,7 +28,9 @@ const only = (found, may) => found?.filter((m) => may.has(m.language)) ?? [];
 const exact = new Map(), soft = new Map(), hard = new Map(), stems = [], hardStems = [], pairs = new Map();
 /** Tamil has one letter for g and k, for d and t: a Telugu ear writes குடுத்தாரு as గుద్దుత్తారు. */
 const harden = (key) => key.replace(/r/g, 'l').replace(/g/g, 'k').replace(/d/g, 't').replace(/b/g, 'p').replace(/j/g, 'c');
-function learn(word, meaning) {
+const COUNTING = new Set(['number', 'hundred', 'thousand', 'part', 'shift']);
+function learn(word, what) {
+  const meaning = { ...what, from: word };
   if (word.includes('_')) { // two words that belong together
     const key = word.replace('*', '').split('_').map((w) => loose(sound(w))).join(' ');
     pairs.set(key, [...(pairs.get(key) ?? []), meaning]);
@@ -101,7 +103,7 @@ function means(word, may) {
   const english = /^[a-z']+$/i.test(word) && exact.get(s)?.filter((m) => m.language === 'en');
   if (english?.length) return english; // "ok" is no ఒక
   const found = only([...(exact.get(s) ?? []), ...stems.filter(([stem]) => s.startsWith(stem) && s[stem.length] !== 'h').map(([, m]) => m)], may);
-  if (found.length) { const home = found.filter((m) => m.language === alphabet(word)); return home.length ? home : found; } // சார் is "sir" in Tamil letters, and only by chance a Hindi four
+  if (found.length) { const home = found.filter((m) => m.language === alphabet(word)), mine = home.length ? home : found, said = mine.some((m) => m.from === word && !COUNTING.has(m.k)); return said ? mine.filter((m) => m.from === word || !COUNTING.has(m.k)) : mine; } // சார் is "sir" in Tamil letters, and only by chance a Hindi four. ആര് is "who", and only sounds like ആറ്, six
   if (may === TOGETHER) for (const end of FOR) { // before anything that is only similar: ఎనిమిదికి is "for eight", not ఎన్ని
     const bare = s.endsWith(end) && s.slice(0, -end.length), n = bare && [exact.get(bare), exact.get(`${bare}u`), soft.get(loose(bare))].map((x) => only(x, may)).find((x) => x.length)?.filter((m) => m.k === 'number' || m.k === 'hundred');
     if (n?.length) return n.map((m) => ({ ...m, price: true, guess: undefined }));

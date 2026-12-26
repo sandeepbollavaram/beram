@@ -59,6 +59,6 @@ test('the owner sees who has changed what, and nobody signs with another name', 
 test('the box thanks the customer when a phone says "paid"', async () => {
   const { box, phone, helper } = await shop(); for (const [who, how] of [[phone, 'phone'], [helper, 'cash']]) {
     box.line.send({ t: 'text', text: 'a kilo of sugar' }); await until(() => box.view.bill.total > 0 && box.view.bill.status === 'open'); box.line.send({ t: 'text', text: 'that is all' }); await until(() => box.view.bill.status === 'paying'); box.all.length = 0;
-    who.line.send(press({ do: 'paid', how, sure: true })); await until(() => box.view.bill.status === 'paid'); assert.match((await until(() => box.got('say'))).text, /thank/i); assert.match((await until(() => who.got('say'))).text, /thank/i);
+    who.line.send(press({ do: 'paid', how, sure: true })); await until(() => box.view.bill.status === 'paid'); const thanks = (d) => /thank/i.test(d.got('say')?.text ?? ''); await until(() => thanks(box) && thanks(who)); await wait(150); assert.ok(thanks(box), 'the last word of the box'); // the total may still be on its way
   }
 });

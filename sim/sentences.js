@@ -1180,6 +1180,49 @@ te asked | నిన్న ముప్పై ఉంది, ఇవాళ నల�
 hi asked | कल तो तीस था, आज चालीस क्यों? | cheaper tomato | price tomato 30 customer
 en asked | yesterday it was thirty, why forty today? | cheaper tomato | price tomato 30 customer
 `;
+/** Digits of every script, words that only sound like numbers, "not a rupee less", "I will pay thirty-five". Written on 27 December 2026, about ten past three at night, after the examiner's exam in Punjabi and Odia; the sentences are new. */
+const TWENTYNINTH = `
+hi buying | २ किलो गाजर दे दो | want carrot 2
+hi asked | ३५ रुपये में दे दो | price tomato 35 customer
+mr buying | ३ किलो बटाटे द्या | want potato 3
+mr empty | टोमॅटो ४५ | tag tomato 45
+bn buying | ২ কেজি গাজর দিন | want carrot 2
+bn asked | ৩৫ টাকায় দিন | price tomato 35 customer
+pa buying | ੨ ਕਿਲੋ ਗਾਜਰ ਦੇ ਦਿਓ | want carrot 2
+gu buying | ૨ કિલો ગાજર આપો | want carrot 2
+gu asked | ૩૫ માં આપો | price tomato 35 customer
+od buying | ୨ କିଲୋ ଗାଜର ଦିଅ | want carrot 2
+od offered | ୩୮ ଟଙ୍କାରେ ନିଅ | price tomato 38 shop
+te buying | ౨ కిలోల క్యారెట్ ఇవ్వండి | want carrot 2
+kn buying | ೨ ಕೆಜಿ ಕ್ಯಾರೆಟ್ ಕೊಡಿ | want carrot 2
+ml buying | ൨ കിലോ കാരറ്റ് തരൂ | want carrot 2
+ta buying | ௨ கிலோ கேரட் குடுங்க | want carrot 2
+od asked | ଟିକେ କମ୍ କରନ୍ତୁ ନା | cheaper tomato
+od asked | ଦୁଇ କିଲୋ ଦିଅ ନା ଭାଇ | want tomato 2
+od buying | ନା ଭାଇ, ପିଆଜ ଦରକାର ନାହିଁ | drop onion
+od asked | ତ୍ରିଶ ଟଙ୍କାରେ ଦିଅ | price tomato 30 customer
+od buying | ପିଆଜ ବଦଳା ଗୋଟିଏ କିଲୋ ଗାଜର ଦିଅ | drop onion & want carrot 1
+pa asked | ਸਹੀ ਭਾਅ ਦੱਸ ਯਾਰ | cheaper tomato | ask tomato | -
+pa buying | ਇੱਕ ਗੱਠ ਧਨੀਆ ਦੇ ਦਿਓ | want coriander 1
+pa buying | ਦੋ ਦਰਜਨ ਕੇਲੇ ਦੇ ਦਿਓ, ਬੱਚੇ ਮੰਗਦੇ ਸਨ | want banana 2
+hi buying | एक दर्जन केले दे दो, बच्चे माँग रहे थे | want banana 1
+te buying | ఒక డజన్ అరటిపళ్ళు ఇవ్వండి, పిల్లలు నిన్న అడిగారు | want banana 1
+en buying | a dozen bananas please, the kids were asking for them | want banana 1
+hi asked | मैं पैंतीस दूँगा | price tomato 35 customer
+hi asked | पैंतीस दूँगी, इससे ज़्यादा नहीं | price tomato 35 customer
+hi offered | अड़तीस में दूँगा | price tomato 38 shop
+te buying | ఇంకేం వద్దు, ఇది చాలు | code
+te buying | ఇంకేమీ వేయకండి, ఇవి చాలు | code
+hi buying | और कुछ नहीं, इतना काफ़ी है | code
+ta buying | வேற எதுவும் வேண்டாம், இது போதும் | code
+en buying | nothing more, this is enough | code
+te empty | టమాటా నలభై ఐదు, ఒక్క రూపాయి కూడా తగ్గదు | tag tomato 45 | tag tomato 45 & floor tomato 45
+hi empty | टमाटर पैंतालीस, एक रुपया भी कम नहीं | tag tomato 45 | tag tomato 45 & floor tomato 45
+ta empty | தக்காளி நாப்பத்தஞ்சு, ஒரு ரூபா கூட குறையாது | tag tomato 45 | tag tomato 45 & floor tomato 45
+en empty | tomatoes are forty five, not a rupee less | tag tomato 45 | tag tomato 45 & floor tomato 45
+od empty | ଟମାଟୋ ପଞ୍ଚଚାଳିଶ, ଏକ ଟଙ୍କା ବି କମ୍ ନୁହେଁ | tag tomato 45 | tag tomato 45 & floor tomato 45
+bn empty | টমেটো পঁয়তাল্লিশ, এক টাকাও কম না | tag tomato 45 | tag tomato 45 & floor tomato 45
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

@@ -18,6 +18,10 @@ import { alphabet, loose, sound } from './letters.js';
 import { intake, noName } from './intake.js';
 import { apart, goodAt, isEnding, isEnglish, LANGUAGES, meanings, oneWordPair, plainEnglish, together, OTHERS } from './lexicon.js';
 
+const PLEASE = /^(?:ନା|না|ਨਾ|ના)$/u, ASKS = /(?:ନ୍ତୁ|ଦିଅ|କର|দিন|দাও|দেন|করুন|করো|কমান|কমাও|ਦਿਓ|ਦੇ|ਕਰੋ|ਕਰ|આપો|કરો|ઘટાડો)$/u;
+/** "Thirty-five I give" is what a customer pays; "for thirty-five I give" is what a shop sells for. In every Indian language. */
+const I_GIVE = /^(?:ఇస్తాను|ఇస్తా|ఇస్తాం|दूँगा|दूंगा|दूँगी|दूंगी|देंगे|தரேன்|தர்றேன்|குடுக்கிறேன்|குடுக்குறேன்|ಕೊಡ್ತೀನಿ|ಕೊಡ್ತೇನೆ|ಕೊಡುತ್ತೇನೆ|തരാം|देतो|देते|देईन|આપીશ|આપું|দেব|দেবো|দিচ্ছি|ਦੇਵਾਂਗਾ|ਦੇਵਾਂਗੀ|ਦਿਆਂਗਾ|ਦਿਆਂਗੀ|ଦେବି|ଦେଉଛି)$/u;
+const OWN_DIGIT = /[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/g; // २ किलो, ২ কেজি, ୨ କିଲୋ: every script has digits of its own
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
 const FRACTION = { '½': 0.5, '¼': 0.25, '¾': 0.75, '1/2': '½', '1/4': '¼', '3/4': '¾' };
 const ARTICLE = /^(ఒక|एक|ஒரு|ಒಂದು|ഒരു|একটা|এক|ਇੱਕ|એક|ଏକ|one)$/i; // "a half kilo", "some five kilos"
@@ -29,7 +33,7 @@ const SMALL = { g: ['kg', 0.001], ml: ['litre', 0.001] };
 /** `cut`: a comma or another sign stands before the word. `glued`: nothing stands before it, as in "40కి". */
 export function split(text) {
   const words = [];
-  const plain = text.normalize('NFC').replace(/\b[13]\/[24]\b/g, (f) => FRACTION[f] ?? f).replace(/(\d)-(?=\p{L})/gu, '$1').replace(/(?<!\p{L}|\p{M})([\p{L}\p{M}]{2,})ऐवजी/gu, (w, x) => (x === 'त्या' ? w : `${x} ऐवजी`)); // कांद्याऐवजी: instead of the onion
+  const plain = text.normalize('NFC').replace(OWN_DIGIT, (d) => String((d.charCodeAt(0) & 0x7f) - 0x66)).replace(/\b[13]\/[24]\b/g, (f) => FRACTION[f] ?? f).replace(/(\d)-(?=\p{L})/gu, '$1').replace(/(?<!\p{L}|\p{M})([\p{L}\p{M}]{2,})ऐवजी/gu, (w, x) => (x === 'त्या' ? w : `${x} ऐवजी`)); // कांद्याऐवजी: instead of the onion
   for (const m of plain.matchAll(WORD)) {
     const end = words.at(-1)?.end ?? 0, gap = plain.slice(end, m.index);
     words.push({ text: m[0], start: m.index, end: m.index + m[0].length, cut: words.length > 0 && /[,.;:?!।\n]/.test(gap), glued: words.length > 0 && gap === '', rupee: /₹|\brs\.?\s*$/i.test(gap) });
@@ -45,6 +49,7 @@ export function pieces(words, index) {
     const own = alphabet(words[i].text), short = loose(sound(words[i].text)).length < 5, unit = mean[i + 1]?.some((x) => x.k === 'unit');
     mean[i] = m.filter((x) => !x.guess || ((unit || !['part', 'shift'].includes(x.k)) && !(short && x.k === 'sign' && ['hi', 'ta', 'kn'].includes(own) && x.language !== own))); // फ़ोन is no पौन, and पिला no பில்
   }
+  for (let i = 1; i < words.length; i++) if (!words[i].cut && PLEASE.test(words[i].text) && ASKS.test(words[i - 1].text)) mean[i] = [{ k: 'fill', language: alphabet(words[i].text) }]; // ଦିଅ ନା, দিন না: "do give me", no refusal
   const has = (i, k) => mean[i]?.find((m) => m.k === k), sign = (i, s) => mean[i]?.some((m) => m.k === 'sign' && m.s === s);
   const put = (at, size, piece) => { out.push({ at, size, cut: words[at].cut, ...piece }); return at + size; };
   const texts = words.map((w) => w.text);
@@ -185,6 +190,8 @@ export function hear(text, now, shelf, joined = false) {
   const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say, complete: goods.length > 0 && say.has('want') && found.every((f) => f.qty > 0) });
 
   if (say.has('less') && alphabet(text) === 'ml') for (const p of list) if (p.k === 'number' && p.v === 1 && !p.unit && !list[list.indexOf(p) + 1]?.is?.has('rupee')) Object.assign(p, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined }); // ഒന്ന് കുറയ്ക്കാമോ: "just a little less"
+  const last = numbers.length > 1 && (say.has('cannot') || say.has('no') || say.has('stays') || say.has('least')) && list.find((p) => (p.v ?? p.qty) === 1 && (p.k === 'price' || p.k === 'number') && (p.sure || list[list.indexOf(p) + 1]?.is?.has('rupee')) && list.indexOf(p) > 0); // "forty-five, not a rupee less": the rupee is no price
+  if (last) { Object.assign(last, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined, qty: undefined }); numbers.splice(numbers.indexOf(1), 1); if (now.empty && goods.length === 1 && goods[0].id && numbers.length === 1) return { ...done([{ do: 'tag', good: goods[0].id, rupees: numbers[0] }, { do: 'floor', good: goods[0].id, rupees: numbers[0] }]), intake: true, sure: true, strange: [], share: 1 }; }
   const arrives = list.findIndex((p) => p.is?.has('came') && !p.guess), before = list.findIndex((p) => ['number', 'amount'].includes(p.k) && !p.guess); // "twenty towels came": what stands between the amount and "came" is a name, whatever it sounds like
   if (now.empty && before >= 0 && arrives > before + 1 && !list.slice(before + 1, arrives).some((p) => (p.k === 'good' && !p.guess) || p.cut || (p.is?.has('sack') && !p.guess))) { const row = list.slice(before + 1, arrives).filter((p) => p.k !== 'each' && !(p.k === 'known' && kindsOnly(p, 'fill')) && !(['number', 'amount', 'price'].includes(p.k) && !p.guess)); for (const p of row) { const was = p.is ?? new Set(); Object.assign(p, { k: 'unknown', is: new Set(), v: undefined, qty: undefined, unit: undefined }); for (const s of was) if (!list.some((x) => x.is?.has(s))) say.delete(s); } }
   if (/^got$/i.test(words[0]?.text ?? '') && of('amount').some((a) => a.unit)) say.add('came'); // "got fifteen kilos of carrots"
@@ -421,9 +428,9 @@ export function hear(text, now, shelf, joined = false) {
       const against = say.has('cannot') && !question && !say.has('over') && !say.has('stays') && !now.empty && (say.has('less') || list.some((x) => x.is?.has('cannot') && (x.at > p.at || /^[a-z]/i.test(words[x.at].text)) && !words.slice(Math.min(x.at, p.at) + 1, Math.max(x.at, p.at) + 1).some((w) => w.cut)));
       if (say.has('less') && !say.has('cannot') && !a && p.v === price && now.bargained(id)) facts.push({ do: 'cheaper', good: id }); // "forty is too much"
       else if (say.has('cost') && now.bargained(id)) facts.push({ do: 'refuse' }); // "I paid thirty-six for it myself"
-      else if (against && (p.v <= theirs || (theirs === undefined && p.sure && p.v < price))) { if (!facts.some((f) => f.do === 'refuse')) facts.push({ do: 'refuse' }); } // "not for thirty-five". But "no: thirty-five" names a price
+      else if (against && (p.off || p.v <= theirs || (theirs === undefined && p.sure && p.v < price))) { if (!facts.some((f) => f.do === 'refuse')) facts.push({ do: 'refuse' }); } // "not for thirty-five". But "no: thirty-five" names a price
       else if (((say.has('set') && !now.bargained(id)) || (say.has('do') && now.empty)) && !a) facts.push({ do: 'tag', good: id, rupees: each }); // "make it thirty-eight"
-      else { const by = agreed ? 'both' : whose(text) ?? (asks || answer ? 'customer' : 'shop'); if (by === 'customer' && each > 2 * price && !now.empty) of('price')[0].k = 'loose'; else facts.push({ do: 'price', good: id, rupees: each, by }); } // nobody offers more than double: "I have nothing smaller than a hundred"
+      else { const pays = !p.marked && theirs === undefined && now.bargained(id) && p.v < price && I_GIVE.test(words[p.at + p.size]?.text ?? ''), by = agreed ? 'both' : whose(text) ?? (pays ? 'customer' : null) ?? (asks || answer ? 'customer' : 'shop'); if (by === 'customer' && each > 2 * price && !now.empty) of('price')[0].k = 'loose'; else facts.push({ do: 'price', good: id, rupees: each, by }); } // nobody offers more than double: "I have nothing smaller than a hundred"
     }
     if (a && !p && say.has('less') && now.qty(id) > qty && !say.has('ask')) facts.push({ do: 'only', good: id, qty: Math.round((now.qty(id) - qty) * 1000) / 1000 }); // "half a kilo less"
     else if (a) facts.push({ do: say.has('more') ? 'more' : say.has('only') ? 'only' : 'want', good: id, qty: Math.round(qty * 1000) / 1000 });
