@@ -128,7 +128,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   const known = Object.keys(shop.book).find((p) => letters(p).length > 1 && letters(text).includes(letters(p)));
   const money = !known && paid(text, shop); if (money) return { facts: [money], strange: [], by: 'rules', lang: null, rupees: 0 };
   const rules = understand(shop, text), simple = rules.facts.length > 0 && rules.facts.every((f) => BUYING.has(f.do)), own = (facts) => ({ facts, strange: rules.strange, by: facts.length ? 'rules' : 'nobody', lang: null, rupees: 0 });
-  if (rules.intake) return own(rules.facts); // every number has found its place: amount, cost, margin
+  if (rules.intake || rules.facts.some((f) => f.do === 'sacks') || (shop.asked === 'sacks' && rules.sure && rules.facts[0]?.do === 'stock')) return own(rules.facts); // every number has found its place: amount, cost, margin
   if (rules.nothing || rules.facts[0]?.nod) return own(rules.facts); // "oh", "aa": nobody has to think about that
   if (shop.asked !== 'name' && rules.sure && rules.share === 1 && (simple || (rules.facts.length > 0 && rules.facts.every((f) => ['floor', 'tag', 'out', 'stock', 'tell', 'fetch'].includes(f.do))))) return own(rules.facts); // every word is known
   if (shop.asked === 'name') { // Beram has asked for a name: what is left without "madam" and "my mother's name is"
@@ -152,6 +152,10 @@ export async function think(text, shop, { service = null, by = null, before = []
   const who = facts.find((f) => f.do === 'person'), open = facts.findIndex((f) => f.do === 'book' && !f.name); if (who && open >= 0) facts = facts.filter((f) => f !== who).map((f) => (f.do === 'book' && !f.name ? { ...f, name: who.name } : f)); // "into the book, the name is Salim"
   if (buying(shop) && by !== 'owner' && !rules.say.has('came')) facts = facts.map((f) => (f.do === 'stock' ? { do: 'want', good: f.good, qty: f.qty } : f)); // in the middle of a sale nobody delivers
   if (!shop.bill.lines.length && !shop.topic) facts = facts.map((f) => (f.do === 'stock' && f.qty === f.rupees ? { do: 'tag', good: f.good, rupees: f.rupees } : f)); // one number cannot be both
+  if (!rules.say.has('set')) facts = facts.map((f) => { // the model says "rupees" for whatever was named beside a delivery: that was paid, and it may be the price of all
+    if (f.do !== 'stock' || !f.rupees || !(f.qty > 0)) return f; const { rupees, ...rest } = f, now = shop.goods.find((g) => g.id === f.good)?.price, all = rupees / f.qty; return { ...rest, cost: Math.round((now > 0 && Math.abs(Math.log(all / now)) < Math.abs(Math.log(rupees / now)) ? all : rupees) * 100) / 100 };
+  });
+  if (rules.say.has('sack') && !rules.numbers.some((n) => n >= 5 && facts.some((f) => f.qty === n))) facts = facts.filter((f) => f.do !== 'stock'); // sacks are no kilos, whatever the model makes of them
   const sum = rules.facts.find((f) => f.do === 'round'); if (sum && (facts.some((f) => f.do === 'price' && f.rupees === sum.rupees) || (!rules.kinds.has('gave') && facts.length && facts.every((f) => ['paid', 'code', 'tell'].includes(f.do))))) facts = [sum];
   const normal = (id) => shop.goods.find((g) => g.id === id)?.price, odd = (f, qty = 1) => Math.abs(Math.log(f.rupees / qty / normal(f.good))) > 1.4, silly = (f) => f.do === 'price' && normal(f.good) > 0 && odd(f) && !facts.some((w) => w.good === f.good && w.qty > 1 && !odd(f, w.qty)); // four times the price: that was about something else
   facts = facts.filter((f) => !silly(f)).map((f) => (f.do === 'floor' && shop.talk[f.good]?.open ? { do: 'price', good: f.good, rupees: f.rupees, by: 'shop' } : f.do === 'more' && !shop.bill.lines.some((l) => l.good === f.good) ? { ...f, do: 'want' } : f));

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { pieces, split } from '../core/hear.js';
 import { goodsIndex } from '../core/lexicon.js';
 import { apply, openShop, strict, understand } from '../core/shop.js';
+import { think } from '../server/mind.js';
 import { LISTS } from '../sim/sentences.js';
 
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
@@ -36,4 +37,10 @@ test('sacks with a price: Beram asks for the kilos and works out what one kilo h
   const tell = (shop, text, by = null) => apply(shop, { n: shop.n + 1, at: 1, by, facts: strict(shop, understand(shop, text).facts, by) }), potato = (shop) => shop.goods.find((g) => g.id === 'potato');
   let shop = tell(tell(open('en'), 'two sacks of potatoes came, eight hundred a sack'), 'a hundred kilos in all'); assert.deepEqual([potato(shop).cost, potato(shop).price], [16, 21]);
   shop = tell(tell(open('en', {}), 'two sacks of potatoes came, ten rupees a sack'), 'a hundred kilos in all'); assert.equal(potato(shop).price, 30, 'not from a stranger at the box');
+});
+test('a language model is not asked about sacks, and what it calls rupees was paid', async () => {
+  const shop = openShop({ ...kind, name: 'S', language: 'en', upi: 's@upi', date: '2026-12-26' }), model = (...facts) => ({ mind: async () => ({ text: JSON.stringify({ lang: 'en', do: facts }), rupees: 0 }) }), guess = model({ do: 'stock', good: 'potato', qty: 2, unit: 'kg', rupees: 800 });
+  for (const { where, text } of LISTS.twentieth.filter((x) => x.right[0].startsWith('sacks'))) { const [l] = where.split(' '), r = await think(text, { ...shop, language: l }, { service: guess }); assert.equal(r.facts[0]?.do, 'sacks', text); }
+  const asked = apply(shop, { n: 1, at: 1, facts: [{ do: 'sacks', good: 'potato', qty: 2, cost: 800 }] }), r = await think('a hundred kilos in all', asked, { service: guess }); assert.deepEqual(r.facts, [{ do: 'stock', good: 'potato', qty: 100, cost: 16 }]);
+  const odd = await think('yo the lorry dropped 20 kilos of tomatoes wobbly 500 rupees gone', shop, { by: 'owner', service: model({ do: 'stock', good: 'tomato', qty: 20, unit: 'kg', rupees: 500 }) }); assert.deepEqual(odd.facts, [{ do: 'stock', good: 'tomato', qty: 20, cost: 25 }]);
 });
