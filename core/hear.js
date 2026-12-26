@@ -15,7 +15,7 @@
 // Every number in a fact was said. The rules guess what a number is for, never how big it is.
 
 import { alphabet, loose, sound } from './letters.js';
-import { intake } from './intake.js';
+import { intake, noName } from './intake.js';
 import { apart, goodAt, isEnding, isEnglish, LANGUAGES, meanings, oneWordPair, plainEnglish, together } from './lexicon.js';
 
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
@@ -188,7 +188,7 @@ export function hear(text, now, shelf, joined = false) {
   if (now.empty && before >= 0 && arrives > before + 1 && !list.slice(before + 1, arrives).some((p) => (p.k === 'good' && !p.guess) || p.cut || (p.is?.has('sack') && !p.guess))) { const row = list.slice(before + 1, arrives).filter((p) => p.k !== 'each' && !(p.k === 'known' && kindsOnly(p, 'fill')) && !(['number', 'amount', 'price'].includes(p.k) && !p.guess)); for (const p of row) { const was = p.is ?? new Set(); Object.assign(p, { k: 'unknown', is: new Set(), v: undefined, qty: undefined, unit: undefined }); for (const s of was) if (!list.some((x) => x.is?.has(s))) say.delete(s); } }
   if (/^got$/i.test(words[0]?.text ?? '') && of('amount').some((a) => a.unit)) say.add('came'); // "got fifteen kilos of carrots"
   const rate = list.findIndex((p) => p.is?.has('noun')), named = list.findIndex((p) => p.k === 'price'); // "at the rate of eighteen" tells what was paid, "the rate is thirty-six" what it costs from now on
-  if (now.empty && !question && !(rate >= 0 && !(named >= 0 && named < rate) && !say.has('cost') && !/^cost/i.test(words[list[rate].at].text)) && !['want', 'set', 'cannot', 'no', 'khata', 'undo'].some((s) => say.has(s)) && (say.has('came') || (say.has('add') && list.some((p) => /^sa?t[ao]c?k/.test(loose(sound(words[p.at].text))))))) { // the owner tells what has come, and what was paid for it
+  if (now.empty && !question && !(rate >= 0 && !(named >= 0 && named < rate) && !say.has('cost') && !/^cost/i.test(words[list[rate].at].text)) && !['want', 'set', 'cannot', 'no', 'khata', 'undo'].some((s) => say.has(s)) && (say.has('came') || (kinds.has('took') && list.filter((p) => ['price', 'number', 'amount'].includes(p.k)).length > 1 && list.some((p) => ['number', 'amount'].includes(p.k) && (p.v ?? p.qty) >= 5)) || (say.has('add') && list.some((p) => /^sa?t[ao]c?k/.test(loose(sound(words[p.at].text))))))) { // the owner tells what has come, and what was paid for it
     const paid = intake(list, words, { good, plain: written, name: (p) => perhapsName(p) && !p.is?.has('came') && !p.is?.has('add') && !p.is?.has('sack'), price: (id) => now.price(id) }); if (paid) return { ...done(paid), intake: true, sure: true, strange: [], share: 1 };
   }
   // "two sacks of potatoes came": how much is in a sack nobody has said, so two is no weight. Beram asks, and the next number is the answer
@@ -330,7 +330,7 @@ export function hear(text, now, shelf, joined = false) {
   /** "Kashmiri apples, ten kilos came, 180 a kilo": words that nobody knows, side by side, with an amount or a price. */
   function arrived() {
     const runs = [], amounts = of('amount'), costs = list.filter((p) => (p.k === 'price' || p.k === 'number') && !p.guess), out = [], place = (p) => list.indexOf(p);
-    list.forEach((p, i) => { if (!perhapsName(p) || p.is?.has('came') || p.is?.has('add')) return; const last = runs.at(-1); if (last && last.to === i - 1 && !p.cut) last.to = i; else runs.push({ from: i, to: i }); });
+    list.forEach((p, i) => { if (!perhapsName(p) || p.is?.has('came') || p.is?.has('add') || noName(words[p.at].text)) return; const last = runs.at(-1); if (last && last.to === i - 1 && !p.cut) last.to = i; else runs.push({ from: i, to: i }); });
     if (!amounts.length && say.has('came')) amounts.push(...costs.splice(0).map((p) => ({ ...p, qty: p.v, unit: 'piece', at: p.at, from: p }))); // "twenty lemons came"
     for (const [k, r] of runs.entries()) {
       const next = runs[k + 1]?.from ?? list.length, far = (a) => { const i = place(a.from ?? a); return i < r.from ? r.from - i : i - r.to; }, amount = amounts.filter((a) => a.unit && far(a) <= 3).sort((a, b) => far(a) - far(b))[0];

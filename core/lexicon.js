@@ -41,6 +41,10 @@ for (const l of Object.values(LANGUAGES)) {
   for (const [word, v] of Object.entries(l.numbers)) learn(word, is('number', { v }));
   for (const [word, v] of Object.entries(l.prices ?? {})) learn(word, is('number', { v, price: true })); // ಮೂವತ್ತೆಂಟಕ್ಕೆ: for thirty-eight
   for (const [word, v] of Object.entries(l.hundreds)) learn(word, is('hundred', { v }));
+  // दीडशे, દોઢસો: one and a half hundred, in one word. साडेतीनशे: three and a half
+  const ones = Object.entries(l.numbers).filter(([, v]) => v >= 2 && v <= 9 && Number.isInteger(v));
+  const grown = (word, v) => { learn(word, is('number', { v })); for (const end of list(l.ends)) learn(word + end, is('number', { v, price: true })); }; // दीडशेला: for a hundred and fifty
+  for (const hundred of list(l.glue)) { for (const [word, v] of Object.entries(l.parts)) if (v > 1) grown(word + hundred, v * 100); for (const [half, v] of Object.entries(l.shifts ?? {})) { if (v === 0.25) grown(half + hundred, 125); for (const [word, n] of ones) grown(half + word + hundred, (n + v) * 100); } }
   for (const [word, v] of Object.entries(l.thousands)) learn(word, is('thousand', { v }));
   for (const [word, v] of Object.entries(l.parts)) learn(word, is('part', { v }));
   for (const [word, v] of Object.entries(l.shifts ?? {})) learn(word, is('shift', { v }));
@@ -51,7 +55,7 @@ for (const l of Object.values(LANGUAGES)) {
     for (const [part, qty] of Object.entries(l.parts)) if (qty < 1 && unit === 'kg') learn(part + word, is('amount', { unit, qty })); // అరకిలో
   }
   for (const [s, words] of Object.entries(l.signs)) for (const word of list(words)) { learn(word, is('sign', { s })); if (/ाओ$/.test(word)) learn(word.replace(/ाओ$/, 'ावु'), is('sign', { s })); } // a Telugu ear hears जाओ as జావు
-  for (const k of ['money', 'cash', 'gave', 'joined', 'pending', 'alone', 'fill']) for (const word of list(l[k])) learn(word, is(k));
+  for (const k of ['money', 'cash', 'gave', 'joined', 'pending', 'alone', 'fill', 'took']) for (const word of list(l[k])) learn(word, is(k));
   for (const word of list(l.came)) learn(word, is('landed')); // money that has arrived, says the owner
   for (const word of list(l.wired)) learn(word, is('wired')); // sent through the phone, nothing else can be meant
   for (const word of list(l.sent)) learn(word, is('sent')); // or was sent, says the customer
@@ -60,12 +64,27 @@ for (const l of Object.values(LANGUAGES)) {
 const FOR = ['ki', 'ku', 'ke', 'kku', 'ukku', 'kki', 'nnu', 'nnaa']; // నలభైకి: for forty; முப்பத்தெட்டுன்னு: "to thirty-eight"
 const ENGLISH = new Set('about after again all already also always am an any around as back bad because been before best better big both but by come could day did does down each else even every few first from fresh get go going gone good got had has have he her him his home how if in into it just know last later let like little long made many me more most mr mrs need never new next nice night no now of off old on once only or our out over own pack people put quite really right said same say see she should since small so some still such sure tell than thank thanks that the their them then there these they thing think this those through till time to today together tomorrow too try two under until up us use very want was way we week well went were what when where which while who why will with without work would year yes yet you your'.split(' '));
 
+// നൂറ്റി and അമ്പത് grow together to നൂറ്റമ്പത്, ನೂರ and ಐವತ್ತು to ನೂರೈವತ್ತು. Such a word is taken apart when it is heard: to learn them all takes half a second.
+const JOIN = {
+  ml: { end: /(റ്റ)ി$/, glide: 'യ', vowels: { 'അ': '', 'ആ': 'ാ', 'ഇ': 'ി', 'എ': 'െ', 'ഏ': 'േ', 'ഒ': 'ൊ' } }, kn: { end: /(ರ)$/, vowels: { 'ಅ': '', 'ಆ': 'ಾ', 'ಇ': 'ಿ', 'ಎ': 'ೆ', 'ಏ': 'ೇ', 'ಐ': 'ೈ', 'ಒ': 'ೊ' } },
+  ta: { end: /(த்த|ற்ற)ி$/, glide: 'ய', vowels: { 'அ': '', 'ஆ': 'ா', 'இ': 'ி', 'எ': 'ெ', 'ஏ': 'ே', 'ஐ': 'ை', 'ஒ': 'ொ' } }, te: { end: /(నూట)$/, vowels: { 'అ': '', 'ఆ': 'ా', 'ఇ': 'ి', 'ఎ': 'ె', 'ఏ': 'ే', 'ఐ': 'ై', 'ఒ': 'ొ' } },
+};
+const STEMS = Object.entries(JOIN).flatMap(([l, { end, glide, vowels }]) => { const back = Object.fromEntries(Object.entries(vowels).filter(([, sign]) => sign).map(([vowel, sign]) => [sign, vowel])), [a] = Object.keys(vowels); return Object.entries(LANGUAGES[l].hundreds).filter(([stem, v]) => v < 1000 && end.test(stem)).map(([stem, v]) => ({ stem, v, short: stem.replace(end, '$1'), glide, back, a })); });
+function grown(word, at) {
+  for (const { stem, v, short, glide, back, a } of STEMS) {
+    const rest = []; if (word.length > stem.length + 2 && word.startsWith(stem)) { const tail = word.slice(stem.length); rest.push(tail); if (glide && tail.startsWith(glide)) rest.push(back[tail[1]] ? back[tail[1]] + tail.slice(2) : a + tail.slice(1)); }
+    if (word.length > short.length + 2 && word.startsWith(short)) { const tail = word.slice(short.length); rest.push(back[tail[0]] ? back[tail[0]] + tail.slice(1) : a + tail); }
+    for (const x of rest) { const n = meanings(x, at).find((m) => m.k === 'number' && !m.guess && m.v >= 1 && m.v < 100); if (n) return [{ ...n, v: v + n.v }]; }
+  }
+  return null;
+}
 /**
  * Everything one spoken word can mean. `guess`: only if it was heard or written a little differently, as రాధ (a name) and
  * రాదు (no). at: the language of the shop. It matters for Hindi and Marathi, which share their letters: the shop's own
  * language is asked first, and the other one only about words that it does not know.
  */
 export function meanings(word, at = null) {
+  const whole = grown(word, at); if (whole) return whole;
   const own = apart(word), sure = (m) => !m.guess;
   if (!own) {
     if (alphabet(word) !== 'hi') return means(word, TOGETHER); const [here, there] = at === 'mr' ? [MARATHI, TOGETHER] : [TOGETHER, MARATHI], first = means(word, here);
