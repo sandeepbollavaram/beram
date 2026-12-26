@@ -26,6 +26,10 @@ test('a sale on a thin box: words in, pictures out, a finger on "total" and on "
   b.say({ t: 'touch', k: 3, x: 5, y: 5 }); await until(() => b.of('done').some((m) => m.k === 3)); assert.equal(b.last('screen').data, code); // nothing stands there
   b.say({ t: 'touch', k: 4, x: 200, y: 440 }); await until(() => b.last('slip')); const { data, h } = b.last('slip'), paper = Picture.read([384, h, data]); assert.ok(h > 250 && paper.dots.some((d) => d === 1) && paper.dots.every((d) => d < 2)); await wait(30); assert.equal(b.of('slip').length, 1);
 });
+test('Beram speaks through a thin box as well', async () => {
+  const voice = Buffer.alloc(3000, 7), service = { ear: () => ({ start() {}, sound() {}, stop() {}, hint() {}, close() {} }), mind: async () => ({ text: '{}', rupees: 0 }), judge: async () => ({ odds: {}, rupees: 0 }), async *voice() { yield voice; } };
+  const b = box(house({ service })); await until(() => b.last('screen')); b.say({ t: 'text', k: 1, text: 'టమాటా ఎంత?' }); await until(() => b.last('said')); const sound = b.line.all.filter((m) => !m.t); assert.ok(b.last('say').rate > 8000); assert.equal(sound.reduce((a, s) => a + s.length, 0), 3000);
+});
 test('every screen in every language has the right size and comes back from the line as it was', async () => {
   for (const l of Object.keys(LANGUAGES)) {
     const own = await words(l); for (const k of ['g tomato', 'g rice', 'a 0.5 kg', 'u kg', 'total', 'cash', 'thanks', 'hint', 'again']) assert.ok(own[k]?.[0] > 4, `${l} ${k}`);

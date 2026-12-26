@@ -89,7 +89,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (next !== shows) { shows = next; line.send({ t: 'screen', data: next }); }
     const closed = view.bill.status === 'paid' && was && was.no === view.bill.no && was.status !== 'paid'; was = view.bill; if (closed && room?.shop.settings.print) { const p = await slip(view, { at: clock() }); line.send({ t: 'slip', data: p.text(), h: p.h }); }
   }).catch((e) => console.error(e.message)); };
-  const send = (message) => { if (!thin) { line.send(message); return; } if (['view', 'slip'].includes(message.t)) draws(message); else if (THIN.has(message.t)) { const { opening, entry, text, ...rest } = message; line.send(rest); if (message.t === 'trouble' && message.why === 'again') draws({ t: 'note', why: 'again' }); } }, others = (message) => rooms.tell(id, message, send);
+  const send = (message) => { if (!thin || !message.t) { line.send(message); return; } /* sound goes to everybody as it is */ if (['view', 'slip'].includes(message.t)) draws(message); else if (THIN.has(message.t)) { const { opening, entry, text, ...rest } = message; line.send(rest); if (message.t === 'trouble' && message.why === 'again') draws({ t: 'note', why: 'again' }); } }, others = (message) => rooms.tell(id, message, send);
 
   async function hello({ id: wanted, key, language, copy, owner = false, box = false }) {
     thin = Boolean(box) && !owner;
