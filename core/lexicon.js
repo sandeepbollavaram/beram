@@ -3,10 +3,16 @@ import te from './words/te.js';
 import hi from './words/hi.js';
 import ta from './words/ta.js';
 import kn from './words/kn.js';
+import ml from './words/ml.js';
+import gu from './words/gu.js';
+import bn from './words/bn.js';
+import pa from './words/pa.js';
+import od from './words/od.js';
+import mr from './words/mr.js';
 import en from './words/en.js';
 import { alphabet, loose, sound } from './letters.js';
 
-export const LANGUAGES = { te, hi, ta, kn, en };
+export const LANGUAGES = { te, hi, ta, kn, ml, gu, bn, pa, od, mr, en };
 const list = (text = '') => text.trim().split(/\s+/).filter(Boolean);
 
 /**
@@ -14,7 +20,7 @@ const list = (text = '') => text.trim().split(/\s+/).filter(Boolean);
  * younger languages stand each behind its own letters: নুন is salt in Bengali, and must never touch the Telugu నూనె, which
  * is oil. If a word is not found there it may still be Hindi or English.
  */
-const TOGETHER = new Set(['te', 'hi', 'ta', 'kn', 'en']), OWN_ONLY = new Set(['ml', 'bn', 'pa', 'gu', 'od']), LOANS = new Set(['hi', 'en']);
+const TOGETHER = new Set(['te', 'hi', 'ta', 'kn', 'en']), OWN_ONLY = new Set(['ml', 'bn', 'pa', 'gu', 'od']), LOANS = new Set(['hi', 'en']), MARATHI = new Set(['mr']);
 export const apart = (word) => { const a = alphabet(word); return OWN_ONLY.has(a) ? a : null; };
 const only = (found, may) => found?.filter((m) => may.has(m.language)) ?? [];
 const exact = new Map(), soft = new Map(), hard = new Map(), stems = [], hardStems = [], pairs = new Map();
@@ -40,6 +46,7 @@ for (const l of Object.values(LANGUAGES)) {
   for (const [word, v] of Object.entries(l.shifts ?? {})) learn(word, is('shift', { v }));
   for (const [unit, words] of Object.entries(l.units)) for (const word of list(words)) {
     learn(word, is('unit', { unit }));
+    if (l.quarter && unit === 'kg') learn(`${l.quarter}_${word}`, is('amount', { unit, qty: 0.25 })); // ਪਾ ਕਿਲੋ. Alone the word means "put"
     if (l.half) learn(word + l.half, is('amount', { unit, qty: 1.5 })); // కిలోన్నర
     for (const [part, qty] of Object.entries(l.parts)) if (qty < 1 && unit === 'kg') learn(part + word, is('amount', { unit, qty })); // అరకిలో
   }
@@ -53,9 +60,20 @@ for (const l of Object.values(LANGUAGES)) {
 const FOR = ['ki', 'ku', 'ke', 'kku', 'ukku', 'kki', 'nnu', 'nnaa']; // నలభైకి: for forty; முப்பத்தெட்டுன்னு: "to thirty-eight"
 const ENGLISH = new Set('about after again all already also always am an any around as back bad because been before best better big both but by come could day did does down each else even every few first from fresh get go going gone good got had has have he her him his home how if in into it just know last later let like little long made many me more most mr mrs need never new next nice night no now of off old on once only or our out over own pack people put quite really right said same say see she should since small so some still such sure tell than thank thanks that the their them then there these they thing think this those through till time to today together tomorrow too try two under until up us use very want was way we week well went were what when where which while who why will with without work would year yes yet you your'.split(' '));
 
-/** Everything one spoken word can mean. `guess`: only if it was heard or written a little differently, as రాధ (a name) and రాదు (no). */
-export function meanings(word) {
-  const own = apart(word); if (!own) return means(word, TOGETHER); const found = means(word, new Set([own])); return found.length ? found : means(word, LOANS).filter((m) => !m.guess);
+/**
+ * Everything one spoken word can mean. `guess`: only if it was heard or written a little differently, as రాధ (a name) and
+ * రాదు (no). at: the language of the shop. It matters for Hindi and Marathi, which share their letters: the shop's own
+ * language is asked first, and the other one only about words that it does not know.
+ */
+export function meanings(word, at = null) {
+  const own = apart(word), sure = (m) => !m.guess;
+  if (!own) {
+    if (alphabet(word) !== 'hi') return means(word, TOGETHER); const [here, there] = at === 'mr' ? [MARATHI, TOGETHER] : [TOGETHER, MARATHI], first = means(word, here);
+    if (first.some(sure)) return first; const second = means(word, there).filter(sure); return second.length ? second : first;
+  }
+  const mine = new Set([own]); let found = means(word, mine);
+  if (!found.some(sure)) for (const end of list(LANGUAGES[own]?.peel)) if (word.endsWith(end) && word.length > end.length + 2) { const bare = means(word.slice(0, -end.length), mine).filter((m) => sure(m) && m.k !== 'number'); if (bare.length) { found = bare; break; } } // স্ক্যানারটা: the scanner
+  return found.length ? found : means(word, LOANS).filter(sure);
 }
 function means(word, may) {
   const s = sound(word), l = loose(s);
@@ -78,9 +96,12 @@ export const isEnglish = (word) => Boolean(exact.get(sound(word))?.some((m) => m
 /** What a word of an English sentence means: nothing else than in English. */
 export const plainEnglish = (word) => { const found = exact.get(sound(word))?.filter((m) => m.language === 'en') ?? []; return found.length ? found : ENGLISH.has(word.toLowerCase()) ? [{ k: 'fill', language: 'en' }] : []; };
 /** Two words that mean one thing: "phone pe". */
-const paired = (key, word) => { const own = apart(word), found = only(pairs.get(key), own ? new Set([own]) : TOGETHER); return found.length ? found : null; };
-export const together = (a, b) => paired(`${loose(sound(a))} ${loose(sound(b))}`, a);
-export const oneWordPair = (word) => paired(loose(sound(word)), word);
+const paired = (key, word, at) => {
+  const own = apart(word), hindi = !own && alphabet(word) === 'hi';
+  for (const may of own ? [new Set([own])] : !hindi ? [TOGETHER] : at === 'mr' ? [MARATHI, TOGETHER] : [TOGETHER, MARATHI]) { const found = only(pairs.get(key), may); if (found.length) return found; } return null;
+};
+export const together = (a, b, at) => paired(`${loose(sound(a))} ${loose(sound(b))}`, a, at);
+export const oneWordPair = (word, at) => paired(loose(sound(word)), word, at);
 const AFTER = { ml: /^(n|in|inu|nu|kk)$/, bn: /^(e|te|ye|y|ay)$/, pa: /^(c|vic|nun|cu)$/, gu: /^(man|ma|e|nun|na)$/, od: /^(re|ku|ro)$/ }; // 38ന്, 38-এ, 38માં: for thirty-eight
 export const isEnding = (word) => (AFTER[apart(word)] ?? /^(ki|ku|ke|kku|ukku|lo|la|lu|ni|nu|men|mem)$/).test(loose(sound(word)));
 
@@ -88,14 +109,15 @@ export const isEnding = (word) => (AFTER[apart(word)] ?? /^(ki|ku|ke|kku|ukku|lo
 const endings = (l) => list(l.endings).map((e) => loose(sound(e))), ENDINGS = new Set(Object.values(LANGUAGES).filter((l) => TOGETHER.has(l.code)).flatMap(endings).concat('')), YOUNG = Object.fromEntries([...OWN_ONLY].filter((l) => LANGUAGES[l]).map((l) => [l, new Set(endings(LANGUAGES[l]).concat(''))])), long = (l) => endings(l).filter((e) => e.length > 1), OWN = { te: new Set(long(te)), ta: new Set(long(ta)), kn: new Set(long(kn)), en: new Set(['s']), hi: new Set() };
 const trunk = (key) => key.replace(/[aeiou]+$/, ''); // the last vowel changes with the ending
 
-export function goodsIndex(goods) {
+/** at: the language of the shop. Marathi names count only there: मीठ is salt, but मीठा is something sweet in Hindi. */
+export function goodsIndex(goods, at = null) {
   const names = [];
-  for (const g of goods) for (const name of [...Object.values(g.names), ...(g.also ?? [])]) {
+  for (const g of goods) for (const name of [...Object.entries(g.names).filter(([l]) => l !== 'mr' || at === 'mr').map(([, n]) => n), ...(g.also ?? [])]) {
     const words = name.trim().split(/\s+/);
     const one = { id: g.id, words: words.map((w) => loose(sound(w))), size: words.length, own: OWN[alphabet(name)] ?? YOUNG[apart(name)] ?? ENDINGS, ends: YOUNG[apart(name)] ?? ENDINGS, letters: alphabet(name) }; names.push(one); if (alphabet(name) === 'ta') names.push({ ...one, words: one.words.map(harden), hard: true });
     if (one.size > 1) names.push({ ...one, words: one.words.slice(-1), size: 1, part: true }); // Kashmiri apple: "apples"
   }
-  return names.sort((a, b) => b.size - a.size || b.words.join('').length - a.words.join('').length);
+  return Object.assign(names.sort((a, b) => b.size - a.size || b.words.join('').length - a.words.join('').length), { at });
 }
 /** 0: this is the name, perhaps with an ending. 1: almost. null: no. Half of all vegetables end in కాయ, so that part says nothing. */
 function fits(spoken, name, own, ENDINGS) {
@@ -125,9 +147,9 @@ export function goodAt(words, at, index) {
     for (const name of index) {
       if (best && name.size < best.size) break; if (!may(name) || (mine && hard)) continue;
       if (name.size > said.length || Boolean(name.part) !== part || Boolean(name.hard) !== hard) continue;
-      const marks = name.words.map((w, i) => fits((hard ? harder : said)[i], w, name.own, name.ends));
+      const marks = name.words.map((w, i) => (mine && name.letters !== mine ? (said[i] === w ? 0 : null) : fits((hard ? harder : said)[i], w, name.own, name.ends))); // a borrowed name fits exactly or not at all: ബിന്ദു is a woman, no भिंडी
       if (marks.some((m) => m === null || m > slack)) continue;
-      if ((slack || hard) && meanings(words[at]).length) continue; // a word that means something else is not misheard goods
+      if ((slack || hard) && meanings(words[at], index.at).length) continue; // a word that means something else is not misheard goods
       if (!best) best = { ids: [name.id], size: name.size, guess: slack > 0 || hard }; else if (!best.ids.includes(name.id)) best.ids.push(name.id);
     }
     if (best) return best;

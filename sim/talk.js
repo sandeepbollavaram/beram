@@ -3,12 +3,14 @@
 //
 //   node sim/talk.js all [first … ninth]      with the model (needs a key; the first run costs about half a rupee)
 //   node sim/talk.js rules [first … ninth]    how far do the rules come alone?
+//   node sim/talk.js rules bn                    the list of one of the younger languages, in a shop that speaks it
 //   node sim/talk.js all third third              the same sentences, spoken in loud shops: see sim/spoken.js. third-te: a
 //                                                  Telugu shop has heard the Hindi, Tamil and English ones
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { LANGUAGES } from '../core/lexicon.js';
 import { apply, openShop } from '../core/shop.js';
 import { sarvam } from '../server/sarvam.js';
 import { think } from '../server/mind.js';
@@ -31,7 +33,7 @@ const FIELDS = ['about', 'good', 'name', 'qty', 'rupees', 'how', 'by'], short = 
 const same = (facts, right) => { const got = facts.filter((f) => !f.nod && f.do !== 'topic').map(short).sort().join(' & ') || '-'; const extra = (s) => s.split(' & ').map((x) => x.trim()).sort().join(' & '); return right.map((r) => r.split(' & ').map((x) => x.trim().replace(/^((?:tell )?(?:book|back|new)) ([^\d]+?)(?=$| \d)/, (_, a, n) => `${a} ${byEar(n)}`)).join(' & ')).some((r) => extra(r) === got || extra(`${r} & yes`) === got || extra(`${r} & code`) === got); };
 let good = 0; const wrong = [];
 await Promise.all(list.map(async ({ where, text, said, right }) => {
-  let shop = openShop({ ...kind, name: 'S', language: 'te', upi: 's@upi', date: '2026-12-25' }); shop.book = { 'రాములమ్మ': 300, 'సీత': 60 }; const quiet = where === 'empty'; MOMENT[where].forEach((f, i) => { shop = apply(shop, { n: i + 1, at: i, facts: [f] }); });
+  let shop = openShop({ ...kind, name: 'S', language: LIST in LANGUAGES ? LIST : 'te', upi: 's@upi', date: '2026-12-25' }); shop.book = { 'రాములమ్మ': 300, 'సీత': 60 }; const quiet = where === 'empty'; MOMENT[where].forEach((f, i) => { shop = apply(shop, { n: i + 1, at: i, facts: [f] }); });
   const r = await think(text, shop, { service }); const facts = r.facts.map((f) => (quiet && f.do === 'price' && f.by === 'shop' ? { do: 'tag', good: f.good, rupees: f.rupees } : !quiet && f.perhaps ? { do: 'more', good: f.good, qty: f.qty } : f)); // as core/shop.js takes them
   if (same(facts, right)) good++; else wrong.push(`${where.padEnd(8)} ${text}${said ? `   (${said})` : ''}\n         right: ${right.join(' | ')}\n         Beram: ${r.facts.map(short).join(' & ') || '-'}   (${r.by})`);
 }));

@@ -17,7 +17,7 @@ const plain = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Math.round(N
 export function row({ name, quantity, unit, pack, amount, rate }, shop) {
   const said = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 40), words = split(said).words.map((w) => w.text), { index, goods } = shelfOf(shop); let found = null;
   for (let i = 0; i < words.length && !found; i++) { const g = goodAt(words, i, index); if (g?.ids.length === 1) [found] = g.ids; }
-  const good = found && goods.get(found), written = String(unit ?? '').trim(), known = written ? meanings(written.replace(/[.\s]+$/, '')).find((m) => m.k === 'unit')?.unit ?? null : good?.unit ?? 'piece', many = plain(quantity);
+  const good = found && goods.get(found), written = String(unit ?? '').trim(), known = written ? meanings(written.replace(/[.\s]+$/, ''), shop.language).find((m) => m.k === 'unit')?.unit ?? null : good?.unit ?? 'piece', many = plain(quantity);
   const inKg = plain(pack) ?? plain(/(\d+(?:\.\d+)?)\s*(?:kg|కిలో|किलो|கிலோ|ಕೆಜಿ)/i.exec(said)?.[1]); let qty = many, as = known;
   if (!known || (known === 'piece' && inKg)) { qty = many && inKg ? many * inKg : null; as = 'kg'; } // "2 bags": of how much?
   if (good && qty) { const own = inUnit(good, qty, as); qty = own > 0 && (as === good.unit || [as, good.unit].every((u) => ['kg', 'g'].includes(u)) || [as, good.unit].every((u) => ['piece', 'dozen'].includes(u))) ? own : null; } // bunches of tomatoes are no kilos

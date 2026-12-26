@@ -1,6 +1,13 @@
 // Sentences as people say them, not as a program would like them. Each stands in a moment of a sale and has one right
 // meaning. sim/talk.js asks what Beram makes of them; sim/voices.js lets computer voices speak them.
 
+import { sentences as ml } from './talk/ml.js';
+import { sentences as gu } from './talk/gu.js';
+import { sentences as bn } from './talk/bn.js';
+import { sentences as pa } from './talk/pa.js';
+import { sentences as od } from './talk/od.js';
+import { sentences as mr } from './talk/mr.js';
+
 /** The moments. bill: what is on it, talk: prices that were named (the shop first), then other facts. */
 export const MOMENT = {
   empty: [], asked: [{ do: 'ask', good: 'tomato' }, { do: 'price', good: 'tomato', rupees: 40, by: 'shop' }],
@@ -430,4 +437,4 @@ empty | ಬಸ್ ಎಷ್ಟು ಗಂಟೆಗೆ? | -
 `;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

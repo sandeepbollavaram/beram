@@ -21,7 +21,7 @@ export function openShop({ kind, name, language, upi: id = '', goods, date, samp
 
 const shelves = new WeakMap(); // the index of the goods is built once for each version of the shelf
 export function shelfOf(shop) {
-  if (!shelves.has(shop.goods)) shelves.set(shop.goods, { goods: new Map(shop.goods.map((g) => [g.id, g])), index: goodsIndex(shop.goods) });
+  if (shelves.get(shop.goods)?.index.at !== shop.language) shelves.set(shop.goods, { goods: new Map(shop.goods.map((g) => [g.id, g])), index: goodsIndex(shop.goods, shop.language) });
   return shelves.get(shop.goods);
 }
 /** What the reader of sentences has to know about this moment. */

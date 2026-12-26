@@ -27,6 +27,9 @@ test('Hindi, written down by an ear that listens in Telugu', () => table([
   ['తీస్ మే దోగే?', 'price potato 30 customer', 'potato'],
 ]));
 
+test('"reduce the price" does not ask for it', () => table([
+  ['ధర తగ్గించండి', 'cheaper tomato', 'tomato'], ['दाम कम करो', 'cheaper tomato', 'tomato'], ['விலை குறைங்க', 'cheaper tomato', 'tomato'], ['ಬೆಲೆ ಕಡಿಮೆ ಮಾಡಿ', 'cheaper tomato', 'tomato'], ['reduce the price', 'cheaper tomato', 'tomato'], ['রেট কমান', 'cheaper tomato', 'tomato'], ['రేటు ఎంత?', 'ask tomato', 'tomato'],
+]));
 test('who names a price', () => table([
   ['కిలో నలభై ఐదు', 'price tomato 45 shop', 'tomato'],
   ['ముప్పై ఐదుకి ఇస్తారా?', 'price tomato 35 customer', 'tomato'],
@@ -47,6 +50,9 @@ test('two words that look the same', () => table([
 test('what the shop does not have takes its amount along', () => {
   const r = hear('మామిడిపండ్లు రెండు కిలోలు, టమాటా కిలో ఇవ్వండి', now(), shelf);
   assert.deepEqual([r.strange, r.facts, r.sure], [['మామిడిపండ్లు'], [{ do: 'want', good: 'tomato', qty: 1 }], false]);
+  for (const [text, stranger] of [['half a kilo of tomatoes, two kilos of mangoes', 'mangoes'], ['అర కిలో టమాటా, రెండు కిలోల మామిడికాయ', 'మామిడికాయ'], ['आधा किलो टमाटर, दो किलो आम', 'आम'], ['அரை கிலோ தக்காளி, ரெண்டு கிலோ மாம்பழம்', 'மாம்பழம்'], ['ಅರ್ಧ ಕೆಜಿ ಟೊಮೆಟೊ, ಎರಡು ಕೆಜಿ ಮಾವಿನಹಣ್ಣು', 'ಮಾವಿನಹಣ್ಣು']]) {
+    const two = hear(text, now(), shelf); assert.deepEqual([two.facts, two.strange, two.sure], [[{ do: 'want', good: 'tomato', qty: 0.5 }], [stranger], false], text); // it was written down as two kilos of tomatoes until 26 December
+  }
 });
 
 test('commas, fractions and endings that stand alone', () => {

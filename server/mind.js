@@ -131,7 +131,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   if (rules.nothing || rules.facts[0]?.nod) return own(rules.facts); // "oh", "aa": nobody has to think about that
   if (shop.asked !== 'name' && rules.sure && rules.share === 1 && (simple || (rules.facts.length > 0 && rules.facts.every((f) => ['floor', 'tag', 'out', 'stock', 'tell'].includes(f.do))))) return own(rules.facts); // every word is known
   if (shop.asked === 'name') { // Beram has asked for a name: what is left without "madam" and "my mother's name is"
-    const { words } = split(text), left = words.filter((w) => meanings(w.text).every((m) => m.guess) && !NOBODY.has(loose(sound(w.text)))); const name = left.length && left.length <= 3 && words.length <= 4 && left.every((w, i) => !i || !w.cut) && person(left.map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]);
+    const { words } = split(text), left = words.filter((w) => meanings(w.text, shop.language).every((m) => m.guess) && !NOBODY.has(loose(sound(w.text)))); const name = left.length && left.length <= 3 && words.length <= 4 && left.every((w, i) => !i || !w.cut) && person(left.map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]);
   }
   if (shop.asked === 'price' && rules.sure && rules.facts[0]?.do === 'tag') return own(rules.facts);
 
@@ -141,7 +141,7 @@ export async function think(text, shop, { service = null, by = null, before = []
     const open = overlooked(told, text, shop); if (open) { const other = await ask(true); if (other.told && overlooked(other.told, text, shop) < open) { other.said.rupees += said.rupees; ({ said, told } = other); } }
   }
   if (!told) { // the rules alone, more carefully
-    if (shop.asked === 'name') { const name = person(split(text).words.filter((w) => meanings(w.text).every((m) => m.guess)).map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]); }
+    if (shop.asked === 'name') { const name = person(split(text).words.filter((w) => meanings(w.text, shop.language).every((m) => m.guess)).map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]); }
     const book = rules.facts.find((f) => f.do === 'book'); if (book) return own([{ do: 'book', ...(person(book.name, text, shop) && { name: person(book.name, text, shop) }) }]);
     return own(rules.sure && rules.share >= 0.6 ? rules.facts : []);
   }

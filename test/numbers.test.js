@@ -19,5 +19,12 @@ test('Telugu', () => { const all = upTo('te', 199); assert.ok(all.length > 190, 
 test('Hindi', () => { const all = upTo('hi', 199); assert.ok(all.length > 90, `${all.length} numbers`); check(all.flatMap(([n, t]) => ['', ' रुपये', ' में', ' में दे दो', ' में दोगे?', ' लगा लो'].filter((e) => !(n <= 2 && e.length !== 6)).map((end) => [`${t}${end}`, n]))); });
 test('Tamil', () => { const all = upTo('ta', 99); assert.ok(all.length > 60, `${all.length} numbers`); check(all.flatMap(([n, t]) => ['', ' ரூபாய்', 'க்கு', 'க்கு குடுங்க', 'க்கு தருவீங்களா?'].filter((e) => !(n === 1 && e)).map((end) => [`${t}${end}`, n]))); });
 test('Kannada', () => { const all = upTo('kn', 99); assert.equal(all.length, 99); check(all.flatMap(([n, t]) => [t, `${t} ರೂಪಾಯಿ`, `${t} ರೂಪಾಯಿಗೆ ಕೊಡಿ`, ...(t.endsWith('ು') ? [`${t.slice(0, -1)}ಕ್ಕೆ`, `${t.slice(0, -1)}ಕ್ಕೆ ಕೊಡ್ತೀರಾ?`] : [])].filter((x) => !(n === 1 && x !== `${t} ರೂಪಾಯಿ`)).map((x) => [x, n]))); });
+/** A young language: every number up to ninety-nine, alone, with rupees, and as "for that much". */
+const young = (l, tails, whole = 99) => { const all = upTo(l, 99); assert.equal(all.length, whole, `${all.length} numbers`); check(all.flatMap(([n, t]) => [t, ...tails.map((x) => (typeof x === 'string' ? `${t} ${x}` : x(t)))].filter((x) => x && !(n === 1 && x === t)).map((x) => [x, n]))); };
+test('Malayalam', () => young('ml', ['രൂപ', 'രൂപയ്ക്ക് തരുമോ?', (t) => t.endsWith('്') && `${t.slice(0, -1)}ിന്`, (t) => t.endsWith('്') && `${t.slice(0, -1)}ിന് തരാമോ?`]));
+test('Gujarati', () => young('gu', ['રૂપિયા', 'રૂપિયામાં આપશો?', (t) => `${t}માં`, (t) => `${t}માં આપશો?`]));
+test('Bengali', () => young('bn', ['টাকা', 'টাকায় দেবেন?', (t) => (/[ািীুূেৈোৌইউ]$/.test(t) ? `${t}তে দেবেন?` : `${t}ে দেবেন?`)]));
+test('Punjabi', () => young('pa', ['ਰੁਪਏ', 'ਵਿੱਚ ਦਿਓਗੇ?', 'ਲਾ ਲਓ', 'ਰੁਪਏ ਕਰ ਦਿਓ']));
+test('Odia', () => young('od', ['ଟଙ୍କା', 'ଟଙ୍କାରେ ଦେବେ?', (t) => `${t}ରେ`, (t) => `${t}ରେ ଦେବେ?`]));
 test('English', () => { const all = upTo('en', 199); assert.ok(all.length > 190, `${all.length} numbers`); check(all.flatMap(([n, t]) => [t, `${t} rupees`, `for ${t}`, `Give it for ${t}`, `Make it ${t}`].filter((x) => !(n === 1 && x !== `${t} rupees`)).map((x) => [x, n]))); });
 test('digits, as the ear writes them', () => check(Array.from({ length: 300 }, (_, i) => i + 1).flatMap((n) => [`${n}`, `₹${n}`, `${n}కి`, `${n}-కి ఇవ్వు`, `${n} రూపాయలు`, `${n} में`, `${n} रुपये`, `${n}க்கு`, `${n} ரூபாய்`, `for ${n}`, `${n} rupees`].map((t) => [t, n]))));

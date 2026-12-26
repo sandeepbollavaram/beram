@@ -4,6 +4,12 @@
 
 import { rewrite } from '../core/letters.js';
 import { idOf } from '../core/shop.js';
+import ml from './talk/ml.js';
+import gu from './talk/gu.js';
+import bn from './talk/bn.js';
+import pa from './talk/pa.js';
+import od from './talk/od.js';
+import mr from './talk/mr.js';
 
 /** The same numbers every time, so that two versions can be compared. */
 export function dice(seed) {
@@ -58,16 +64,20 @@ const TALK = {
   },
 };
 
+/** The younger languages have a file each. */
+const YOUNG = { ml, gu, bn, pa, od, mr };
+Object.assign(TALK, YOUNG);
+
 /** What an owner may bring that the shop did not have. */
 const FRESH = [['కాశ్మీరీ యాపిల్', 'कश्मीरी सेब', 'காஷ்மீர் ஆப்பிள்', 'kashmiri apple', 'ಕಾಶ್ಮೀರಿ ಸೇಬು'], ['ద్రాక్ష', 'अंगूर', 'திராட்சை', 'grapes', 'ದ್ರಾಕ್ಷಿ'], ['బొప్పాయి', 'पपीता', 'பப்பாளி', 'papaya', 'ಪಪ್ಪಾಯಿ'], ['కాకరకాయ', 'करेला', 'பாகற்காய்', 'bitter gourd', 'ಹಾಗಲಕಾಯಿ'], ['బీట్‌రూట్', 'चुकंदर', 'பீட்ரூட்', 'beetroot', 'ಬೀಟ್ರೂಟ್'], ['అల్లం', 'अदरक', 'இஞ்சி', 'ginger', 'ಶುಂಠಿ']];
 
 /** A morning at the counter: some customers, and the owner in between. -> { language, steps: [{ said, by, truth }] } */
-export function morning(seed, shelf, { customers = 2 } = {}) {
-  const { pick, chance } = dice(seed), code = pick(['te', 'te', 'te', 'hi', 'hi', 'ta', 'kn', 'kn', 'en']), t = TALK[code], steps = [], goods = [...shelf];
+export function morning(seed, shelf, { customers = 2, only = null } = {}) {
+  const { pick, chance } = dice(seed), code = only ?? pick(['te', 'te', 'te', 'hi', 'hi', 'ta', 'ta', 'kn', 'en', ...Object.keys(YOUNG)]), t = TALK[code], steps = [], goods = [...shelf];
   const other = code === 'hi' && chance(0.5); // a Telugu ear writes Hindi in Telugu letters
   const digits = chance(0.55), n = (x) => (digits ? String(x) : t.count(x) ?? String(x));
   const price = Object.fromEntries(goods.map((g) => [g.id, g.price])), stock = Object.fromEntries(goods.map((g) => [g.id, g.stock])), book = {}, bills = [];
-  const name = (g) => g.names[code], fill = (text, x) => text.replace(/\{(\w+)\}/g, (_, k) => x[k]).replace(/ುಕ್ಕೆ/g, 'ಕ್ಕೆ');
+  const name = (g) => g.names[code], fill = (text, x) => text.replace(/\{(\w+)\}/g, (_, k) => (k === 'for' ? t.for(x.p) : x[k])).replace(/ುಕ್ಕೆ/g, 'ಕ್ಕೆ');
   const amount = (g, q) => (g.unit === 'kg' ? t.kilos[q] ?? `${n(q)} ${t.many.kg}` : g.unit === 'piece' ? n(q) : q === 1 ? t.single[g.unit] : `${n(q)} ${t.many[g.unit]}`);
   const say = (text, by = null) => steps.push({ said: other ? rewrite(text, 'te') : text, by });
   const truth = () => { steps.at(-1).truth = { bills: structuredClone(bills), price: { ...price }, stock: { ...stock }, book: { ...book } }; };
@@ -77,7 +87,7 @@ export function morning(seed, shelf, { customers = 2 } = {}) {
     if (chance(0.5)) { // nobody is there: the owner talks to the shop
       const g = pick(goods.filter((x) => x.unit === 'kg')), what = pick(['arrive', 'tag', 'out', 'fresh']);
       if (what === 'arrive') { const q = pick([5, 10, 15, 20]); say(fill(pick(t.arrive), { g: name(g), a: amount(g, q) }), 'owner'); stock[g.id] = round(stock[g.id] + q); } else if (what === 'tag') { const p = pick([30, 35, 40, 45, 50, 55]); say(fill(pick(t.tag), { g: name(g), p: n(p) }), 'owner'); price[g.id] = p; } else if (what === 'fresh') {
-        const called = pick(FRESH)[['te', 'hi', 'ta', 'en', 'kn'].indexOf(code)], id = idOf(other ? rewrite(called, 'te') : called); if (goods.some((x) => x.id === id)) continue;
+        const called = t.new ? pick(t.new) : pick(FRESH)[['te', 'hi', 'ta', 'en', 'kn'].indexOf(code)], id = idOf(other ? rewrite(called, 'te') : called); if (goods.some((x) => x.id === id)) continue;
         const it = { id, unit: 'kg', names: { [code]: called } }, q = pick([5, 10, 20]), p = pick([60, 80, 90, 120]), line = pick(t.fresh); say(fill(line, { g: called, a: amount(it, q), p: n(p) }), 'owner'); if (!line.includes('{p}')) say(fill(pick(t.cost), { p: n(p) }), 'owner');
         goods.push(it); stock[id] = q; price[id] = p;
       } else { say(fill(pick(t.out), { g: name(g) }), 'owner'); stock[g.id] = 0; }

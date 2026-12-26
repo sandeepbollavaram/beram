@@ -1,5 +1,5 @@
 // Plays invented mornings with the rules alone and checks every bill, every price, the stock and the account book.
-//   node sim/play.js [how many, 1000] [number of the first one] [how many mistakes to show]
+//   node sim/play.js [how many, 1000] [number of the first one] [how many mistakes to show] [one language only]
 
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
@@ -26,9 +26,9 @@ export function play(story) {
 export const goods = kind.goods;
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [many = '1000', first = '1', show = '0'] = process.argv.slice(2), count = {}, start = performance.now(), wrong = []; let sentences = 0;
+  const [many = '1000', first = '1', show = '0', only] = process.argv.slice(2), count = {}, start = performance.now(), wrong = []; let sentences = 0;
   for (let i = 0; i < Number(many); i++) {
-    const story = morning(Number(first) + i, goods), done = play(story); sentences += story.steps.length;
+    const story = morning(Number(first) + i, goods, { only }), done = play(story); sentences += story.steps.length;
     for (const k of ['all', story.language]) { const c = count[k] ??= [0, 0]; c[0]++; if (!done.wrong) c[1]++; }
     if (done.wrong) wrong.push({ story, ...done.wrong });
   }
