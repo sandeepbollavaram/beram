@@ -42,4 +42,4 @@ async function lift() {
     };
   } catch { mine.over(); line('shop', ALL[language].call.rest); }
 }
-ring.addEventListener('click', () => { if (call) call.over(); else lift(); });
+ring.addEventListener('click', () => { if (call) call.over(); else lift(); }); ring.disabled = false; // before this line a tap would have been lost

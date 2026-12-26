@@ -8,12 +8,18 @@
 <link rel="icon" href="/pictures/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,400..800&family=Anek+Telugu:wdth,wght@75..125,400..800&family=Anek+Devanagari:wdth,wght@75..125,400..800&family=Anek+Tamil:wdth,wght@75..125,400..800&family=Anek+Kannada:wdth,wght@75..125,400..800&family=Anek+Malayalam:wdth,wght@75..125,400..800&family=Anek+Gujarati:wdth,wght@75..125,400..800&family=Anek+Bangla:wdth,wght@75..125,400..800&family=Anek+Gurmukhi:wdth,wght@75..125,400..800&family=Anek+Odia:wdth,wght@75..125,400..800&display=swap">
 <link rel="stylesheet" href="/call.css">
+<link rel="modulepreload" href="/call.js">
+<link rel="modulepreload" href="/core/talk/all.js">
+<link rel="modulepreload" href="/core/lexicon.js">
+<link rel="modulepreload" href="/line.js">
+<link rel="modulepreload" href="/mic.js">
+<link rel="modulepreload" href="/words/all.js">
 </head>
 <body>
 <header class="board"></header>
 <main>
   <ol class="talk" aria-live="polite"></ol>
-  <button class="ring"><span class="receiver" aria-hidden="true"><svg viewBox="0 0 120 60"><path d="M10 40c0-22 22-34 50-34s50 12 50 34c0 7-3 12-9 12H84c-5 0-7-3-7-8v-6c0-3-1-4-4-5-8-2-18-2-26 0-3 1-4 2-4 5v6c0 5-2 8-7 8H19c-6 0-9-5-9-12z"/></svg></span><b></b></button>
+  <button class="ring" disabled><span class="receiver" aria-hidden="true"><svg viewBox="0 0 120 60"><path d="M10 40c0-22 22-34 50-34s50 12 50 34c0 7-3 12-9 12H84c-5 0-7-3-7-8v-6c0-3-1-4-4-5-8-2-18-2-26 0-3 1-4 2-4 5v6c0 5-2 8-7 8H19c-6 0-9-5-9-12z"/></svg></span><b></b></button>
 </main>
 <nav class="tongues"></nav>
 <script type="module" src="/call.js"></script>
