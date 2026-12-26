@@ -70,7 +70,8 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     const before = it.shop, entry = { n: last(it) + 1, at: clock().getTime(), ...made };
     if (entry.facts.at(-1)?.do === 'undo') { // cross out the last thing somebody did, together with what Beram said about it
       const from = it.journal.findLastIndex((e) => !e.crossed && !e.off && !['beram', 'phone'].includes(e.by) && !['confirm', 'stop'].includes(e.facts[0]?.do) && changes(e));
-      if (from >= 0) { entry.off = it.journal.slice(from).filter((e) => !e.crossed && !e.off).map((e) => e.n); cross([...it.journal, entry]); }
+      if (from >= 0) { entry.off = it.journal.slice(from).filter((e) => !e.crossed && !e.off && !['order', 'quote'].includes(e.facts[0]?.do)).map((e) => e.n); // an order by phone stays
+      cross([...it.journal, entry]); }
     }
     it.journal.push(entry); it.shop = entry.off ? sumUp(it) : apply(before, entry);
     if (it.opening.sample) tell(id, { t: 'entry', entry: { ...entry, crossed: undefined } });

@@ -47,6 +47,8 @@ export function understand(shop, text) {
   const join = (key) => all.flatMap((r) => [...r[key]]), words = parts.map((p) => p.split(/\s+/).length), sum = words.reduce((a, b) => a + b, 0);
   return { ...whole, facts, sure: true, share: all.reduce((a, r, i) => a + r.share * words[i], 0) / sum, numbers: join('numbers'), goods: join('goods'), strange: join('strange'), kinds: new Set(join('kinds')), say: new Set(join('say')), complete: whole.complete && did('want'), nothing: all.every((r) => r.nothing), parts: parts.length };
 }
+/** An order and its prices in one word: is it still what the caller has heard? */
+export const markOf = (lines) => JSON.stringify(lines.map((l) => [l.good, l.qty, l.price]).sort());
 /** The same shop as somebody finds it who has just come in, or calls. */
 export const quiet = (shop) => ({ ...shop, bill: newBill(shop.bill.no + 1), talk: {}, topic: null, asked: null, closing: null });
 export const buying = (shop) => shop.bill.lines.length > 0 && shop.bill.status !== 'paid';
@@ -100,6 +102,9 @@ function step(shop, f, entry) {
     l.from = [...new Set([...(shop.talk[id]?.from ?? []), ...l.from, entry.n])].sort((a, b) => a - b); // the bargaining belongs to it
   };
   const agree = (id) => { const t = shop.talk[id]; if (!t) return; t.open = false; t.shop = t.offers.at(-1) ?? t.shop; if (line(id)) write(id); };
+  // the phone rings beside the counter: what is ordered there changes nothing in the talk at the counter
+  if (f.do === 'quote') { const mark = markOf(f.lines); shop.quotes = [...(shop.quotes ?? []).filter((q) => q.mark !== mark), { mark, at: entry.at }].slice(-20); return; }
+  if (f.do === 'order') { const mark = markOf(f.lines); shop.quotes = (shop.quotes ?? []).filter((q) => q.mark !== mark); shop.orders = [...(shop.orders ?? []), { n: entry.n, at: entry.at, name: f.name ?? null, lines: f.lines.filter((l) => good(l.good)) }].slice(-40); return; }
   if (f.good && !good(f.good)) return;
   if (['ask', 'price', 'want', 'more', 'only', 'worth'].includes(f.do)) fresh();
   if (f.good && !['stock', 'tag', 'floor', 'out'].includes(f.do)) shop.topic = f.good;
@@ -189,7 +194,6 @@ function step(shop, f, entry) {
       break;
     }
     // ---------- somebody has ordered by phone, see server/order.js ----------
-    case 'order': shop.orders = [...(shop.orders ?? []), { n: entry.n, at: entry.at, name: f.name ?? null, lines: f.lines.filter((l) => good(l.good)) }].slice(-40); break;
     case 'fetch': { const o = shop.orders?.find((x) => x.n === f.n); if (!o || buying(shop)) break; next(); for (const l of o.lines) if (good(l.good)) write(l.good, { qty: l.qty, price: l.price }); shop.orders = shop.orders.filter((x) => x !== o); break; } // whoever has ordered stands at the counter
     case 'unorder': shop.orders = shop.orders?.filter((x) => x.n !== f.n); break;
     case 'wonder': shop.asked = 'price'; break; // nobody has said yet what it costs

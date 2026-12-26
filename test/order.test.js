@@ -31,3 +31,7 @@ test('nothing is written down at a price that the caller has not heard', async (
   assert.ok((await s.ask(more)).noted); assert.equal(s.look().orders.length, 1); assert.equal((await s.ask(more)).noted, false); assert.equal(s.look().orders.length, 1); // and it is not written down twice
   await s.ask({ said: 'two kilos of brinjal' }); await s.home.desk.press(s.id, [{ do: 'tag', good: 'brinjal', rupees: 70 }]); assert.equal((await s.ask({ said: 'two kilos of brinjal', sure: true })).noted, false); // the price has changed in between
 });
+test('the shop falls asleep between two sentences of a call and still knows the price; and "undo" at the counter does not lose an order', async () => {
+  const s = await shop(); await s.home.desk.press(s.id, [{ do: 'want', good: 'onion', qty: 1 }]); await s.ask({ said: 'two kilos of tomatoes' }); assert.equal(s.look().quotes.length, 1); assert.deepEqual(s.look().bill.lines.map((l) => l.good), ['onion']);
+  assert.ok((await s.ask({ said: 'two kilos of tomatoes', name: 'Ramesh', sure: true })).noted); assert.equal(s.look().quotes.length, 0); await s.home.desk.press(s.id, [{ do: 'undo' }]); assert.equal(s.look().bill.lines.length, 0); assert.equal(s.look().orders.length, 1);
+});
