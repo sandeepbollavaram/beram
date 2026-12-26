@@ -1049,6 +1049,90 @@ mr buying | दीडशे द्या, बस | -
 gu buying | એ તો ગઈ કાલે લીધા હતા | -
 hi buying | कल तो पचास में लिया था | -
 `;
+/** "Sir", "madam", "give!", "leave it", "finished", "has come": the small words of every day. Written on 27 December 2026, shortly after 1 am, after an examiner had shown that "sir" was a four in Tamil; Beram had not seen these sentences. */
+const TWENTYSIXTH = `
+ta asked | வெங்காயம் எவ்வளவு சார்? | ask onion
+ta asked | ரெண்டு கிலோ குடுங்க சார் | want tomato 2
+ta asked | சார், முப்பத்தஞ்சுக்கு குடுங்க | price tomato 35 customer
+ta buying | வெங்காயம் விட்டுடுங்க சார் | drop onion
+ta buying | போதுங்க, பில் போடுங்க | code
+ta buying | மேடம், ஒரு கிலோ கேரட் குடுங்க | want carrot 1
+ta empty | வெள்ளரிக்காய் தீர்ந்துபோச்சு | out cucumber
+ta empty | கேரட் எல்லாம் போயிடுச்சு சார் | out carrot
+kn asked | ಎರಡು ಕಿಲೋ ಕೊಡು | want tomato 2
+kn asked | ಮೂವತ್ತೈದಕ್ಕೆ ಕೊಡು ಸಾರ್ | price tomato 35 customer
+kn buying | ಈರುಳ್ಳಿ ಬಿಲ್ಲಿಂದ ತೆಗೆದುಬಿಡಿ | drop onion
+kn buying | ನಿಮ್ ಅಂಗಡಿ ಚೆನ್ನಾಗಿದೆ | -
+kn buying | ಕೈಲಿ ಹಿಡಿಯೋಕೆ ಆಗಲ್ಲ, ಒಂದು ಬ್ಯಾಗ್ ಕೊಡು | -
+kn empty | ಎಲೆಕೋಸು ಮುಗೀತು, ಒಂದೂ ಇಲ್ಲ | out cabbage
+mr empty | कांदा संपलाय | out onion
+mr empty | आज सकाळी बटाटे आलेत, तीस किलो | stock potato 30
+mr empty | केळी आलीत, दोन पेट्या | sacks banana 2
+mr buying | अर्धा किलो बटाटाही द्या | want potato 0.5
+mr buying | पाचशेच्या नोटेचे चिल्लर आहेत का साहेब? | -
+mr buying | कांदा काढून टाक | drop onion
+mr asked | मॅडम, पस्तीसला द्या ना | price tomato 35 customer
+te asked | రెండు కిలోలు ఇవ్వు సారు | want tomato 2
+te buying | ఉల్లిపాయలు వదిలేయండి సార్ | drop onion
+te empty | కాకరకాయ కాదు, దోసకాయ అయిపోయింది మేడమ్ | out cucumber
+hi asked | मैडम, पैंतीस में दे दीजिए | price tomato 35 customer
+hi buying | प्याज़ रहने दो सर | drop onion
+hi empty | खीरा ख़त्म हो गया साहब | out cucumber
+ml asked | സാർ, രണ്ട് കിലോ തരൂ | want tomato 2
+ml buying | സവാള വേണ്ട മാഡം | drop onion
+ml empty | വെള്ളരിക്ക തീർന്നുപോയി | out cucumber
+gu asked | સર, બે કિલો આપો | want tomato 2
+gu buying | ડુંગળી રહેવા દો મેડમ | drop onion
+gu empty | કાકડી ખલાસ થઈ ગઈ સાહેબ | out cucumber
+bn asked | স্যার, দু কেজি দিন | want tomato 2
+bn buying | পেঁয়াজ থাক ম্যাডাম | drop onion
+bn empty | শসা শেষ হয়ে গেছে দাদা | out cucumber
+pa asked | ਸਰ ਜੀ, ਦੋ ਕਿਲੋ ਦੇ ਦਿਓ | want tomato 2
+pa buying | ਪਿਆਜ਼ ਰਹਿਣ ਦਿਓ ਮੈਡਮ | drop onion
+pa empty | ਖੀਰਾ ਮੁੱਕ ਗਿਆ ਸਰ | out cucumber
+od asked | ସାର, ଦୁଇ କିଲୋ ଦିଅ | want tomato 2
+od buying | ପିଆଜ ଥାଉ ମାଡାମ | drop onion
+od empty | କାକୁଡ଼ି ସରିଗଲା ସାର | out cucumber
+en asked | two kilos please, sir | want tomato 2
+en buying | leave the onions, boss | drop onion
+en empty | cucumber is finished, madam | out cucumber
+`;
+/** Brinjal instead of onions, and what is nearly finished. Written on 27 December 2026, shortly after 1 am, when two such sentences had gone wrong; the others were new. */
+const TWENTYSEVENTH = `
+en buying | give me a kilo of brinjal instead of the onions | drop onion & want brinjal 1
+en buying | instead of the onions half a kilo of carrots please | drop onion & want carrot 0.5
+en buying | half a kilo of okra instead of onions | drop onion & want okra 0.5
+te buying | ఉల్లిపాయల బదులు అర కిలో క్యారెట్ ఇవ్వండి | drop onion & want carrot 0.5
+te buying | ఒక కిలో వంకాయలు ఇవ్వండి, ఉల్లిపాయల బదులు | drop onion & want brinjal 1
+hi buying | आधा किलो गाजर दे दो, प्याज़ की जगह | drop onion & want carrot 0.5
+hi buying | प्याज़ के बदले एक किलो आलू | drop onion & want potato 1
+ta buying | வெங்காயத்துக்கு பதிலா அரை கிலோ கேரட் குடுங்க | drop onion & want carrot 0.5
+ta buying | வெங்காயத்துக்குப் பதில் ஒரு கிலோ உருளைக்கிழங்கு | drop onion & want potato 1
+kn buying | ಈರುಳ್ಳಿ ಬದಲಿಗೆ ಅರ್ಧ ಕೆಜಿ ಕ್ಯಾರೆಟ್ ಕೊಡಿ | drop onion & want carrot 0.5
+ml buying | സവാളയ്ക്ക് പകരം അര കിലോ കാരറ്റ് തരൂ | drop onion & want carrot 0.5
+mr buying | कांद्याऐवजी अर्धा किलो गाजर द्या | drop onion & want carrot 0.5
+mr buying | कांद्याच्या ऐवजी एक किलो बटाटे द्या | drop onion & want potato 1
+mr buying | कांद्याच्या जागी एक किलो वांगी द्या | drop onion & want brinjal 1
+gu buying | ડુંગળીને બદલે અડધો કિલો ગાજર આપો | drop onion & want carrot 0.5
+gu buying | ડુંગળીની જગ્યાએ એક કિલો બટાકા આપો | drop onion & want potato 1
+bn buying | পেঁয়াজের জায়গায় আধ কেজি গাজর দিন | drop onion & want carrot 0.5
+pa buying | ਪਿਆਜ਼ ਦੀ ਜਗ੍ਹਾ ਅੱਧਾ ਕਿਲੋ ਗਾਜਰ ਦਿਓ | drop onion & want carrot 0.5
+od buying | ପିଆଜ ବଦଳରେ ଅଧା କିଲୋ ଗାଜର ଦିଅ | drop onion & want carrot 0.5
+te empty | క్యాబేజీ అయిపోయింది, రెండు మూడు మాత్రమే మిగిలాయి | out cabbage | -
+te empty | అరటిపళ్ళు రెండు డజన్లు మాత్రమే మిగిలాయి | -
+hi empty | पत्ता गोभी ख़त्म हो गई, बस दो तीन बची हैं | out cabbage | -
+hi empty | केले सिर्फ़ दो दर्जन बचे हैं | -
+ta empty | முட்டைக்கோஸ் தீர்ந்துபோச்சு, ரெண்டு மூணு தான் மிச்சம் | out cabbage | -
+kn empty | ಎಲೆಕೋಸು ಮುಗೀತು, ಎರಡು ಮೂರು ಉಳಿದಿದೆ ಅಷ್ಟೇ | out cabbage | -
+ml empty | കാബേജ് തീർന്നു, രണ്ട് മൂന്ന് എണ്ണം ബാക്കിയുണ്ട് | out cabbage | -
+mr empty | कोबी संपला, दोन तीनच उरलेत | out cabbage | -
+gu empty | કોબી ખલાસ થઈ ગઈ, બે ત્રણ જ બચી છે | out cabbage | -
+bn empty | বাঁধাকপি শেষ, দু তিনটে পড়ে আছে | out cabbage | -
+pa empty | ਬੰਦ ਗੋਭੀ ਮੁੱਕ ਗਈ, ਦੋ ਤਿੰਨ ਬਚੀਆਂ ਨੇ | out cabbage | -
+od empty | ବନ୍ଧାକୋବି ସରିଗଲା, ଦୁଇ ତିନିଟା ବଳିଛି | out cabbage | -
+en empty | the cabbage is finished, only two or three are left | out cabbage | -
+en empty | only two dozen bananas are left | -
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

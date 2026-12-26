@@ -99,16 +99,16 @@ function means(word, may) {
   const english = /^[a-z']+$/i.test(word) && exact.get(s)?.filter((m) => m.language === 'en');
   if (english?.length) return english; // "ok" is no ఒక
   const found = only([...(exact.get(s) ?? []), ...stems.filter(([stem]) => s.startsWith(stem) && s[stem.length] !== 'h').map(([, m]) => m)], may);
-  if (found.length) return found;
+  if (found.length) { const home = found.filter((m) => m.language === alphabet(word)); return home.length ? home : found; } // சார் is "sir" in Tamil letters, and only by chance a Hindi four
   if (may === TOGETHER) for (const end of FOR) { // before anything that is only similar: ఎనిమిదికి is "for eight", not ఎన్ని
     const bare = s.endsWith(end) && s.slice(0, -end.length), n = bare && [exact.get(bare), exact.get(`${bare}u`), soft.get(loose(bare))].map((x) => only(x, may)).find((x) => x.length)?.filter((m) => m.k === 'number' || m.k === 'hundred');
     if (n?.length) return n.map((m) => ({ ...m, price: true, guess: undefined }));
   }
   const m = /n$/.test(l) && !only(soft.get(l), may).length && only(soft.get(`${l.slice(0, -1)}m`), may).filter((x) => x.k === 'sign'); if (m?.length) return m.map((x) => ({ ...x, guess: true })); // போதும், heard as పోథుం. Kiran is no gram
   const near = only([...(soft.get(l) ?? []), ...stems.filter(([stem]) => stem.length > 3 && l.startsWith(loose(stem))).map(([, m]) => m)], may);
-  if (near.length) return near.map((m) => ({ ...m, guess: true }));
+  if (near.length) { const home = near.filter((m) => m.language === alphabet(word)); return (home.length ? home : near).map((m) => ({ ...m, guess: true })); }
   for (const bare of [/yaa$/.test(s) && s.slice(0, -3), /aa$/.test(s) && `${s.slice(0, -2)}u`]) { const n = bare && only(exact.get(bare), may).filter((m) => m.k === 'number' || m.k === 'hundred'); if (n?.length) return n; } // పదిహేనా: "fifteen?"
-  if (may !== TOGETHER) return []; const h = harden(l); return h.length > 3 ? [...(hard.get(h) ?? []), ...hardStems.filter(([stem]) => h.startsWith(stem)).map(([, m]) => m)].map((m) => ({ ...m, guess: true })) : [];
+  if (may !== TOGETHER || !['te', 'ta'].includes(alphabet(word))) return []; const h = harden(l); return h.length > 3 ? [...(hard.get(h) ?? []), ...hardStems.filter(([stem]) => h.startsWith(stem)).map(([, m]) => m)].map((m) => ({ ...m, guess: true })) : []; // in Kannada, ಬಿಲ್ಲಿಂದ is "from the bill" and no Tamil "print"
 }
 /** Is this word on the English list? */
 export const isEnglish = (word) => Boolean(exact.get(sound(word))?.some((m) => m.language === 'en')) || ENGLISH.has(word.toLowerCase());
@@ -138,7 +138,10 @@ export function goodsIndex(goods, at = null) {
   const names = [];
   for (const g of goods) for (const name of [...Object.entries(g.names).filter(([l]) => l !== 'mr' || at === 'mr').map(([, n]) => n), ...(g.also ?? [])]) {
     const words = name.trim().split(/\s+/), theirs = at === 'mr' && alphabet(name) === 'hi' ? MARATHI_ENDINGS : null; // कांद्याचं: of the onion
-    const one = { id: g.id, words: words.map((w) => loose(sound(w))), size: words.length, own: OWN[alphabet(name)] ?? YOUNG[apart(name)] ?? ENDINGS, ends: theirs ?? YOUNG[apart(name)] ?? ENDINGS, letters: alphabet(name) }; names.push(one); if (alphabet(name) === 'ta') names.push({ ...one, words: one.words.map(harden), hard: true });
+    const one = { id: g.id, words: words.map((w) => loose(sound(w))), size: words.length, own: OWN[alphabet(name)] ?? YOUNG[apart(name)] ?? ENDINGS, ends: theirs ?? YOUNG[apart(name)] ?? ENDINGS, letters: alphabet(name) }; names.push(one); if (alphabet(name) === 'ta') {
+      names.push({ ...one, words: one.words.map(harden), hard: true });
+      const bent = words.at(-1).replace(/ம்$/, 'த்து'); if (bent !== words.at(-1)) { const its = [...one.words.slice(0, -1), loose(sound(bent))]; names.push({ ...one, words: its }, { ...one, words: its.map(harden), hard: true }); } // வெங்காயத்துக்கு: for the onion
+    }
     if (one.size > 1) names.push({ ...one, words: one.words.slice(-1), size: 1, part: true }); // Kashmiri apple: "apples"
   }
   return Object.assign(names.sort((a, b) => b.size - a.size || b.words.join('').length - a.words.join('').length), { at });
