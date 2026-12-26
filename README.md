@@ -54,6 +54,7 @@ npx wrangler deploy
 | **Saaras** | writes down what is said, word by word, while it is being said |
 | **Sarvam-105B** | understands what people mean when they do not talk in commands |
 | **Bulbul** | speaks, and starts before its sentence is finished |
+| **Sarvam Translate** (Mayura is its spare) | checks what a new product is called in the other languages, so that no wrong name gets onto a bill |
 | **Token Factory** | Gemma, the second mind when the first one is slow or has overlooked something |
 
 ```
