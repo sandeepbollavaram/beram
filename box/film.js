@@ -7,7 +7,7 @@ const LABEL = {
   en: ['The whole story', 'One purchase', 'Try it'], hi: ['पूरी कहानी', 'एक ख़रीदारी', 'आज़माइए'], te: ['మొత్తం కథ', 'ఒక కొనుగోలు', 'ప్రయత్నించండి'], ta: ['முழுக் கதை', 'ஒரு வியாபாரம்', 'முயன்று பாருங்கள்'], kn: ['ಪೂರ್ತಿ ಕಥೆ', 'ಒಂದು ಖರೀದಿ', 'ಪ್ರಯತ್ನಿಸಿ'], ml: ['മുഴുവൻ കഥ', 'ഒരു കച്ചവടം', 'പരീക്ഷിക്കൂ'],
   mr: ['संपूर्ण गोष्ट', 'एक खरेदी', 'वापरून बघा'], gu: ['આખી વાત', 'એક ખરીદી', 'અજમાવો'], bn: ['পুরো গল্প', 'একটা কেনাকাটা', 'পরখ করুন'], pa: ['ਪੂਰੀ ਕਹਾਣੀ', 'ਇੱਕ ਖ਼ਰੀਦ', 'ਅਜ਼ਮਾਓ'], od: ['ପୂରା କାହାଣୀ', 'ଗୋଟିଏ କିଣାକିଣି', 'ପରଖନ୍ତୁ'],
 };
-const HEARD = { en: 'en', hi: 'hi', te: 'te', ta: 'ta', kn: 'te', ml: 'ta', mr: 'hi', gu: 'hi', bn: 'hi', pa: 'hi', od: 'hi' }; // which purchase somebody sees
+const HEARD = { en: 'en', hi: 'hi', te: 'te', ta: 'ta', kn: 'kn', ml: 'ml', mr: 'mr', gu: 'gu', bn: 'bn', pa: 'hi', od: 'hi' }; // which purchase somebody hears. The last two get subtitles: their dubbing said 74 and 86 instead of 76
 
 const $ = (s) => document.querySelector(s), box = $('.film'), video = $('video'), words = $('.words'), way = $('.way'), clock = $('time'), tongues = $('.tongues'), tabs = [...document.querySelectorAll('.films button')];
 const { story, buy, said } = await (await fetch('/film/film.json')).json(), small = Math.min(screen.width, screen.height) * devicePixelRatio < 1000 || navigator.connection?.saveData;

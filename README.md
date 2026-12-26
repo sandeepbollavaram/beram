@@ -60,6 +60,7 @@ npx wrangler deploy
 | **Sarvam Prism** | judges whether something was said to the shop, to the family or into a phone |
 | **Document AI** | reads the photo of a supplier's bill, for the stock |
 | **Dictate** | writes the owner's market list, as it was meant |
+| **Content Studio** | its dubbing speaks the film of a purchase in Kannada, Malayalam, Marathi, Gujarati and Bengali ([film/dub.mjs](film/dub.mjs)) |
 | **Token Factory** | Gemma, the second mind when the first one is slow or has overlooked something |
 
 ```
