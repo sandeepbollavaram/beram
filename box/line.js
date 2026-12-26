@@ -99,7 +99,9 @@ export class Line {
 /** Plays a voice while it is still being made. */
 export class Voice {
   constructor() { this.nodes = new Set(); this.end = 0; this.odd = null; }
-  begin(rate) { this.context ??= new AudioContext(); this.context.resume(); this.rate = rate; this.end = 0; this.odd = null; }
+  /** A finger has touched the page: from now on the browser lets it make a sound. */
+  wake() { this.context ??= new AudioContext(); this.context.resume(); }
+  begin(rate) { this.wake(); this.rate = rate; this.end = 0; this.odd = null; }
   add(data) {
     let bytes = new Uint8Array(data); if (this.odd !== null) { const all = new Uint8Array(bytes.length + 1); all[0] = this.odd; all.set(bytes, 1); bytes = all; }
     this.odd = bytes.length % 2 ? bytes.at(-1) : null; const samples = new Int16Array(bytes.slice(0, bytes.length - (bytes.length % 2)).buffer); if (!samples.length || !this.context) return;

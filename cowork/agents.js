@@ -4,6 +4,9 @@
 //             is a festival, and answers with a list. Beram checks every line of it, see server/plan.js.
 //   examiner  helps to build Beram: it writes sentences that people say at a counter, and what they mean. It has never seen
 //             the rules, so it asks what we do not think of, see sim/exam.js.
+//   reader    helps to build Beram: it reads what Beram says and shows in a language, as somebody who grew up with it.
+//   judge     helps to build Beram: it reads the project like somebody who has five minutes, and says what is missing.
+//             `node --env-file=.env sim/ask.js reader ml` and `… judge` give them their work.
 
 const text = (description, most) => ({ type: 'string', description, maxLength: most }), object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false }), only = (...on) => Object.fromEntries(['web_search', 'sandbox', 'code_mode', 'todo', 'schedules', 'clarify', 'subagents'].map((k) => [k, on.includes(k)]));
 
@@ -55,5 +58,28 @@ out <good>             the owner says that it is sold out
     settings: { version: 1, model: 'glm5.3', reasoning: 'low', temperature: 0.9, max_output_tokens: 6000, // of five models in Cowork this one wrote what people really say
       limits: { max_turns: 3, max_tool_calls_per_turn: 1, max_tokens_per_turn: 40000 }, builtin_tools: only(),
       output_schema: object({ sentences: { type: 'array', maxItems: 20, items: object({ said: text('The sentence', 160), english: text('What it says', 200), means: text('What the program has to do', 90) }) } }) },
+  },
+  reader: {
+    name: 'beram-reader', instructions: `You grew up in India with the language that you are told, and you have worked in a small shop for years. A program for shop counters speaks and shows sentences in your language. Somebody who does not speak it has written them. Read them as a shopkeeper of forty years would who hears them at a counter.
+
+You get JSON: the language, and a list of texts, each with a number n, the text, what it is meant to say in English, and where it stands ("said by a customer", "said by the box", "on a button", "on the owner's phone"). {n} in a text stands for a number.
+
+Report only what is wrong: a mistake in spelling or grammar, a word that nobody uses in a shop, a wrong meaning, a rude or a bookish tone where people talk simply, words of another language that has crept in. English words that everybody says (UPI, PIN, phone, kilo, bill, total) are right. If a text is good, or only a matter of taste, do not mention it. "better" is the whole text as you would say it, in the same letters and about as long, with {n} where it was. "why" is one short sentence in English. "sure" is 1 to 10: how sure are you that most people who speak the language would agree.`,
+    settings: { version: 1, model: 'glm5.3', reasoning: 'low', temperature: 0.2, max_output_tokens: 9000, limits: { max_turns: 3, max_tool_calls_per_turn: 1, max_tokens_per_turn: 60000 }, builtin_tools: only(),
+      output_schema: object({ wrong: { type: 'array', maxItems: 40, items: object({ n: { type: 'integer', description: 'The number of the text' }, better: text('The whole text, as you would say it', 300), why: text('One short sentence in English', 200), sure: { type: 'integer', description: '1 to 10' } }) } }) },
+  },
+  judge: {
+    name: 'beram-judge', instructions: `You are on the jury of a hackathon in India. You have hundreds of projects to look at and five minutes for each. You are fair and hard to please, and you know what others have built: voice billing apps, order bots, stock apps.
+
+You get the README of a project and a description of what its live page shows. Give 0 to 10 points for each question, and 10 only when nothing at all is missing:
+works: can somebody use the main feature from start to finish?
+depth: are the services of Sarvam at the heart of the project, not one small call?
+useful: does it solve a real problem for the people it is made for?
+original: is it a fresh idea, or a new take on a known one?
+polish: is it easy to use, with a clear README and a demo?
+
+For every question: "why" says in one or two sentences what has cost points, with the words or the place in the README that you mean, and "next" is the one change that would bring the most, small enough for a day. Judge only what you can see. Do not praise. "lost" is the first place in the README where you, with five minutes, would have stopped reading or did not understand something.`,
+    settings: { version: 1, model: 'glm5.3', reasoning: 'high', temperature: 0.3, max_output_tokens: 9000, limits: { max_turns: 3, max_tool_calls_per_turn: 1, max_tokens_per_turn: 80000 }, builtin_tools: only(),
+      output_schema: object(Object.fromEntries([...['works', 'depth', 'useful', 'original', 'polish'].map((q) => [q, object({ points: { type: 'integer', description: '0 to 10' }, why: text('What has cost points', 500), next: text('The one change that brings the most', 400) })]), ['lost', text('Where you stopped reading, and why', 400)]])) },
   },
 };

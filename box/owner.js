@@ -29,6 +29,7 @@ function draw() {
   $('.tags').replaceChildren(...goods.map((g) => { const few = g.unit === 'kg' ? 5 : 6, was = prices.get(g.id), now = `${g.price} ${g.stock}`; prices.set(g.id, now); const e = tap(el('button', `tag ${g.stock <= 0 ? 'out' : g.stock < few ? 'low' : ''} ${!first && was !== now ? 'fresh' : ''}`, el('span', nameOf(g, language).length > 8 ? 'long' : '', nameOf(g, language)), el('b', '', small(g.price)), el('i', '', amountOf(g.stock, g.unit, language))), () => slate(g)); e.style.setProperty('--turn', `${steady(g.id) * 3.2}deg`); return e; }), tap(el('button', 'tag new', '+'), fresh));
   if (first || $('.bring').lang !== language) { const file = el('input'); Object.assign(file, { type: 'file', accept: 'image/*' }); file.addEventListener('change', () => { if (file.files[0]) photo(file.files[0]); file.value = ''; }); $('.bring').lang = language; $('.bring').replaceChildren(el('label', '', W.paper, file), tap(el('button', '', W.market), market)); }
   $('.book ol').replaceChildren(...Object.entries(book).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([name, n]) => el('li', '', tap(el('button', '', el('span', '', inLetters(name, language)), el('b', '', `₹${rupees(n)}`)), () => person(name, n)))));
+  const lead = $('.next'), done = goods.some((g) => g.cost); lead.hidden = !books.sample || done || document.body.classList.contains('closed'); lead.textContent = W.try;
   if (!document.activeElement?.matches('.plate input')) $('.plate').replaceChildren(...settings());
 }
 
@@ -146,7 +147,7 @@ $('.close').addEventListener('click', () => dialog.close()); dialog.addEventList
 
 // ---------- the line, and the owner's voice ----------
 const mark = (name, on) => document.body.classList.toggle(name, on), write = (text, mine = false) => { words.textContent = text; words.classList.toggle('mine', mine); }, silent = () => { clearTimeout(quiet); saying = ''; mic.finder?.strict(false); };
-const scanned = location.hash.length > 1; adopt('beram-owner');
+const scanned = location.hash.length > 1 && location.search !== '?look'; // somebody who only looks around does not stand in front of a closed shop adopt('beram-owner');
 const line = new Line({
   books: (m) => { const first = !books; books = m.books; mark('outside', false); draw(); if (first && books.sample && scanned) close(); },
   shop: ({ number }) => { if (dialog.open && document.body.classList.contains('outside')) dialog.close(); if (number) opened(number); }, knock: ({ pass }) => knocked(pass), ready: () => { mark('lost', false); if (mic.open) line.send({ t: 'listen' }); }, away: () => mark('lost', true),
@@ -162,4 +163,5 @@ const line = new Line({
 line.language = (navigator.language ?? 'te').slice(0, 2); if (!books && WORDS[line.language]) { W = WORDS[line.language]; document.documentElement.lang = line.language; }
 const mic = new Mic({ start: (sound) => { line.send({ t: 'talk' }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over', by: 'owner' }), noise: () => line.send({ t: 'noise' }), gone: () => mark('on', false), away: () => mark('on', false), back: () => { mark('on', true); line.send({ t: 'listen' }); } });
 $('.knob').addEventListener('click', async () => { if (mic.wanted) { mic.stop(); mark('on', false); write(''); return; } try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); write(W.hint, true); } catch { input.focus(); } });
+$('.next').addEventListener('click', (e) => { e.currentTarget.hidden = true; voice.wake(); write(W.try); line.send({ t: 'text', by: 'owner', text: W.try }); });
 $('footer form').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', by: 'owner', text }); input.value = ''; });

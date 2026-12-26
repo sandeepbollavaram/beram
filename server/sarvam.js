@@ -149,8 +149,8 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
     },
 
     /** One question to an agent in Cowork ('market') -> { found, rupees }. It takes ten to forty seconds. */
-    async agent(which, message) {
-      const { structuredOutput: found, usage: u } = await office.ask(LIVE[which], message); if (!found) throw new Error(`Cowork: no answer from ${which}`);
+    async agent(which, message, how) {
+      const { structuredOutput: found, usage: u } = await office.ask(LIVE[which], message, how); if (!found) throw new Error(`Cowork: no answer from ${which}`);
       return { found, rupees: ((u?.inputTokens ?? 0) - (u?.cachedInputTokens ?? 0)) * PRICE.agent.asked + (u?.cachedInputTokens ?? 0) * PRICE.agent.kept + (u?.outputTokens ?? 0) * PRICE.agent.told };
     },
 

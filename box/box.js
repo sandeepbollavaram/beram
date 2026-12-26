@@ -5,6 +5,7 @@ import { adopt, Line, Voice } from './line.js';
 import { Mic } from './mic.js';
 import { first as firstSlip, Paper, printed } from './paper.js';
 import ALL from './words/all.js';
+import { guide } from './guide.js';
 
 const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show'), words = $('.words'), chalk = $('.chalk'), paper = new Paper($('.bill')), input = $('.type input'), phone = $('.phone');
 $('.tongues').append(...Object.entries(ALL).map(([l, w]) => { const b = document.createElement('button'); b.dataset.l = b.lang = l; b.textContent = w.letter; b.title = w.name; b.setAttribute('aria-label', w.name); return b; }));
@@ -45,6 +46,16 @@ function draw() {
   if (!phone.classList.contains('done')) { phone.classList.toggle('up', Boolean(view.sample && b.upi && b.status === 'paying')); phone.querySelector('b').textContent = `₹${b.total}`; phone.querySelector('span').textContent = say('pay', now.language); }
   chalk.replaceChildren(...b.lines.map((l) => { const old = chalk.querySelector(`[data-good="${l.good}"]`), row = el('li', l.pencil || l.open ? 'pencil' : '', el('b', '', nameOf(l, now.language)), el('span', '', `${amountOf(l.qty, l.unit, now.language)} × `, ...l.offers.slice(0, -1).slice(-2).filter((o) => o !== l.price).map((o) => el('s', '', String(o))), String(l.price)), el('b', '', l.amount.toLocaleString('en-IN'))); row.dataset.good = l.good; if (old) row.style.animation = 'none'; return row; }));
 }
+/** The next sentence of a purchase, for whoever is here for the first time. Being the owner is the last step; then it is quiet, until the page is opened again. */
+let led = false; const next = $('.next');
+function lead() {
+  const l = view?.language, g = led || door ? null : guide(view, ALL[l]?.box.try); next.hidden = !g; if (!g) return;
+  next.dataset.step = g.step; next.querySelector('small').textContent = g.step === 'owner' ? '' : ALL[l].box.try[0]; const b = next.querySelector('b'); if (b.textContent !== g.text) { b.textContent = g.text; next.style.animation = 'none'; next.offsetWidth; next.style.animation = ''; }
+}
+next.addEventListener('click', () => {
+  if (next.dataset.step !== 'owner') { const text = next.querySelector('b').textContent; next.hidden = true; write(text); voice.wake(); line.send({ t: 'text', text }); setTimeout(lead, 4000); return; }
+  led = true; lead(); const to = `/owner?look#${line.shop.id}.${line.shop.key}`; if (matchMedia('(max-aspect-ratio: 1/1)').matches || !open(to, '_blank')) location.assign(to);
+});
 /** The bill comes out in front and hangs over the edge of the counter. The scene moves up to show it. The next customer tears it off. */
 async function print() {
   const b = view.bill, mine = `${b.no} ${b.status}`, up = (mm) => scene.style.setProperty('--bill', mm);
@@ -67,7 +78,7 @@ const line = new Line({
   ready: () => { if (mic.open) line.send({ t: 'listen' }); if (scene.classList.contains('lost')) { mark('lost', false); write(...stood); } },
   away: () => { mark('lost', true); mark('busy', false); tell('away'); },
   shop: () => { if (door) { clearTimeout(door); door = 0; } }, // the code on the screen has done its work
-  view: ({ view: next }) => { const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = say('hint', view.language)[1]; document.querySelectorAll('.tongues button').forEach((b) => { b.classList.toggle('now', b.dataset.l === view.language); if (b.dataset.l === view.language) b.parentNode.scrollTo({ left: b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + b.offsetWidth / 2 }); }); $('.yours').textContent = say('mine', view.language); $('.movie').textContent = say('film', view.language); $('.lift').title = ALL[view.language].call.ring; $('.lift').setAttribute('aria-label', ALL[view.language].call.ring); $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = $('.lift').hidden = !view.sample; draw(); print().catch(console.error); },
+  view: ({ view: next }) => { const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = say('hint', view.language)[1]; document.querySelectorAll('.tongues button').forEach((b) => { b.classList.toggle('now', b.dataset.l === view.language); if (b.dataset.l === view.language) b.parentNode.scrollTo({ left: b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + b.offsetWidth / 2 }); }); $('.yours').textContent = say('mine', view.language); $('.movie').textContent = say('film', view.language); $('.lift').title = ALL[view.language].call.ring; $('.lift').setAttribute('aria-label', ALL[view.language].call.ring); $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = $('.lift').hidden = !view.sample; draw(); lead(); print().catch(console.error); },
   words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise
@@ -75,7 +86,7 @@ const line = new Line({
   say: ({ text, language, rate }) => { write(text, true); if (!rate) return; saying = text; tongue = language; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: ({ silent: none }) => { clearTimeout(quiet); if (none && saying) voice.own(saying, tongue, () => { line.send({ t: 'quiet' }); silent(); }); else quiet = setTimeout(silent, voice.left + 200); },
   slip: async (it) => { slip = true; scene.style.setProperty('--bill', paper.print(await firstSlip({ ...it, language: view.language }))); },
-  door: ({ url, key }) => { const { shop } = line; door = setTimeout(shut, 60_000); show.className = 'show'; show.replaceChildren(code(`${url}/owner#${shop.id}.${key ?? shop.key}`, 'Owner')); tell('owner'); },
+  door: ({ url, key }) => { const { shop } = line; door = setTimeout(shut, 60_000); lead(); show.className = 'show'; show.replaceChildren(code(`${url}/owner#${shop.id}.${key ?? shop.key}`, 'Owner')); tell('owner'); },
   trouble: ({ why }) => { if (why === 'no_key') { deaf = true; greet(); input.focus(); } else if (why === 'enough') enough(); else if (why === 'again') tell('again'); else if (why === 'busy' || why === 'ear_lost') tell('wait'); console.warn('Beram:', why); },
 });
 line.language = (navigator.language ?? 'te').slice(0, 2);
@@ -88,7 +99,7 @@ async function listen(on) { if (on && deaf) { greet(); input.focus(); } else if 
 
 // ---------- hands ----------
 /** Who holds the knob for a second gets the code for the owner's page. */
-let held = 0; const knob = $('.knob'), shut = () => { clearTimeout(door); door = 0; write(...stood); draw(); };
+let held = 0; const knob = $('.knob'), shut = () => { clearTimeout(door); door = 0; write(...stood); draw(); lead(); };
 knob.addEventListener('pointerdown', () => { clearTimeout(held); held = setTimeout(() => { held = -1; line.send({ t: 'door' }); }, 1000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) knob.addEventListener(e, () => { if (held > 0) { clearTimeout(held); held = 0; } }); knob.addEventListener('contextmenu', (e) => e.preventDefault());
 /** On the orders from the phone. -> was it there? */
 function finger(at) {

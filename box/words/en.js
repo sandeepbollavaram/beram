@@ -2,12 +2,14 @@
 export default {
   name: 'English', letter: 'En',
   box: {
+    try: ['Say it or tap it', 'How much is a kilo of tomatoes?', 'Give it for {n}', 'Okay, two kilos', 'That is all', 'Now be the owner'],
     hint: ['Touch the box and talk as you always do', 'or type here'], enough: 'Listening is used up for today. Typing still works, below.', later: 'I listen again after midnight.', to: 'Sarvam AI writes down what you say, and may keep it', deaf: 'I cannot listen here yet. Please type below.',
     pay: 'Pretend to pay', again: 'Please say that once more', away: 'Waiting for the internet…', mine: 'My shop',
     film: 'The film', owner: 'Scan with the owner\'s phone', wait: 'One moment…',
   },
   call: { ring: 'Call the shop', end: 'Hang up', rest: 'The phone is resting. Please come to the counter.' },
   owner: {
+    try: 'I got 20 kilos of tomatoes worth 25 rupees',
     plan: 'What should I buy tomorrow?', thinking: 'Looking at today\'s sales and tomorrow\'s calendar…', plenty: 'There is enough of everything for tomorrow.', onto: 'Put it on the list',
     orders: 'Phone orders', fetch: 'Bring to the counter',
     tel: 'Your phone number', line: 'Beram\'s number', divert: 'Open call forwarding in the settings of your phone app. At “busy” and “no answer” put in Beram\'s number.',

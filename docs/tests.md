@@ -1,0 +1,58 @@
+# Is it right?
+
+Every test of Beram, with the honest number: what was right at the first try, before anything was repaired.
+
+Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other eight languages, with everything that can hang on it ("for thirty-eight", "ముప్పై ఎనిమిదికి ఇస్తారా?"), is read in each test run.
+
+`node sim/play.js 1000` plays invented mornings: customers who bargain, take three things in one breath and change their minds, and an owner in between. Whoever invents a story knows its end, so every bill, price, stock and debt can be checked. On 25 December 2026: 10,000 mornings, 151,000 sentences, no mistake, with the rules alone. That only shows that the arithmetic of a talk is right. The sentences are ours, put together by chance; real people will find others.
+
+`node sim/talk.js` asks for sentences as people really say them ("then I might as well close the shop" is a no). Each list was written before anybody looked how Beram would do. Only the first try is an honest number; afterwards the mistakes were repaired in principle, never sentence by sentence. The fifth list taught Beram to hear part by part: "drop the onions, make the tomatoes three kilos and tell me the total" are three wishes, and each finds the shop as the one before has left it. The sixth list is the most important one: a sentence that is missed gets said again, but a bag that turns into a kilo of onions costs somebody money. The bill only moves when somebody has said what for.
+
+| list | sentences | right at the first try | now |
+|---|---|---|---|
+| 1 | 64 | 39 (61 %) | 63 |
+| 2 | 40 | 27 (68 %) | 40 |
+| 3 | 64 | 47 (73 %) | 64 |
+| 4 | 48 | 38 (79 %) | 47 |
+| 5, two or three wishes in one breath | 40 | 25 (63 %) | 40 |
+| 6, nothing is sold: a bag, change, a phone call, last month's price | 48 | 33 (69 %) | 48 |
+| 7, the same with new sentences, to see whether the repair was real | 24 | 23 (96 %) | 24 |
+| 8, "that's all, how much?", and what only sounds like it (rules alone) | 22 | 9 (41 %) | 22 |
+| 9, the same with new sentences (rules alone) | 16 | 15 (94 %) | 15 |
+| Kannada, begun on 26 December (rules alone) | 24 | 19 (79 %) | 24 |
+| Malayalam, Gujarati | 24 each | 19 each (79 %) | 24 |
+| Bengali, Punjabi | 24 each | 21 each (88 %) | 24 |
+| Odia, Marathi | 24 each | 22 and 23 (94 %) | 24 |
+| 10, the seven youngest languages: nothing is sold ("I took two kilos yesterday, half were bad") | 49 | 35 (71 %) | 49 |
+| 11, the same thoughts in new words, in all eleven languages | 33 | 32 (97 %) | 33 |
+| 12, five rupees less, a loss at that price, "forty a kilo?!", in all eleven languages (rules alone) | 55 | 14 (25 %) | 55 |
+| 13, the same thoughts in new words, in all eleven languages (rules alone) | 33 | 21 (64 %) | 33 |
+| 14, "one more kilo", and traps where और, ఇంకా, ଆଉ only mean "and" (rules alone) | 38 | 27 (71 %) | 38 |
+| 15, the same thoughts in new words (rules alone) | 26 | 25 (96 %) | 26 |
+| 16, goods that come in sacks and crates, in all eleven languages (rules alone) | 33 | 12 (36 %) | 33 |
+| 17, the same in new words, and customers who want a whole sack (rules alone) | 14 | 12 (86 %) | 14 |
+| 18, Beram asks "how many kilos in all?" and gets an answer: all of it, the weight of one sack, or something else (rules alone) | 36 | 10 (28 %) | 36 |
+| 19, the same in new words (rules alone) | 27 | 21 (78 %) | 27 |
+| `sim/vague.js`: "some tomatoes", a wish without an amount. Put together by a program, each one a small talk: the wish, Beram's question, "okay", a real amount | 11,000 of 70,590 | 48 % (of the first 2,750) | 11,000 |
+| `sim/intake.js`: goods come in, any goods, with what was paid; Beram finds amount, cost and margin and makes the price | 3,300 | 92 % | 3,300 |
+| 20, sacks with a price, a rate behind, a total (rules alone) | 30 | 12 (40 %) | 30 |
+| hundreds and thousands as people say them, in all eleven languages | 202 | 125 (62 %) | 202 |
+| 21, goods that come in, big numbers, "some": spoken by computer voices in shop noise, written down by Saaras (rules alone, four languages) | 40 | 36 (90 %) | 37 |
+
+`node sim/strict.js` sends hard customers: "I need it only for fifteen rupees", "fifteen, final", "okay, fifteen", for a kilo that costs forty, in eleven languages and nine kinds of talk. The first run, on 26 December, was a shock: in 412 of 891 talks the box gave in, mostly because a bare "fifteen rupees" was taken for the word of the shop. Now only the owner and Beram name a price for the shop, an "okay" agrees to the shop's last word and never to one's own, and less than half of the price moves nobody: 891 of 891, and none of the 2,112 talks made from all the other lists goes below the owner's limit.
+
+`node sim/exam.js bn` lets a stranger write the exam: an agent in Sarvam Cowork invents sentences and their meaning, and has never seen the rules. The first one, in Telugu and Hindi on 26 December, was humbling: with the rules alone 45 of 80 as the examiner meant it. That is where the next mistakes come from.
+
+The six youngest lists were also spoken by Bulbul and written down by Saaras: 140 of 144 sentences keep their meaning on the way through voice and ear.
+
+The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](../sim/spoken.js)). When a Telugu shop hears the Hindi, Tamil and English ones, its ear writes them down as they sound ("థైలీ దే దోగి క్యా"): 25 of 33 at first, 30 now.
+
+`node sim/loud.js real` goes the whole way: many voices of Bulbul speak in Telugu and Hindi, in shops with a fan, a street, a mixer or a crowd behind them, with echo, and with neighbours who talk about vegetables too. The sound goes through the ear of the page and the real Sarvam to the bill, in real time.
+
+| | sentences | right |
+|---|---|---|
+| first shops, first try | 96 | 74 |
+| harder shops, new sentences | 120 | 79 |
+| harder shops, new sentences again, after what we had learned | 120 | 101 |
+
+The last line is the honest one: nobody had heard these sentences before. The bill is right 0 to 0.14 seconds after the last word (median). What we learned on the way: a list of product names as a hint makes the recognizer invent products when only noise arrives; it writes noise down as "yes"; and sound that arrives in one big piece loses its first syllable.
