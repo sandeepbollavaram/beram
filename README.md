@@ -64,17 +64,17 @@ npx wrangler deploy
 
 - **Rules first, then the model.** What the rules do not know every word of goes to Sarvam-105B, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
 - **Everything is a line in a journal.** The bill is what the journal adds up to, so "undo" crosses out a line, and every line knows the sentences it came from ([core/shop.js](core/shop.js)).
-- **Every shop has a room of its own**, with its own database ([cloud/worker.js](cloud/worker.js)), a readable shop ID and different keys for the counter, the owner and the helpers. A helper never gets the sales or the buying prices, and the UPI ID changes only with a PIN ([test/helper.test.js](test/helper.test.js), [test/pin.test.js](test/pin.test.js)).
+- **Every shop has a room of its own**, with its own database ([cloud/worker.js](cloud/worker.js)), a readable shop ID and different keys for the counter, the owner and the helpers. A helper never gets the sales or the buying prices, and the UPI ID changes only with a PIN. A customer's "I have paid" closes no bill, only the shop's word or one touch on the owner's phone does ([test/paid.test.js](test/paid.test.js), [test/helper.test.js](test/helper.test.js), [test/pin.test.js](test/pin.test.js)).
 - **Every part has a spare.** Without Wi-Fi the words wait and count once. Without the model the rules go on. Without a voice the screen is enough.
 
 [The long version, with the owner's side and what happens when something fails](docs/how.md).
 
 ## Is it right?
 
-**198 automatic tests, all pass.** Beyond them:
+**204 automatic tests, all pass.** Beyond them:
 
 - Invented customers bargain through thousands of mornings, and every bill, price and debt has to be right at the end. The last 10,000 were.
-- 1,078 sentences as people really say them, in all eleven languages: 1,072 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.
+- 1,156 sentences as people really say them, in all eleven languages: 1,150 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.
 - Hard customers ("fifteen rupees, final!") tried 891 talks to press the price below the owner's limit. None gets through.
 - A storm cuts the lines and stops the server while 100 shops are selling. No bill is lost or counted twice.
 

@@ -29,7 +29,7 @@ export function intake(list, words, { good, name, price, plain }) {
     if (!many || (!known && !runs.length)) return null; let qty = take(many), unit = many.unit ?? null; const next = part[at(many) + 1];
     if (is(next, HUNDREDWEIGHT) || is(part[at(many) - 1], HUNDREDWEIGHT)) { qty *= 100; unit = 'kg'; }
     const bag = next?.is?.has('sack'); if (bag && known && ['kg', 'litre'].includes(good(known.id).unit)) return null; // how much is in a sack: Beram asks
-    const paid = left.find((p) => p.k === 'price') ?? left.find((p) => !p.unit); let cost = paid ? value(paid) : null;
+    const paid = left.find((p) => p.k === 'price') ?? left.find((p) => !p.unit && value(p) !== 1); let cost = paid ? value(paid) : null;
     if (known) { const g = good(known.id); qty = inUnit(g, qty, unit); } else unit = unit === 'g' ? (qty /= 1000, 'kg') : unit === 'ml' ? (qty /= 1000, 'litre') : unit ?? 'piece';
     if (cost !== null) {
       const each = part.some((p) => p !== many && (p.k === 'each' || is(p, PER) || (p.k === 'amount' && value(p) === 1 && at(p) !== at(many)) || (p.k === 'number' && value(p) === 1 && p !== paid && at(p) > at(paid)))) || (paid.unit ?? null) !== null || paid.one, together = part.some((p) => is(p, ALL)), usual = known && price(known.id);

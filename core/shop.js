@@ -192,7 +192,7 @@ function step(shop, f, entry) {
     case 'paid':
       if (!buying(shop)) break;
       shop.bill.status = 'paying'; for (const t of Object.values(shop.talk)) t.open = false;
-      if (f.how === 'phone' && shop.settings.phone && !f.landed) { shop.closing = { how: 'phone', name: null, total: total(shop.bill), n: entry.n, until: 'money' }; settle(shop, entry); break; } // the customer says so. The owner's phone will tell
+      if (f.how === 'phone' && !f.landed && !f.sure && (shop.settings.phone || (shop.settings.answers === 'always' && shop.settings.check !== 'none'))) { shop.closing = { how: 'phone', name: null, total: total(shop.bill), n: entry.n, until: 'money' }; settle(shop, entry); break; } // the customer says so. The owner's phone will tell, or somebody from the shop: nobody pays with words
       if (shop.settings.check === 'none' || f.sure) close(shop, f, entry); else shop.closing = { how: f.how, name: f.name ?? null, total: total(shop.bill), n: entry.n };
       break;
     case 'confirm': if (shop.closing) close(shop, shop.closing, entry); break;

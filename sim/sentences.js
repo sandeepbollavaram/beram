@@ -885,6 +885,90 @@ en empty | I need some onions | -
 en empty | ten umbrellas came, one hundred and fifty rupees each | new umbrellas 10 150
 en empty | fifteen kilos of carrots came, forty rupees a kilo | stock carrot 15 40
 `;
+/** The code stands on the screen. Somebody has paid, somebody says that it has come, or that it has not. 26 December 2026, 10:20 pm. */
+const TWENTYSECOND = `
+te paying | డబ్బులు పడ్డాయి | paid phone
+te paying | కట్టేశాను చూడండి | paid phone
+te paying | పే చేశాను | paid phone
+te paying | వచ్చేసింది | paid phone
+te paying | ఇంకా రాలేదు | -
+hi paying | मिल गए पैसे | paid phone
+hi paying | कर दिया है, देख लो | paid phone
+hi paying | आ गया | paid phone
+hi paying | अभी नहीं आया | -
+ta paying | பணம் ஏறிடுச்சு | paid phone
+ta paying | பே பண்ணிட்டேன் | paid phone
+ta paying | வந்துடுச்சு | paid phone
+ta paying | இன்னும் வரல | -
+kn paying | ದುಡ್ಡು ಬಂತು | paid phone
+kn paying | ಪೇ ಮಾಡಿದೆ ನೋಡಿ | paid phone
+kn paying | ಬಂತು | paid phone
+kn paying | ಇನ್ನೂ ಬಂದಿಲ್ಲ | -
+ml paying | പൈസ കയറി | paid phone
+ml paying | പേ ചെയ്തു | paid phone
+ml paying | വന്നു | paid phone
+ml paying | ഇതുവരെ വന്നില്ല | -
+mr paying | पैसे जमा झाले | paid phone
+mr paying | पे केलं बघा | paid phone
+mr paying | आले | paid phone
+mr paying | अजून नाही आले | -
+gu paying | પૈસા આવી ગયા | paid phone
+gu paying | પે કરી દીધું જુઓ | paid phone
+gu paying | આવી ગયા | paid phone
+gu paying | હજુ નથી આવ્યા | -
+bn paying | টাকা ঢুকেছে | paid phone
+bn paying | পে করে দিয়েছি দেখুন | paid phone
+bn paying | এসে গেছে | paid phone
+bn paying | এখনও আসেনি | -
+pa paying | ਪੈਸੇ ਆ ਗਏ ਜੀ | paid phone
+pa paying | ਪੇ ਕਰ ਦਿੱਤਾ ਵੇਖ ਲਓ | paid phone
+pa paying | ਆ ਗਏ | paid phone
+pa paying | ਅਜੇ ਨਹੀਂ ਆਏ | -
+od paying | ଟଙ୍କା ଆସିଗଲା | paid phone
+od paying | ପେ କରିଦେଲି ଦେଖନ୍ତୁ | paid phone
+od paying | ଆସିଗଲା | paid phone
+od paying | ଏପର୍ଯ୍ୟନ୍ତ ଆସିନାହିଁ | -
+en paying | the money has come | paid phone
+en paying | got it, thanks | paid phone
+en paying | I have paid | paid phone
+en paying | it says payment successful | paid phone
+en paying | it has not come yet | -
+`;
+/** The same moment in new words, and what else can come: a son, the power, the evening. */
+const TWENTYTHIRD = `
+te paying | అమౌంట్ వచ్చేసిందండి | paid phone
+te paying | మా అబ్బాయి వచ్చాడు | -
+te paying | కరెంట్ వచ్చింది | -
+te paying | స్కాన్ చేసి పంపించేశా | paid phone
+te paying | పడలేదు ఇంకా | -
+hi paying | पेमेंट सक्सेसफुल हो गया | paid phone
+hi paying | मेरा बेटा आ गया | -
+hi paying | बिजली आ गई | -
+hi paying | पैसे कट गए हैं मेरे | paid phone
+hi paying | दुकान पे आया हूँ | -
+ta paying | காசு வந்துடுச்சுங்க | paid cash | paid phone
+ta paying | பையன் வந்துட்டான் | -
+ta paying | முடிஞ்சுது, பாருங்க | paid phone | -
+kn paying | ಅಮೌಂಟ್ ಬಂದಿದೆ | paid phone
+kn paying | ಮಗ ಬಂದ | -
+ml paying | ക്യാഷ് കിട്ടി | paid cash
+ml paying | മോൻ വന്നു | -
+mr paying | झालं पेमेंट | paid phone
+mr paying | मुलगा आला | -
+gu paying | પેમેન્ટ થઈ ગયું | paid phone
+gu paying | દીકરો આવી ગયો | -
+bn paying | পেমেন্ট হয়ে গেছে | paid phone
+bn paying | ছেলে এসে গেছে | -
+pa paying | ਪੇਮੈਂਟ ਹੋ ਗਈ | paid phone
+pa paying | ਮੁੰਡਾ ਆ ਗਿਆ | -
+od paying | ପେମେଣ୍ଟ ହୋଇଗଲା | paid phone
+od paying | ପୁଅ ଆସିଗଲା | -
+en paying | money received, thank you | paid phone
+en paying | my son has come | -
+en paying | has it come? | -
+en paying | the power has come back | -
+en paying | okay, done | paid phone | -
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

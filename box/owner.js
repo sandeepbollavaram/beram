@@ -146,8 +146,13 @@ const code = (text) => { const rows = qr(text), n = rows.length, svg = document.
 $('.close').addEventListener('click', () => dialog.close()); dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
 // ---------- the line, and the owner's voice ----------
+/** The code stands on the box and somebody is paying: whoever has seen the money says so with one touch. It counts at once, a customer's "I have sent it" does not. */
+function came({ sample, bill }) {
+  const box = $('.come'), due = !sample && bill.status === 'paying' && bill.total > 0; box.hidden = !due; if (!due) return;
+  box.replaceChildren(...['phone', 'cash'].map((how) => { const b = tap(el('button', how, `₹${rupees(bill.total)} ${W[how]} ✓`), () => { box.hidden = true; press({ do: 'paid', how, sure: true }); }); b.type = 'button'; return b; }));
+}
 const mark = (name, on) => document.body.classList.toggle(name, on), write = (text, mine = false) => { words.textContent = text; words.classList.toggle('mine', mine); }, silent = () => { clearTimeout(quiet); saying = ''; mic.finder?.strict(false); };
-const scanned = location.hash.length > 1 && location.search !== '?look'; // somebody who only looks around does not stand in front of a closed shop adopt('beram-owner');
+const scanned = location.hash.length > 1 && location.search !== '?look'; adopt('beram-owner'); // somebody who only looks around does not stand in front of a closed shop
 const line = new Line({
   books: (m) => { const first = !books; books = m.books; mark('outside', false); draw(); if (first && books.sample && scanned) close(); },
   shop: ({ number }) => { if (dialog.open && document.body.classList.contains('outside')) dialog.close(); if (number) opened(number); }, knock: ({ pass }) => knocked(pass), ready: () => { mark('lost', false); if (mic.open) line.send({ t: 'listen' }); }, away: () => mark('lost', true),
@@ -155,7 +160,7 @@ const line = new Line({
   say: ({ text, rate }) => { write(text, true); clearTimeout(told); told = setTimeout(() => { if (!mic.open) write(''); }, 6000); if (!rate) return; saying = text; mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: () => { clearTimeout(quiet); quiet = setTimeout(silent, voice.left + 200); },
   door: ({ url, key }) => { const { shop } = line, link = `${url}/#${shop.id}.${key ?? shop.key}`; show(el('h3', '', W.counter), code(link), el('code', '', link)); },
-  pin: () => dialog.close(), changed: ({ upi, before }) => show(el('h3', '', W.changed), el('p', 'all', el('span', '', 'UPI'), upi || '–'), before && el('p', '', `${W.before}: ${before}`), tap(el('button', 'do', W.save), () => dialog.close())),
+  view: ({ view }) => came(view), pin: () => dialog.close(), changed: ({ upi, before }) => show(el('h3', '', W.changed), el('p', 'all', el('span', '', 'UPI'), upi || '–'), before && el('p', '', `${W.before}: ${before}`), tap(el('button', 'do', W.save), () => dialog.close())),
   paper: ({ lines }) => read(lines), list: ({ lines }) => written(lines), plan: planned,
   paired: ({ key }) => show(el('h3', '', W.tie), el('code', '', 'POST /money   POST /order'), el('code', '', `Authorization: Bearer ${key}`)),
   trouble: ({ why }) => { if (['ask_owner', 'wrong_number', 'shut'].includes(why)) outside(why); else if (why === 'not_here') show(el('h3', '', W.own), el('code', '', 'npm start')); else if (why === 'no_key') mark('mute', true); else if (['wrong_pin', 'simple'].includes(why)) refused(why); else if (why === 'unread' || why === 'enough') { written([]); if (sheet.querySelector('.dots')) unread(); } console.warn('Beram:', why); },
