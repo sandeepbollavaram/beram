@@ -85,6 +85,8 @@ film/     the films: one picture, eleven voices, and what is said
 
 Hold the brass knob for a second, scan the code with your phone, and the shop is in your pocket. Whatever can be tapped there can also be said: "tomato 45", "ten kilos of onions came", "how much does Ramesh owe?" Under every line of a bill stands the bargaining it came from. Nobody has to believe the machine.
 
+**What was paid becomes a price.** "I got twenty kilos of tomatoes worth 25 rupees": twenty kilos are on the shelf, a margin comes on top, and tomatoes cost 33 from now on. It works for shirts and phones as well, in eleven languages. If a sack came, Beram asks how many kilos are in it. The buying price is never said aloud, customers have ears; and at the box itself a shop only takes such words if its owner allows it. A customer who wants "some tomatoes" gets a question back, not a kilo ([core/intake.js](core/intake.js), [sim/vague.js](sim/vague.js)).
+
 ![A phone in front of a new box. On the phone is a closed shutter under an empty yellow board. A name is painted on the board, the shutter rolls up, the shop with its price slates stands behind it, and the box prints a slip with the number of the shop](docs/claim.webp)
 
 **A box finds its owner.** A new box belongs to nobody. Read the code on its screen with your phone: there is a closed shutter with an empty board above it. Paint the name of your shop on the board, say what you sell and where the money goes, press *Open*, and the shutter rolls up. From then on the box works for you, and for nobody else: the counter and the owner have different keys, a second phone has to knock, and the first slip that the box prints is the way back in when the phone is lost ([test/claim.test.js](test/claim.test.js)).
