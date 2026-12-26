@@ -36,8 +36,8 @@ test('the shop falls asleep between two sentences of a call and still knows the 
   assert.ok((await s.ask({ said: 'two kilos of tomatoes', name: 'Ramesh', sure: true })).noted); assert.equal(s.look().quotes.length, 0); await s.home.desk.press(s.id, [{ do: 'undo' }]); assert.equal(s.look().bill.lines.length, 0); assert.equal(s.look().orders.length, 1);
 });
 test('the box on the counter shows who has ordered and what it comes to, and a finger on it brings the order to the counter', async () => {
-  const s = await shop(), said = 'two kilos of tomatoes', seen = () => s.home.desk.view(s.look()); await s.ask({ said, caller: '+919800000001' }); await s.ask({ said, name: 'Ramesh', sure: true, caller: '+919800000001' });
-  const [o] = seen().orders; assert.deepEqual([o.name, o.tel, o.sum, o.lines[0].names.en, o.lines[0].qty], ['Ramesh', '+919800000001', 80, 'tomato', 2]);
+  const s = await shop(), said = 'two kilos of tomatoes', seen = () => s.home.desk.view(s.look()); await s.ask({ said, caller: '+915500000001' }); await s.ask({ said, name: 'Ramesh', sure: true, caller: '+915500000001' });
+  const [o] = seen().orders; assert.deepEqual([o.name, o.tel, o.sum, o.lines[0].names.en, o.lines[0].qty], ['Ramesh', '+915500000001', 80, 'tomato', 2]);
   await s.home.desk.press(s.id, [{ do: 'fetch', n: o.n }]); assert.equal(seen().bill.total, 80); assert.match(seen().bill.upi, /am=80/); assert.equal(seen().orders.length, 0);
   await s.home.desk.press(s.id, [{ do: 'undo' }]); assert.equal(seen().orders.length, 1); await s.home.desk.press(s.id, [{ do: 'unorder', n: o.n }]); assert.equal(seen().orders.length, 0);
 });
@@ -59,7 +59,7 @@ test('who calls from a page finds the order on the box they came from', async ()
   assert.equal(await s.home.order(null, JSON.stringify({ said: 'two kilos of tomatoes', caller: `box-${s.id}` }), 'beram-on-the-phone'), null); assert.equal(await s.home.order(null, JSON.stringify({ said: 'x', caller: 'box-nobody-here' }), 'beram-on-the-phone'), null); // a real shop only with its key
 });
 test('the number of the owner is a real number, stands on the bill, and is no customer', async () => {
-  const { telOf } = await import('../core/bill.js'); assert.deepEqual(['98000 00001', '098000-00001', '919800000001', '+91 98000 00001', '080 4000 0001', '12', 'abc', ''].map(telOf), [...Array(4).fill('+919800000001'), '+918040000001', null, null, null]);
-  const { tidy } = await import('../core/shop.js'); assert.equal(tidy({ do: 'settings', value: { tel: '98000' } }), null); const s = await shop(); await s.home.desk.press(s.id, [tidy({ do: 'settings', value: { tel: '+919800000001', line: '+918040000001' } })]); assert.equal(s.home.desk.view(s.look()).tel, '+919800000001');
-  const said = 'two kilos of tomatoes'; await s.ask({ said }); await s.ask({ said, name: 'Me', sure: true, caller: '+919800000001' }); assert.equal(s.look().orders[0].tel, undefined);
+  const { telOf } = await import('../core/bill.js'); assert.deepEqual(['55000 00001', '055000-00001', '915500000001', '+91 55000 00001', '055 4000 0001', '12', 'abc', ''].map(telOf), [...Array(4).fill('+915500000001'), '+915540000001', null, null, null]);
+  const { tidy } = await import('../core/shop.js'); assert.equal(tidy({ do: 'settings', value: { tel: '98000' } }), null); const s = await shop(); await s.home.desk.press(s.id, [tidy({ do: 'settings', value: { tel: '+915500000001', line: '+915540000001' } })]); assert.equal(s.home.desk.view(s.look()).tel, '+915500000001');
+  const said = 'two kilos of tomatoes'; await s.ask({ said }); await s.ask({ said, name: 'Me', sure: true, caller: '+915500000001' }); assert.equal(s.look().orders[0].tel, undefined);
 });
