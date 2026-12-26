@@ -10,6 +10,6 @@
   "durable_objects": { "bindings": [{ "name": "SHOP", "class_name": "Shop" }, { "name": "PURSE", "class_name": "Purse" }, { "name": "VOICE", "class_name": "Voice" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Shop", "Purse"] }, { "tag": "v2", "new_sqlite_classes": ["Voice"] }],
   "ratelimits": [{ "name": "CALM", "namespace_id": "4830", "simple": { "limit": 60, "period": 60 } }],
-  "vars": { "RUPEES_A_DAY": "40", "RUPEES_A_GUEST": "5", "RUPEES_A_NETWORK": "10", "CALLS_A_NETWORK": "3" }, // for all, for one shop, for one connection to the internet. Ten minutes of talk are about five rupees
+  "vars": { "RUPEES_A_DAY": "40", "RUPEES_A_GUEST": "5", "RUPEES_A_NETWORK": "20", "CALLS_A_NETWORK": "3" }, // for all, for one shop, for one connection to the internet. Ten minutes of talk are about five rupees
   "observability": { "enabled": true }
 }
