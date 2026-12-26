@@ -3,7 +3,8 @@
     blender -b --factory-startup -P box.py -- <view> <out> [width]
 
 Views: front, back, side, inside, apart, place and page (the layers of the web page), print (STL files, each part lying as it
-should be printed, and a check of them), bed (a picture of these).
+should be printed, and a check of them), bed (a picture of these),
+together (a film of the parts coming together, picture by picture).
 Millimetres. x to the right, y to the back, z up. The plate has its own axes, turned back by LEAN.
 Sizes of bought parts come from their makers' drawings; what is only assumed is marked in README.md.
 """
@@ -157,16 +158,22 @@ def side():
     return [(0, 0)] + arc(DEEP - 4, 4, 4, -90, 0, 5) + arc(DEEP - 24, BACK - 24, 24, 0, 90, 14) + [(y1, BACK), (y0, z0), (START[1], LIP)] + arc(4.5, LIP - 4.5, 4.5, 90, 180, 6)
 
 
-def case():
+def case(): plate_case(); foot_case()
+
+
+def plate_case():
     front = soft(sheet('front', W, H, 0, T - 2.05, R, CREAM, plate), 1.9)
     slots = [sheet(f'slot{i}', 1.7, 10, -5, 5, .84, DARK, plate, 7, x) for i, x in enumerate(range(-12, 13, 4))]
     ears = [rod(f'hole{s}{i}', .7, (s * EAR + x, -3, 129 + z), (s * EAR + x, 6, 129 + z), DARK, plate, 14) for s in (-1, 1) for i, (x, z) in enumerate(((-2, 0), (0, 0), (2, 0), (-1, 1.8), (1, 1.8), (-1, -1.8), (1, -1.8)))]
     minus(front, sheet('room', W - 2 * WALL, H - 2 * WALL, WALL, 30, R - WALL, DARK, plate, WALL), sheet('bed', GLASS[0] + .5, GLASS[1] + .5, -3, 1.3, GLASS[3] + .2, DARK, plate, GLASS[4] - .25), brick('way', (-28.4, 28.4), (-3, 9), (26.6, 113.8), DARK, plate),
           sheet('window', SIGN[0], SIGN[1], -3, 9, 4, DARK, plate, SIGN[2]), rod('hand hole', 6.9, (KNOB[0], -3, KNOB[1]), (KNOB[0], 9, KNOB[1]), DARK, plate), sheet('mute hole', 7.4, 13.4, -3, 9, 3.6, DARK, plate, MUTE[1] - 6.7, MUTE[0]), rod('lamp hole', 1.65, (LAMP[0], -3, LAMP[1]), (LAMP[0], 9, LAMP[1]), DARK, plate, 20), *slots, *ears)
-    join(front, 'UNION', *[rod(f'hold{i}', 3.1, (x, 1, z), (x, T - 2.1, z), CREAM, plate, 28) for i, (x, z) in enumerate(HOLD)]); minus(front, *[rod(f'thread{i}', 1.05, (x, 4, z), (x, T, z), DARK, plate, 16) for i, (x, z) in enumerate(HOLD)]); smooth(front)
+    join(front, 'UNION', *[rod(f'hold{i}', 3.1, (x, 1, z), (x, T - 2.1, z), CREAM, plate, 28) for i, (x, z) in enumerate(HOLD)]); minus(front, *[rod(f'thread{i}', 1.25, (x, 4, z), (x, T, z), DARK, plate, 16) for i, (x, z) in enumerate(HOLD)]); smooth(front)
     back = soft(sheet('back', W, H, T - 2, T, R, TEAL, plate), .8, 3)
-    minus(back, brick('neck', (-22, 22), (T - 5, T + 3), (9, 28), DARK, plate), *[rod(f'way{i}', 1.4, (x, T - 5, z), (x, T + 3, z), DARK, plate, 20) for i, (x, z) in enumerate(HOLD)], *[cone(f'sink{i}', 1.4, 2.9, (x, T - 1.4, z), (x, T + .1, z)) for i, (x, z) in enumerate(HOLD)],
+    minus(back, brick('neck', (-22, 22), (T - 5, T + 3), (9, 28), DARK, plate), *[rod(f'way{i}', 1.65, (x, T - 5, z), (x, T + 3, z), DARK, plate, 20) for i, (x, z) in enumerate(HOLD)], *[cone(f'sink{i}', 1.65, 3.15, (x, T - 1.5, z), (x, T + .1, z)) for i, (x, z) in enumerate(HOLD)],
           *[rod(f'foot way{i}', 1.65, (x, T - 5, z), (x, T + 3, z), DARK, plate, 20) for i, (x, z) in enumerate(STAND)], *[cone(f'foot sink{i}', 3.2, 1.65, (x, T - 2.1, z), (x, T - .5, z)) for i, (x, z) in enumerate(STAND)]); smooth(back)
+
+
+def foot_case():
     hull = side(); shell = soft(body('foot case', extrude(hull, -FOOT, FOOT, 'x'), TEAL, foot), 2.6, 4, 50)
     minus(shell, sheet('room for the plate', W + .4, H + .4, -.2, T + .2, R, DARK, plate, -.15), body('space', extrude(inset(hull, WALL), WALL - FOOT, FOOT - WALL, 'x'), DARK, foot), brick('mouth', (-30, 30), (-3, 7), (10.4, 12.8), DARK, foot), brick('floor', (3 - FOOT, FOOT - 3), (3, DEEP - 3), (-1, WALL + .1), DARK, foot),
           brick('neck 2', (-22, 22), (T - 6, T + 9), (9, 28), DARK, plate), sheet('socket', 9.4, 3.6, DEEP - 6, DEEP + 3, 1.7, DARK, foot, 8, -30.5))
@@ -219,8 +226,10 @@ def dome(ob, at, y, r, high):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free(); smooth(ob)
 
 
-def insides():
-    # in the plate
+def insides(): in_the_plate(); in_the_foot()
+
+
+def in_the_plate():
     soft(brick('speaker', (-20, 20), (3, 12), (2.6, 22.4), DARK, plate), 1.6, 3); rod('cone', 7.6, (0, 2.6, 12.4), (0, 3.05, 12.4), RUBBER, plate); rod('cap', 3, (0, 2.3, 12.4), (0, 2.9, 12.4), RUBBER, plate, 28)
     for s in (-1, 1): rod(f'ear{s}', 6.3, (s * EAR, 3.6, 129), (s * EAR, 5.2, 129), VIOLET, plate); brick(f'ear can{s}', (s * EAR - 2.4, s * EAR + 2.4), (2.5, 3.6), (127, 131), GOLD, plate)
     brick('strip', (-25, 25), (8.6, 9.4), (124, 134), PALE, plate)
@@ -228,7 +237,9 @@ def insides():
     knob = soft(rod('knob', 6.4, (KNOB[0], -4.2, KNOB[1]), (KNOB[0], 3, KNOB[1]), BRASS, plate, 64), 1.1, 4); smooth(knob); dome(knob, KNOB, -4.2, 5.1, .9); smooth(join(knob, 'UNION', rod('rim', 7.9, (KNOB[0], WALL + .25, KNOB[1]), (KNOB[0], 3.45, KNOB[1]), BRASS, plate, 64))); rod('knob ring', 8, (KNOB[0], -.9, KNOB[1]), (KNOB[0], .3, KNOB[1]), BRASS, plate, 64, 6.7); brick('knob switch', (KNOB[0] - 6, KNOB[0] + 6), (4, 10), (KNOB[1] - 6, KNOB[1] + 6), DARK, plate)
     join(soft(sheet('mute', 8.8, 7.6, -2.4, -.15, 2.4, DARK, plate, MUTE[1] - .6, MUTE[0]), .7, 3), 'UNION', brick('mute stem', (MUTE[0] - 2.5, MUTE[0] + 2.5), (-1, 1.4), (MUTE[1] + .7, MUTE[1] + 5.7), DARK, plate)); brick('mute mark', (MUTE[0] - 3.9, MUTE[0] + 3.9), (2.25, 2.7), (MUTE[1], MUTE[1] + 7), paint('off', (.6, .03, .015), .5), plate); brick('mute mark on', (MUTE[0] - 3.9, MUTE[0] + 3.9), (2.25, 2.7), (MUTE[1] - 7, MUTE[1]), paint('listens', (.03, .38, .1), .5), plate); brick('mute switch', (MUTE[0] - 4.5, MUTE[0] + 4.5), (4, 11), (MUTE[1] - 7, MUTE[1] + 7), STEEL, plate)
     rod('lamp', 1.5, (LAMP[0], -.35, LAMP[1]), (LAMP[0], 4, LAMP[1]), ON, plate, 24)
-    # in the foot
+
+
+def in_the_foot():
     y, z = CELL; rod('cell', 9.2, (-32.5, y, z), (31, y, z), BATTERY, foot, 64); rod('cell end', 9.0, (31, y, z), (32.4, y, z), STEEL, foot, 48); rod('cell tip', 3, (32.4, y, z), (33.6, y, z), STEEL, foot, 24)
     brick('head', (-28, 28), (13, 17), (3.2, 16.6), STEEL, foot); brick('head frame', (-34.8, -29.5), (4.8, 37.4), (2.5, 18), DARK, foot); brick('head gears', (29.5, 34.8), (4.8, 37.4), (2.5, 18), DARK, foot); brick('head floor', (-29.5, 29.5), (17, 37.4), (2.5, 5.9), DARK, foot)
     rod('roller', 4.3, (-28.6, 8.8, 7.6), (28.6, 8.8, 7.6), RUBBER, foot); rod('motor', 5.4, (12, 29, 11.9), (28.6, 29, 11.9), STEEL, foot)
@@ -409,6 +420,20 @@ def apart():
     part['way of the paper'].hide_render = True; plate.location = Vector(START) + Vector((0, 0, 74))
 
 
+def together(folder, w, frames, some=''):
+    """The parts come together, a film in single pictures. frames: how many; some: '0:60' draws only these."""
+    folder = Path(folder); folder.mkdir(parents=True, exist_ok=True); home = {n: ob.location.copy() for n, ob in part.items()}; far = {}
+    for n in part: fits = [(len(key), move) for keys, move in APART for key in keys if n.startswith(key)]; far[n] = Vector(max(fits, key=lambda f: f[0])[1]) if fits else Vector()
+    part['way of the paper'].hide_render = True; studio((.86, .78, .62), -52, -52); c = eye((-900, -640, 470), (-6, -10, 88), 80); a, b = Vector((-900, -640, 470)), Vector((-520, -760, 300)); la, lb = Vector((-6, -10, 112)), Vector((0, 20, 76)); step = lambda x: (lambda q: q * q * q * (q * (6 * q - 15) + 10))(max(0, min(1, x)))
+    order = sorted({round(v.length) for v in far.values()}, reverse=True)
+    scene.render.use_persistent_data = True; a0, b0 = (int(x) for x in some.split(':')) if ':' in some else (0, frames)
+    for f in range(a0, b0):
+        t = f / (frames - 1)
+        for n in home: late = .28 * order.index(round(far[n].length)) / len(order); part[n].location = home[n] + far[n] * (1 - step((t - .06 - late) / .62))
+        plate.location = Vector(START) + Vector((0, 0, 74 * (1 - step((t - .3) / .62)))); k = step(t); at, to = a.lerp(b, k), la.lerp(lb, k); c.location = at * .001; c.rotation_euler = (to - at).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = 58 + 36 * k
+        render(folder / f'{f:04d}.png', w, w * 9 / 16, 40)
+
+
 def build(): case(); sign(); board(); insides(); paper(); screws()
 
 
@@ -505,6 +530,7 @@ if __name__ == '__main__':
         for n in ('front', 'back', 'foot case', 'lid'): part[n].hide_render = n in ('back', 'lid'); part[n].data.materials[0] = paint('clear', (.8, .9, .9), .1, clear=1)
         eye((-300, 440, 330), (0, 44, 74), 78); render(OUT, w, w * .8); marks([n for n in part if n != 'ground'], OUT, w, w * .8)
     elif VIEW == 'apart': apart(); studio((.86, .78, .62), -52, -52); eye((-900, -640, 470), (-6, -10, 88), 80); render(OUT, w, w * .8); marks([n for n in part if n != 'ground'], OUT, w, w * .8)
+    elif VIEW == 'together': together(OUT, w, 120, sys.argv[-1])
     elif VIEW in ('place', 'page'): page(OUT, w)
     elif VIEW == 'print': check(); stl(OUT)
     elif VIEW == 'bed': bed(); studio((.86, .78, .62), 0); eye((0, -470, 560), (0, -18, 0), 62); render(OUT, w, w * .72); marks([f'printed {n}' for n in PRINTED], OUT, w, w * .72)

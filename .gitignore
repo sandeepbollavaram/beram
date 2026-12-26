@@ -6,3 +6,4 @@ data/
 /public/
 .wrangler
 .dev.vars
+__pycache__/

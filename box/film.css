@@ -23,7 +23,7 @@ time { font: 600 15px 'Anek Latin'; font-variant-numeric: tabular-nums; }
 .film:fullscreen { --edge: 0px; width: 100vw; height: 100vh; aspect-ratio: auto; } .film:fullscreen .words { font-size: 2.6vw; }
 
 @media (max-width: 760px) {
-  body { grid-template-rows: auto auto; align-content: start; } header { width: 100%; padding: 14px 16px 6px; gap: 6px 16px; flex-wrap: wrap; } .films { order: 1; width: 100%; } main { width: 100%; } .film { width: 100%; border-left: 0; border-right: 0; } .sign { font-size: 21px; } .films { gap: 22px; } .films button, .try { font-size: 18px; }
+  body { grid-template-rows: auto auto; align-content: start; } header { width: 100%; padding: 14px 16px 6px; gap: 6px 16px; flex-wrap: wrap; } .films { order: 1; width: 100%; } main { width: 100%; } .film { width: 100%; border-left: 0; border-right: 0; } .sign { font-size: 21px; } .films { gap: 22px; } .films { flex-wrap: wrap; gap: 0 18px; } .films button { font-size: 16px; } .films button, .try { font-size: 18px; }
   .tongues { display: grid; grid-template-columns: repeat(3, 1fr); padding: 18px 16px 34px; gap: 8px; } .tongues button { font-size: 20px; padding: 13px 4px 6px; } .bar { padding: 16px 12px 6px; } .words { bottom: 3cqw; font-size: 3.7cqw; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
