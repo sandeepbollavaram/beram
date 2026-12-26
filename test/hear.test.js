@@ -35,6 +35,10 @@ test('what happened yesterday is no purchase, and last month\'s price is not tod
   assert.equal(facts('మొన్నటి లాగే రెండు కిలోల టమాటా ఇవ్వండి'), 'want tomato 2'); assert.equal(facts('मुझे दो किलो टमाटर चाहिए थे'), 'want tomato 2'); // that is how polite people ask
 });
 
+test('"not one is left" sells nothing', () => {
+  const nobody = { ...now(), empty: true }; for (const [text, right] of [['टमाटर पूरा खत्म हो गया, एक भी नहीं बचा', 'out tomato'], ['టమాటా అయిపోయింది, ఒక్క ముక్క కూడా లేదు', 'out tomato'], ['काफी देर से दुकान पे कोई ग्राहक नहीं आया', '']]) assert.equal(hear(text, nobody, shelf).facts.map((f) => Object.values(f).join(' ')).join(' & '), right, text); // both were a sale until 26 December
+});
+
 test('who names a price', () => table([
   ['కిలో నలభై ఐదు', 'price tomato 45 shop', 'tomato'],
   ['ముప్పై ఐదుకి ఇస్తారా?', 'price tomato 35 customer', 'tomato'],

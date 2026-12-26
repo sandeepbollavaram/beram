@@ -159,6 +159,7 @@ export function hear(text, now, shelf) {
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
   if (say.has('became') && (say.has('ask') || say.has('many') || !of('unknown').length)) say.add('total'); // "what has it come to?", but not "this note has come apart"
   for (const p of list) if (['number', 'price', 'amount'].includes(p.k) && !p.unit && list[list.indexOf(p) + 1]?.is?.has('people')) { p.k = 'known'; p.kinds = new Set(['fill']); } // "enough for four people", "one minute": such a number is no price and no amount
+  if ((say.has('cannot') || kinds.has('pending')) && !say.has('want') && (say.has('out') || now.empty)) for (const [i, p] of list.entries()) if ((p.k === 'number' || p.k === 'amount') && (p.v ?? p.qty) === 1 && (!p.unit || p.unit === 'piece')) { const rest = list.slice(i + 1), end = rest.findIndex((x) => x.cut); if ((end < 0 ? rest : rest.slice(0, end)).some((x) => x.is?.has('cannot') || x.kinds?.has('pending'))) Object.assign(p, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined, qty: undefined }); } // "finished, not one is left"
   const goods = of('good'), facts = [], strange = strangers();
   // రెండు వెయ్యి is "put in two", but వెయ్యి is also a thousand, and the ear writes 2000
   if (alphabet(text) === 'te' && (goods.length || now.topic) && !['came', 'add', 'khata', 'rupee'].some((s) => say.has(s)) && !kinds.has('gave') && !kinds.has('money')) for (const p of of('number')) if (p.v >= 1000 && p.v <= 20_000 && p.v % 1000 === 0) { if (p.v === 1000 && list[list.indexOf(p) - 1]?.k === 'amount') { p.k = 'known'; p.kinds = new Set(['fill']); } else p.v /= 1000; say.add('want'); }
@@ -249,7 +250,7 @@ export function hear(text, now, shelf) {
   for (const id of about) buying(id);
   const only = !goods.length && !numbers.length;
   if (say.has('no') && only) return done([{ do: 'no' }], share === 1); // "take it away" can also be said about a scooter
-  if (say.has('cannot') && !prices.size) facts.push({ do: 'refuse' });
+  if (say.has('cannot') && !prices.size) { if (!now.empty) facts.push({ do: 'refuse' }); } // when nobody is there, nobody is refused anything
   else if (say.has('less') && !prices.size && !facts.some((f) => f.do === 'only')) facts.push({ do: 'cheaper', ...((about[0] ?? now.topic) && { good: about[0] ?? now.topic }) });
   else if ((say.has('yes') || (say.has('give') && (share === 1 || say.has('away')))) && !prices.size && !gone.size) facts.push({ do: 'yes' });
   else if ((say.has('want') || say.has('offer')) && only && share === 1) facts.push({ do: 'yes' }); // "give me that thing" is no yes
