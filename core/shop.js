@@ -48,6 +48,31 @@ export function understand(shop, text) {
   const join = (key) => all.flatMap((r) => [...r[key]]), words = parts.map((p) => p.split(/\s+/).length), sum = words.reduce((a, b) => a + b, 0);
   return { ...whole, facts, sure: true, share: all.reduce((a, r, i) => a + r.share * words[i], 0) / sum, numbers: join('numbers'), goods: join('goods'), strange: join('strange'), kinds: new Set(join('kinds')), say: new Set(join('say')), complete: whole.complete && did('want'), nothing: all.every((r) => r.nothing), parts: parts.length };
 }
+/**
+ * Whoever stands at the counter may say any price, but only the owner and Beram name one for the shop. Where Beram sells by
+ * itself, every other price is a customer's wish and gets an answer; "okay" agrees to the shop's last word, never to one's
+ * own; and nobody makes the goods on the shelf cheaper by saying so. -> the facts as they go into the journal
+ */
+const HAND = { piece: 24, dozen: 5, bunch: 10 }; // so much somebody carries home
+export function strict(shop, facts, by = null) {
+  if (by === 'owner') return facts;
+  const now = moment(shop), alone = shop.settings.answers === 'always', good = (id) => shelfOf(shop).goods.get(id), least = (g) => (g.floor > 0 ? Math.min(g.floor, g.price) : g.price), live = shop.bill.status !== 'paid', out = [];
+  const waits = live ? Object.keys(shop.talk).filter((id) => shop.talk[id].open && shop.talk[id].shop !== null && shop.talk[id].offers.at(-1) < shop.talk[id].shop) : []; // a wish that nobody has answered
+  const wish = facts.some((f) => alone && f.do === 'price' && good(f.good) && f.rupees !== now.price(f.good)), stands = () => { for (const id of waits.splice(0)) out.push({ do: 'price', good: id, rupees: shop.talk[id].shop, by: 'both' }); };
+  for (const f of facts) {
+    const g = good(f.good);
+    if (['code', 'paid', 'book'].includes(f.do) || (alone && ['yes', 'worth'].includes(f.do) && !f.nod)) { if (wish && !['worth', 'paid'].includes(f.do)) continue; stands(); } // "fifteen, that is all": first the price, then the bill
+    if (!alone) out.push(f);
+    else if (f.do === 'price' && g) out.push(f.rupees === now.price(f.good) ? f : now.empty && f.by === 'shop' && f.rupees > g.price ? f : { ...f, by: 'customer' });
+    else if (f.do === 'round') out.push({ ...f, by: 'customer' });
+    else if (f.do === 'stock' && f.perhaps && g && !buying(shop) && f.qty <= (HAND[g.unit] ?? 5)) out.push({ do: 'want', good: f.good, qty: f.qty }); // "add me a kilo of tomatoes" is an order, "add fifty kilos" a delivery
+    else if (f.do === 'tag' && g && g.price > 0 && f.rupees < g.price) out.push({ do: 'price', good: f.good, rupees: f.rupees, by: 'customer' });
+    else if (f.do === 'floor' && g && f.rupees < least(g)) continue;
+    else if (f.do === 'stock' && f.rupees < g?.price) { const { rupees, ...rest } = f; out.push(rest); }
+    else out.push(f);
+  }
+  return out;
+}
 /** "I am Ramesh, I ordered by phone", "Ramesh's order, please": whose order is meant? Both have to be said, the name and the order. */
 export function called(shop, text) {
   if (!shop.orders?.some((o) => o.name) || buying(shop)) return null; const said = text.split(/[^\p{L}\p{M}]+/u).filter(Boolean).map((w) => loose(sound(w))); if (!said.some((w) => /^[ao]ra?[dt][ae]r/.test(w))) return null;

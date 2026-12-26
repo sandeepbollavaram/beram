@@ -46,6 +46,8 @@ export function answer(before, after, entry, { strange = [] } = {}) {
 
   // the customer
   const id = after.topic, g = good(id), t = after.talk[id], did = (kind) => facts.some((f) => f.do === kind);
+  const wishes = [...new Set(facts.filter((f) => f.do === 'price' && f.by === 'customer' && after.talk[f.good]?.open).map((f) => f.good))]; // "tomatoes for thirty and a kilo of potatoes": every wish gets an answer, wherever it stands
+  if (wishes.length && (wishes.length > 1 || wishes[0] !== id)) { const all = wishes.map((w) => bargain(w, good(w), after.talk[w], line(w), false)); return { facts: all.flatMap((a, i) => (a.facts[0].do === 'refuse' ? [{ do: 'price', good: wishes[i], rupees: a.plan.price, by: 'shop' }] : a.facts)), plan: all.at(-1).plan }; }
   if (did('code') || (last.do === 'no' && bill.status === 'paying')) return bill.lines.length ? tell('total', { sum: total(bill) }) : null;
   if (did('round') && bill.ask) {
     const least = bill.lines.reduce((all, l) => all + Math.min(amount(l), Math.round(l.qty * lowest(good(l.good)))), 0);
@@ -62,14 +64,14 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   if (last.do === 'topic') return g.stock <= 0 ? tell('out', { good: g }) : tell('price', { good: g, price: t?.shop ?? g.price }, t?.offers.length ? [] : [{ do: 'price', good: id, rupees: g.price, by: 'shop' }]);
   return null;
 
-  /** The customer has named a price, or only sighed. Half way, then half of the rest, never below the owner's limit. */
+  /** The customer has named a price, or only sighed. Half way, then half of the rest, never below the owner's limit. Whoever asks for less than that gets one step, and the next one only for a better offer. For less than half of the price the shop does not move at all. */
   function bargain(product, g, t, l, sigh) {
     const mine = t.shop ?? g.price, low = Math.min(lowest(g), mine), theirs = sigh ? null : t.offers.at(-1), rounds = t.offers.length;
     const agree = (price) => tell(l ? 'dealt' : 'deal', { good: g, price }, [{ do: 'price', good: product, rupees: price, by: 'both' }]);
     if (theirs !== null && theirs >= mine) return agree(mine);
     if (theirs !== null && theirs >= low && (rounds > 3 || mine - theirs <= 2)) return agree(theirs);
-    const next = Math.max(low, Math.ceil(((theirs ?? low) + mine) / 2));
-    if (next < mine) return tell('counter', { good: g, price: next }, [{ do: 'price', good: product, rupees: next, by: 'shop' }]);
+    const stubborn = theirs !== null && theirs < low && (theirs * 2 < mine || (rounds > 3 && theirs <= t.offers.at(-3))), next = Math.ceil((Math.max(theirs ?? low, low) + mine) / 2);
+    if (next < mine && !stubborn) return tell('counter', { good: g, price: next }, [{ do: 'price', good: product, rupees: next, by: 'shop' }]);
     return tell('firm', { good: g, price: mine }, [{ do: 'refuse' }]);
   }
 }

@@ -51,6 +51,10 @@ test('a sale, from the first question to the printed bill', async () => {
   p.talk(); await until(() => p.bill()?.length); assert.deepEqual(p.bill(), [['tomato', 2, mine]]); assert.match(p.view.bill.upi, /^upi:/);
   p.talk(); await until(() => p.view.closing); await until(() => p.view.bill.status === 'paid'); assert.equal(p.view.bill.how, 'cash');
 });
+test('"fifteen rupees, final": the box does not sell for that', async () => {
+  const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.', 'పదిహేను రూపాయలు ఫైనల్.', 'సరే, పదిహేను రూపాయలు.', 'అంతే.'] }), p = await phone(await start(track(app({ service: s.service }))));
+  p.talk(); await until(() => p.bill()?.length); p.talk(); await until(() => p.heard().length === 2); p.talk(); await until(() => p.heard().length === 3); p.talk(); await until(() => p.view.bill.status === 'paying'); assert.deepEqual(p.bill(), [['tomato', 1, 40]]);
+});
 test('Sarvam hangs up in the middle of a sentence: it is asked again', async () => {
   const s = await pretend({ says: ['ఉల్లిపాయ 3 కిలోలు ఇవ్వండి.'], hangUp: 9000 }), p = await phone(await start(track(app({ service: s.service }))));
   p.talk(); await until(() => p.bill()?.length); assert.deepEqual([p.bill()[0].slice(0, 2), s.lines, s.heard], [['onion', 3], 2, [600 * 32]]);

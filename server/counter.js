@@ -4,7 +4,7 @@
 import { answer } from '../core/answer.js';
 import { say } from '../core/say.js';
 import { pieces, split } from '../core/hear.js';
-import { apply, counter as view, shelfOf, understand } from '../core/shop.js';
+import { apply, counter as view, shelfOf, strict, understand } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
 import { paid } from '../core/money.js';
 import { names, think } from './mind.js';
@@ -60,7 +60,7 @@ export function counters({ rooms, state = null }) {
       const meant = await think(text, shop, { service, by, before }); if (office) meant.facts = meant.facts.map((f) => (f.do === 'price' ? { do: 'tag', good: f.good, rupees: f.rupees } : ['want', 'more'].includes(f.do) ? { do: 'stock', good: f.good, qty: f.qty } : f));
       const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
       tongues.set(id, language);
-      const { after, plan, saved } = await write(id, () => ({ said: text, by, ...(k && { k }), facts: meant.facts, ...(meant.strange.length && { strange: meant.strange }) }));
+      const { after, plan, saved } = await write(id, (now) => ({ said: text, by, ...(k && { k }), facts: office ? meant.facts : strict(now, meant.facts, by), ...(meant.strange.length && { strange: meant.strange }) }));
       if (service && after.goods.length > shop.goods.length) christen(id, after.goods.at(-1), service).catch(console.error);
       const did = meant.facts.some((f) => !f.nod);
       if (!plan) return { text: null, language, did, saved };

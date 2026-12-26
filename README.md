@@ -141,6 +141,8 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | 12, five rupees less, a loss at that price, "forty a kilo?!", in all eleven languages (rules alone) | 55 | 14 (25 %) | 55 |
 | 13, the same thoughts in new words, in all eleven languages (rules alone) | 33 | 21 (64 %) | 33 |
 
+`node sim/strict.js` sends hard customers: "I need it only for fifteen rupees", "fifteen, final", "okay, fifteen", for a kilo that costs forty, in eleven languages and nine kinds of talk. The first run, on 26 December, was a shock: in 412 of 891 talks the box gave in, mostly because a bare "fifteen rupees" was taken for the word of the shop. Now only the owner and Beram name a price for the shop, an "okay" agrees to the shop's last word and never to one's own, and less than half of the price moves nobody: 891 of 891, and none of the 2,112 talks made from all the other lists goes below the owner's limit.
+
 `node sim/exam.js bn` lets a stranger write the exam: an agent in Sarvam Cowork invents sentences and their meaning, and has never seen the rules. The first one, in Telugu and Hindi on 26 December, was humbling: with the rules alone 45 of 80 as the examiner meant it. That is where the next mistakes come from.
 
 The six youngest lists were also spoken by Bulbul and written down by Saaras: 140 of 144 sentences keep their meaning on the way through voice and ear.
