@@ -7,7 +7,7 @@
 //   ten devices come back in the same second       the shop is read once
 
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { apply, openShop, product, replay, tidy } from '../core/shop.js';
+import { apply, edits, openShop, product, tidy } from '../core/shop.js';
 
 const hash = (key) => createHash('sha256').update(String(key)).digest(), same = (kept, key) => Boolean(kept && key) && timingSafeEqual(kept, hash(key)), secret = (bytes = 18) => randomBytes(bytes).toString('base64url');
 export const SAFE = /^[\w-]{8,40}$/;
@@ -23,7 +23,7 @@ export const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { ti
 /** store: where shops are kept (disk.js, cloud/cellar.js); without one they live in memory only. report: see health.js. idle: shops nobody looks at are put away after so long */
 export function shops({ store = null, clock = () => new Date(), report = () => {}, again = AGAIN, idle = IDLE } = {}) {
   const open = new Map(), coming = new Map(); // id -> { shop, opening, journal, key, owner, phone, watchers, owners, queue, unsaved }
-  const room = (more) => ({ journal: [], owner: null, phone: null, number: null, pin: null, counter: null, pass: null, tries: 0, locked: 0, aides: [], knocks: new Map(), watchers: new Set(), owners: new Set(), helpers: new Set(), queue: Promise.resolve(), unsaved: [], used: Date.now(), ...more });
+  const room = (more) => ({ journal: [], edits: [], owner: null, phone: null, number: null, pin: null, counter: null, pass: null, tries: 0, locked: 0, aides: [], knocks: new Map(), watchers: new Set(), owners: new Set(), helpers: new Set(), queue: Promise.resolve(), unsaved: [], used: Date.now(), ...more });
 
   // ---------- where it is kept ----------
   const HASHES = ['key', 'owner', 'phone', 'number', 'pin'], PLAIN = ['counter', 'pass', 'tries', 'locked', 'aides'], hex = (it) => Object.fromEntries(HASHES.filter((h) => it[h]).map((h) => [h, it[h].toString('hex')]));
@@ -58,14 +58,14 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
 
   // ---------- the shop ----------
   const cross = (journal) => { for (const e of journal) for (const n of e.off ?? []) { const x = journal.find((y) => y.n === n); if (x) x.crossed = true; } };
-  const sumUp = (it) => { const shop = replay(it.opening, it.journal.filter((e) => !e.crossed && !e.off)); shop.n = Math.max(shop.n, last(it)); return shop; }, last = (it) => it.journal.at(-1)?.n ?? it.opening.n;
+  const sumUp = (it) => { let shop = it.opening; it.edits = []; for (const e of it.journal) if (!e.crossed && !e.off) { const next = apply(shop, e); it.edits.push(...edits(shop, next, e)); shop = next; } if (shop === it.opening) shop = { ...shop }; shop.n = Math.max(shop.n, last(it)); return shop; }, last = (it) => it.journal.at(-1)?.n ?? it.opening.n;
   const tell = (id, message, except) => { for (const w of open.get(id)?.watchers ?? []) if (w !== except) w(message); };
   /** What the phone of a sample shop keeps, together with the journal, so that another server can go on. */
   const seed = ({ kind, name, language, upi, goods, settings, book, day }) => ({ kind, name, language, upi, goods, settings, book, date: day.date });
   /** A new date: yesterday's bills stay in their journal, the shelf and the account book go on. -> what has to be written down */
   function turn(id, it) {
     const date = today(clock()); if (it.shop.day.date === date) return [];
-    it.opening = { ...it.shop, n: 0, day: { date, bills: [] }, closing: null, asked: null }; it.journal = []; it.shop = it.opening;
+    it.opening = { ...it.shop, n: 0, day: { date, bills: [] }, closing: null, asked: null }; it.journal = []; it.edits = []; it.shop = it.opening;
     if (it.opening.sample) tell(id, { t: 'opening', opening: seed(it.opening) });
     return [keep(id, it)];
   }
@@ -86,7 +86,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
       if (from >= 0) { entry.off = it.journal.slice(from).filter((e) => !e.crossed && !e.off && !['order', 'quote'].includes(e.facts[0]?.do)).map((e) => e.n); // an order by phone stays
       cross([...it.journal, entry]); }
     }
-    it.journal.push(entry); it.shop = entry.off ? sumUp(it) : apply(before, entry);
+    it.journal.push(entry); if (entry.off) it.shop = sumUp(it); else { it.shop = apply(before, entry); it.edits.push(...edits(before, it.shop, entry)); }
     if (it.opening.sample) tell(id, { t: 'entry', entry: { ...entry, crossed: undefined } });
     return entry;
   }
@@ -112,7 +112,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
      */
     claim: (id, options) => alone(id, async (it) => {
       if (!it.opening.sample) return null; const key = secret(), owner = secret(), number = String(randomInt(10_000_000, 100_000_000));
-      it.opening = { ...openShop({ ...options, sample: false, date: today(clock()) }), n: last(it) }; it.journal = []; it.shop = it.opening; Object.assign(it, { key: hash(key), counter: key, owner: hash(owner), number: hash(number), pin: null, pass: null, aides: [] });
+      it.opening = { ...openShop({ ...options, sample: false, date: today(clock()) }), n: last(it) }; it.journal = []; it.edits = []; it.shop = it.opening; Object.assign(it, { key: hash(key), counter: key, owner: hash(owner), number: hash(number), pin: null, pass: null, aides: [] });
       await save(id, it, keep(id, it)); return { key, owner, number };
     }),
     /** The code on the screen of a box that has an owner: for a few minutes it lets a phone knock. */
@@ -145,7 +145,8 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     /** What the owner's page shows goes to those who have asked for it. */
     owners: (id) => open.get(id)?.owners ?? new Set(), said: (id) => new Map((open.get(id)?.journal ?? []).filter((e) => e.said).map((e) => [e.n, e.said])),
     /** Beram says something that nobody has asked for just now. The device that listens speaks. */
-    speak(id, text, language, own = false) { open.get(id)?.mouth?.(text, language, own); },
+    speak(id, text, language, own = false) { const it = open.get(id); (it?.mouth ?? it?.pocket)?.(text, language, own); }, // the box, and only if there is none a phone
+    edits: (id) => open.get(id)?.edits ?? [],
     knows: (id, k) => open.get(id)?.journal.some((e) => e.k === k) ?? false,
     /** Number k is in the hands of `who`: the newest line it has come on. */
     begin(id, k, who) { const it = open.get(id); if (!it || !k) return; it.gone?.delete(k); it.hands ??= new Map(); it.hands.delete(k); it.hands.set(k, who); if (it.hands.size > 300) it.hands.delete(it.hands.keys().next().value); },
@@ -159,7 +160,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
         const goods = o.goods.slice(0, 300).map(product), set = tidy({ do: 'settings', value: { ...o.settings, name: o.name, language: o.language, upi: o.upi } }); if (!set || !goods.length || goods.includes(null)) return null;
         const opening = apply(openShop({ kind: 'sample', name: o.name, language: o.language, upi: o.upi, goods, date: today(clock()), sample: true }), { n: 0, at: 0, facts: [set, ...Object.entries(o.book ?? {}).map(([name]) => tidy({ do: 'person', name }))].filter(Boolean) });
         for (const [name, rupees] of Object.entries(o.book ?? {})) if (Object.hasOwn(opening.book, name) && rupees > 0 && rupees < 1e7) opening.book[name] = rupees;
-        const entries = journal.map((e) => ({ n: Number(e.n), at: Number(e.at), by: ['owner', 'customer', 'beram', 'phone'].includes(e.by) ? e.by : null, ...(typeof e.said === 'string' && { said: e.said.slice(0, 300) }), ...(e.k > 0 && { k: Number(e.k) }), facts: e.facts.map(tidy), ...(Array.isArray(e.off) && { off: e.off.map(Number) }) }));
+        const entries = journal.map((e) => ({ n: Number(e.n), at: Number(e.at), by: ['owner', 'customer', 'beram', 'phone'].includes(e.by) ? e.by : null, ...(typeof e.said === 'string' && { said: e.said.slice(0, 300) }), ...(e.k > 0 && { k: Number(e.k) }), ...(['owner', 'helper'].includes(e.hand) && { hand: e.hand }), facts: e.facts.map(tidy), ...(Array.isArray(e.off) && { off: e.off.map(Number) }) }));
         if (entries.some((e) => !(e.n > 0) || !Number.isFinite(e.at) || e.facts.includes(null))) return null;
         cross(entries); const it = room({ opening, journal: entries, key: hash(key) }); it.shop = sumUp(it); open.set(id, it); return it;
       } catch { return null; }

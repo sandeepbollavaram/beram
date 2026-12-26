@@ -119,6 +119,17 @@ export function apply(before, entry) {
   if (shop.closing && shop.closing.total !== total(shop.bill)) shop.closing = null; // "he gave the money" was said about another sum
   return shop;
 }
+/** What somebody has changed on the shelf: a price, a new product, goods that came in or were counted. What leaves with a bill is no such change. */
+const COUNTED = new Set(['stock', 'sacks', 'out', 'new', 'good']);
+export function edits(before, after, { n, at, hand = null, facts }) {
+  if (before.goods === after.goods) return [];
+  const old = new Map(before.goods.map((g) => [g.id, g])), now = new Set(after.goods.map((g) => g.id)), counted = facts.some((f) => COUNTED.has(f.do)), who = { n, at, hand };
+  return [...after.goods.flatMap((g) => {
+    const was = old.get(g.id), price = was?.price !== g.price, stock = (was?.stock ?? 0) !== (g.stock ?? 0) && (counted || (g.stock ?? 0) > (was?.stock ?? 0));
+    return !was || price || stock ? [{ ...who, good: g.id, names: g.names, unit: g.unit, ...(!was && { fresh: true }), ...((!was || price) && { price: [was?.price ?? null, g.price] }), ...(stock && { stock: [was?.stock ?? 0, g.stock ?? 0] }) }] : [];
+  }), ...before.goods.filter((g) => !now.has(g.id)).map((g) => ({ ...who, good: g.id, names: g.names, unit: g.unit, gone: true }))];
+}
+
 export const replay = (opening, journal) => journal.filter((e) => !e.off).reduce(apply, opening);
 
 function step(shop, f, entry) {

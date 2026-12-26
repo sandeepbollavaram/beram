@@ -104,10 +104,11 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (room.opening.sample && copy) { const n = copy.journal?.at?.(-1)?.n ?? 0; for (const entry of room.journal) if (entry.n > n) send({ t: 'entry', entry: { ...entry, crossed: undefined } }); } // what another device has done meanwhile
     settle();
   }
+  const mouth = (text, language, own) => speak(text, language, 0, own).catch(console.error), hand = () => (office ? 'owner' : helping ? 'helper' : null); // whose device this is, says the key and not the device
   /** From now on this device belongs to the shop. `slept`: it has all the time, only the server was asleep. */
   function settle(slept = false) {
     room.watchers.add(send); mine = service?.(room) ?? null; remember({ id, office, ...(helping && { helping }), ...(thin && { thin }) }); was = counters.view(room.shop).bill; for (const e of room.journal.slice(-8)) if (e.said && clock() - e.at < LATELY) said.push(e.said); said.splice(0, said.length - 4);
-    if (office) room.owners.add(send); if (helping) room.helpers.add(send); if (slept) return; if (thin) draws({ t: 'away', why: 'away' });
+    if (office) room.owners.add(send); if (helping) room.helpers.add(send); if (!hand()) room.mouth ??= mouth; if (slept) return; if (thin) draws({ t: 'away', why: 'away' });
     send({ t: 'view', view: counters.view(room.shop) }); counters.wake(id); if (office) { send({ t: 'books', books: counters.books(id) }); for (const pass of room.knocks.keys()) send({ t: 'knock', pass }); } if (helping) send({ t: 'books', books: counters.shelf(id) });
     if (!mine) send({ t: 'trouble', why: 'no_key' });
   }
@@ -175,7 +176,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     const shelf = shelfOf(room.shop), list = pieces(split(text).words, shelf.index), goods = list.some((p) => p.k === 'good'), numbers = list.some((p) => ['number', 'amount', 'price', 'each'].includes(p.k));
     if (!t.typed && last && t.at - last.ended < (limits.breath ?? BREATH) && last.numbers && !last.goods && goods && !numbers) { if (last.changed) await counters.press(id, [{ do: 'undo' }]); text = `${last.text} ${text}`; } // one sentence, with a breath in between
     const n = room.shop.n, shown = own(text); send({ t: 'heard', text: shown, ms: clock() - t.ended }); others({ t: 'heard', text: shown });
-    const reply = await counters.sentence(id, text, { by: t.by, k: t.k, before: said, shop: room.shop, service: helper, office });
+    const reply = await counters.sentence(id, text, { by: t.by, k: t.k, before: said, shop: room.shop, service: helper, office, hand: hand() });
     last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms()); remembered('counter', shown);
     if (reply.saved && t.k) send({ t: 'done', k: t.k }); // what is not on the disk yet stays with the device as well
     if (reply.did && !t.typed) send({ t: 'meant' });
@@ -213,8 +214,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (turn || waiting.length) return;
     if (limits.idle && clock() - used > limits.idle * 1000) line.close(4000); else if (limits.life && clock() - born > limits.life * 1000) { born = Infinity; send({ t: 'anew' }); }
   }, 1000); let born = clock(); watch?.unref?.();
-  const mouth = (text, language, own) => speak(text, language, 0, own).catch(console.error);
-  line.onclose = () => { clearInterval(watch); ear?.close(); service?.meet?.(); room?.watchers.delete(send); room?.owners.delete(send); room?.helpers.delete(send); if (knocking) rooms.at(id)?.knocks.delete(knocking); if (room?.mouth === mouth) room.mouth = null; saying.stop(); };
+  line.onclose = () => { clearInterval(watch); ear?.close(); service?.meet?.(); room?.watchers.delete(send); room?.owners.delete(send); room?.helpers.delete(send); if (knocking) rooms.at(id)?.knocks.delete(knocking); if (room?.mouth === mouth) room.mouth = null; if (room?.pocket === mouth) room.pocket = null; saying.stop(); };
   line.onmessage = (data) => {
     used = clock();
     if (typeof data !== 'string') { if (bring) { bring.size += data.length; if (bring.size > BRING[bring.what]) bring = null; else bring.parts.push(Buffer.from(data)); } else if (turn) ear?.sound(data); return; }
@@ -222,7 +222,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (m?.t === 'ping') { send({ t: 'pong' }); return; }
     if (m.t === 'hi' && !room) { hello(m).catch((e) => { console.error(e); line.close(1011); }); return; }
     if (knocking && m.t === 'number') { const pass = knocking; does(async () => { const here = rooms.at(id), key = await rooms.recover(id, m.number); if (!key) { send({ t: 'trouble', why: 'wrong_number' }); return; } for (const tell of [...here.owners, ...here.helpers]) tell.shut(); here.knocks.get(pass)?.(key); }); return; }
-    if (!room) return; if (['talk', 'listen', 'text'].includes(m.t)) room.mouth = mouth;
+    if (!room) return; if (['talk', 'listen', 'text'].includes(m.t)) { if (hand()) room.pocket = mouth; else room.mouth = mouth; }
     const k = Number(m.k) || null, may = office || !room.owner, by = BY.has(m.by) && (m.by !== 'owner' || may) ? m.by : null, free = (f) => may || !OWNER.has(f.do) || (helping && room.shop.settings.trust && HELP.has(f.do) && f.cost === undefined); // may: everything that only the owner may do, and to say that it is the owner who speaks
     switch (m.t) {
       case 'listen': if (mine?.empty()) send({ t: 'trouble', why: 'enough' }); else listen(); break; // told at once, not after the first sentence
@@ -236,7 +236,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
         // where the money goes needs a proof, and every phone of the owner hears of it
         const { upi: old, sample } = room.shop, money = m.facts.find((f) => f.do === 'settings' && f.value.upi !== undefined && f.value.upi !== old)?.value.upi, proved = money !== undefined && !sample && Boolean(m.proof) && await rooms.proves(id, m.proof);
         if (money !== undefined && !sample && !proved) { send({ t: 'trouble', why: m.proof ? 'wrong_pin' : 'pin', ...(k && { k }) }); return; }
-        const r = await counters.press(id, m.facts.map(tidy), { by, k, service: mine, proved }); if (proved) for (const w of room.owners) w({ t: 'changed', upi: money, before: old }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
+        const r = await counters.press(id, m.facts.map(tidy), { by, k, service: mine, proved, hand: hand() }); if (proved) for (const w of room.owners) w({ t: 'changed', upi: money, before: old }); if (r.saved && k) send({ t: 'done', k }); if (r.text && hand() && m.facts.some((f) => f.do === 'paid')) { counters.aloud(id, r.plan); send({ t: 'say', text: r.text }); } else if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
       case 'pin': if (office) does(async () => { const why = await rooms.pin(id, m.proof, String(m.pin ?? '')); if (why === 'done') { send({ t: 'pin' }); counters.open(id); } else send({ t: 'trouble', why }); }); break;
       case 'touch': if (thin && Number.isFinite(m.x) && Number.isFinite(m.y)) does(async () => { const facts = pressed((await screen(counters.view(room.shop))).keys, m.x, m.y); if (facts) { const r = await counters.press(id, facts, { k, service: mine }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); } if (k) send({ t: 'done', k }); }); break;
       case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;

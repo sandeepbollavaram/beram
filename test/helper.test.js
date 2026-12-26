@@ -52,3 +52,13 @@ test('a helper stays a helper when the server starts again; who finds the lost p
 test('a key for payment messages needs the PIN: whoever has it can say that money has come', async () => {
   const { phone, number } = await shop(); phone.all.length = 0; phone.line.send({ t: 'pair' }); await until(() => phone.why() === 'pin'); phone.line.send({ t: 'pair', proof: '4711' }); await until(() => phone.why() === 'wrong_pin'); assert.equal(phone.got('paired'), undefined); phone.line.send({ t: 'pair', proof: number }); await until(() => phone.got('paired'));
 });
+test('the owner sees who has changed what, and nobody signs with another name', async () => {
+  const { box, phone, helper } = await shop(); phone.line.send(press({ do: 'settings', value: { trust: true } })); await until(() => helper.books.settings.trust); helper.line.send(press({ do: 'tag', good: 'sugar', rupees: 48 })); await until(() => price(phone.books) === 48);
+  assert.deepEqual(phone.books.edits.map((e) => [e.hand, e.good, e.price ?? null]), [['owner', 'sugar', null], ['helper', 'sugar', [46, 48]]]); assert.equal(phone.books.edits[0].stock[1] - phone.books.edits[0].stock[0], 5); assert.equal(helper.books.edits, undefined); assert.ok(!JSON.stringify(box.all).includes('"edits"'));
+});
+test('the box thanks the customer when a phone says "paid"', async () => {
+  const { box, phone, helper } = await shop(); for (const [who, how] of [[phone, 'phone'], [helper, 'cash']]) {
+    box.line.send({ t: 'text', text: 'a kilo of sugar' }); await until(() => box.view.bill.total > 0 && box.view.bill.status === 'open'); box.line.send({ t: 'text', text: 'that is all' }); await until(() => box.view.bill.status === 'paying'); box.all.length = 0;
+    who.line.send(press({ do: 'paid', how, sure: true })); await until(() => box.view.bill.status === 'paid'); assert.match((await until(() => box.got('say'))).text, /thank/i); assert.match((await until(() => who.got('say'))).text, /thank/i);
+  }
+});

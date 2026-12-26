@@ -20,7 +20,7 @@ export default {
     cost: 'Bought at', margin: 'Margin %', intake: 'Stock-in at the box', floor: 'Never below', paid: 'Paid back', remind: 'Remind', gone: 'Remove', fresh: 'Something new', name: 'Name of the shop', speaks: 'Speaks', bargains: 'Bargains by itself',
     chats: 'Chats with customers', waits: 'Waits 3 seconds before a bill', tie: 'Connect the phone', counter: 'Put it on the counter', own: 'Open your own shop', open: 'Open', save: 'Done', hint: 'Say "tomato 45"',
     id: 'Shop ID', pin: 'PIN', choose: 'Choose 4 digits. Only with them can the UPI ID be changed.', prove: 'Your PIN, or the number from the first slip', changed: 'The UPI ID has been changed', before: 'Before', simple: 'Please take other digits',
-    helper: 'As a helper', boss: 'As an owner', helps: 'A helper sells and sees the goods. Not the sales, and not what you have paid.', helpers: 'Helpers', dismiss: 'Take back their keys', trust: 'Helpers may change prices',
+    helper: 'As a helper', boss: 'As an owner', helps: 'A helper sells and sees the goods. Not the sales, and not what you have paid.', helpers: 'Helpers', dismiss: 'Take back their keys', edits: 'Changed today', hands: ['at the box', 'owner', 'helper'], trust: 'Helpers may change prices',
     parts: ['Ear', 'Mind', 'Voice', 'Memory'], letter: (n, shop, sum) => `Dear ${n}, your account at ${shop} stands at ₹${sum}. Please pay when you can. Thank you.`,
   },
   bill: ['Total', 'Less', 'Cash', 'Account', 'Thank you, come again'],
