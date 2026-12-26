@@ -152,6 +152,7 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | `sim/intake.js`: goods come in, any goods, with what was paid; Beram finds amount, cost and margin and makes the price | 3,300 | 92 % | 3,300 |
 | 20, sacks with a price, a rate behind, a total (rules alone) | 30 | 12 (40 %) | 30 |
 | hundreds and thousands as people say them, in all eleven languages | 202 | 125 (62 %) | 202 |
+| 21, goods that come in, big numbers, "some": spoken by computer voices in shop noise, written down by Saaras (rules alone, four languages) | 40 | 36 (90 %) | 37 |
 
 `node sim/strict.js` sends hard customers: "I need it only for fifteen rupees", "fifteen, final", "okay, fifteen", for a kilo that costs forty, in eleven languages and nine kinds of talk. The first run, on 26 December, was a shock: in 412 of 891 talks the box gave in, mostly because a bare "fifteen rupees" was taken for the word of the shop. Now only the owner and Beram name a price for the shop, an "okay" agrees to the shop's last word and never to one's own, and less than half of the price moves nobody: 891 of 891, and none of the 2,112 talks made from all the other lists goes below the owner's limit.
 

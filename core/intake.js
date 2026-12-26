@@ -15,6 +15,7 @@ const OTHER = [PER, ALL, PERCENT, MARGIN, SELL, HUNDREDWEIGHT, AND];
 /** list: the pieces of the sentence. -> facts, or null: then the ordinary rules read it */
 export function intake(list, words, { good, name, price, plain }) {
   const text = (p) => words[p.at].text, is = (p, re) => Boolean(p) && re.test(text(p)), counts = (p) => ['number', 'amount', 'price'].includes(p.k) && (p.v ?? p.qty) > 0, thing = (p) => (p.k === 'good' && p.id && !p.guess) || (name(p) && !OTHER.some((re) => is(p, re))) || (p.k === 'known' && p.kinds?.has('phone')); // "ten mobile phones"
+  for (const p of list) if (counts(p) && /^1,00,\d{3}$/.test(text(p))) Object.assign(p, { k: 'price', v: (p.v ?? p.qty) % 100_000, qty: undefined, unit: undefined, one: true }); // the ear writes ఒక్కోటి మూడు వందలు ("each three hundred") as 1,00,300
   const parts = [[]]; list.forEach((p, i) => { const here = parts.at(-1); if ((p.cut || is(p, AND)) && here.some(thing) && here.some(counts) && list.slice(i).some(thing) && list.slice(i).some(counts)) parts.push([p]); else here.push(p); });
   const facts = parts.map((part) => one(part)); return facts.every(Boolean) && facts.some((f) => f.cost || f.margin) ? facts : null;
 
@@ -31,7 +32,7 @@ export function intake(list, words, { good, name, price, plain }) {
     const paid = left.find((p) => p.k === 'price') ?? left.find((p) => !p.unit); let cost = paid ? value(paid) : null;
     if (known) { const g = good(known.id); qty = inUnit(g, qty, unit); } else unit = unit === 'g' ? (qty /= 1000, 'kg') : unit === 'ml' ? (qty /= 1000, 'litre') : unit ?? 'piece';
     if (cost !== null) {
-      const each = part.some((p) => p !== many && (p.k === 'each' || is(p, PER) || (p.k === 'amount' && value(p) === 1 && at(p) !== at(many)) || (p.k === 'number' && value(p) === 1 && p !== paid && at(p) > at(paid)))) || (paid.unit ?? null) !== null, together = part.some((p) => is(p, ALL)), usual = known && price(known.id);
+      const each = part.some((p) => p !== many && (p.k === 'each' || is(p, PER) || (p.k === 'amount' && value(p) === 1 && at(p) !== at(many)) || (p.k === 'number' && value(p) === 1 && p !== paid && at(p) > at(paid)))) || (paid.unit ?? null) !== null || paid.one, together = part.some((p) => is(p, ALL)), usual = known && price(known.id);
       const whole = cost / qty; if (qty !== 1 && !each && (together || (usual ? Math.abs(Math.log(whole / usual)) < Math.abs(Math.log(cost / usual)) : /^for$/i.test(words[paid.at - 1]?.text ?? '') && whole >= 1))) cost = whole;
       cost = Math.round(cost * 100) / 100;
     }

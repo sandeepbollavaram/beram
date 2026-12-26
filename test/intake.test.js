@@ -32,3 +32,9 @@ test('the owner changes the price once, and the margin is remembered', () => {
   let r = tell(open(), 'I got 20 kilos of tomatoes at 20', 'owner'), shop = apply(r.shop, { n: 9, at: 2, by: 'owner', facts: [{ do: 'tag', good: 'tomato', rupees: 30 }] }); r = tell(shop, 'I got 20 kilos of tomatoes at 30', 'owner'); assert.equal(r.tomato.price, 45);
   assert.equal(shelfPrice(100, { shop: { settings: { margin: 10 } } }).price, 110); assert.ok(tidy({ do: 'settings', value: { margin: 15, intake: true } })); assert.equal(tidy({ do: 'settings', value: { margin: 'much' } }), null); assert.equal(tidy({ do: 'good', value: { ...r.tomato } }).value.cost, 30);
 });
+test('what a loud shop leaves of it: a lakh that is an "each", and a "came" that nobody heard', async () => {
+  const { shops } = await import('../server/shops.js'), { counters } = await import('../server/counter.js'), rooms = shops({ store: null }), desk = counters({ rooms }), { id } = await rooms.create({ ...kind, name: 'Loud', language: 'ta' }), hear = (text) => desk.sentence(id, text, { by: 'owner', shop: rooms.look(id), office: true });
+  assert.deepEqual(understand(open({}, 'te'), '50 చొక్కాలు తెచ్చాను, 1,00,300.').facts, [{ do: 'new', name: 'చొక్కాలు', qty: 50, unit: 'piece', cost: 300 }]);
+  const potato = () => rooms.look(id).goods.find((g) => g.id === 'potato'), had = potato().stock; await hear('30 கிலோ உருளைக்கிழங்கு. கிலோ 18 ரூபாய்.'); assert.deepEqual([potato().stock - had, potato().cost, potato().price], [30, 18, 23]); assert.equal(rooms.look(id).bill.lines.length, 0);
+  await hear('உருளைக்கிழங்கு 45'); assert.equal(potato().price, 45, 'a price alone is still the price of the shop');
+});

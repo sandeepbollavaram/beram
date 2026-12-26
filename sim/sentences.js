@@ -842,6 +842,49 @@ pa empty | ਤੀਹ ਕਿਲੋ ਟਮਾਟਰ ਲਿਆਂਦੇ ਅਠਾ�
 od empty | ଦୁଇ ବସ୍ତା ଆଳୁ ଆସିଛି, ଗୋଟେ ବସ୍ତା ଆଠଶହ ଟଙ୍କା | sacks potato 2 800
 od empty | ତିରିଶ କିଲୋ ଟମାଟୋ ଆଣିଛି ଅଠର ଟଙ୍କା କିଲୋ | stock tomato 30 18
 `;
+/** To be spoken in a loud shop, see sim/spoken.js: goods come in, big numbers, wishes without an amount ("-": Beram asks). */
+const TWENTYFIRST = `
+te empty | ఇరవై కిలోల టమాటాలు తెచ్చాను, కిలో ఇరవై ఐదు రూపాయలు | stock tomato 20 25
+te empty | ఉల్లిపాయలు ఒక బస్తా తెచ్చాను పన్నెండు వందలకి | sacks onion 1 1200
+te empty | యాభై చొక్కాలు తెచ్చాను, ఒక్కోటి మూడు వందలు | new చొక్కాలు 50 300
+te empty | కొన్ని టమోటాలు ఇవ్వండి | -
+te empty | పది కిలోల బెండకాయలు కొన్నాను, మొత్తం ఐదొందలు | stock okra 10 50
+te empty | ముప్పై కిలోల బంగాళదుంపలు వచ్చాయి, కిలో పద్దెనిమిది రూపాయలు | stock potato 30 18
+te empty | రెండు బస్తాల బంగాళదుంపలు వచ్చాయి, బస్తా ఎనిమిది వందలు | sacks potato 2 800
+te empty | నాకు కొంచెం ఉల్లిపాయలు కావాలి | -
+te empty | పది గొడుగులు వచ్చాయి, ఒక్కోటి నూట యాభై రూపాయలు | new గొడుగులు 10 150
+te empty | పదిహేను కిలోల క్యారెట్ తెచ్చాను, కిలో నలభై రూపాయలు | stock carrot 15 40
+hi empty | बीस किलो टमाटर लाया, पच्चीस रुपये किलो | stock tomato 20 25
+hi empty | प्याज़ की एक बोरी लाया बारह सौ रुपये में | sacks onion 1 1200
+hi empty | पचास शर्ट आई हैं, हर एक तीन सौ रुपये की | new शर्ट 50 300
+hi empty | भैया, थोड़े टमाटर दे दो | -
+hi empty | दस किलो भिंडी खरीदी, कुल पाँच सौ रुपये | stock okra 10 50
+hi empty | तीस किलो आलू आए, अठारह रुपये किलो | stock potato 30 18
+hi empty | आलू की दो बोरियाँ आईं, एक बोरी आठ सौ रुपये | sacks potato 2 800
+hi empty | मुझे कुछ प्याज़ चाहिए | -
+hi empty | दस छाते लाया, डेढ़ सौ रुपये का एक | new छाते 10 150
+hi empty | पंद्रह किलो गाजर लाया, चालीस रुपये किलो | stock carrot 15 40
+ta empty | இருபது கிலோ தக்காளி வாங்கினேன், கிலோ இருபத்தஞ்சு ரூபாய் | stock tomato 20 25
+ta empty | ஒரு மூட்டை வெங்காயம் வந்துச்சு, ஆயிரத்து இருநூறு ரூபாய் | sacks onion 1 1200
+ta empty | அம்பது சட்டைகள் வந்துச்சு, ஒவ்வொன்னும் முந்நூறு ரூபாய் | new சட்டைகள் 50 300
+ta empty | கொஞ்சம் தக்காளி குடுங்க | -
+ta empty | பத்து கிலோ வெண்டைக்காய் வாங்கினேன், மொத்தம் ஐநூறு ரூபாய் | stock okra 10 50
+ta empty | முப்பது கிலோ உருளைக்கிழங்கு வந்துச்சு, கிலோ பதினெட்டு ரூபாய் | stock potato 30 18
+ta empty | ரெண்டு மூட்டை உருளைக்கிழங்கு வந்துச்சு, ஒரு மூட்டை எண்ணூறு ரூபாய் | sacks potato 2 800
+ta empty | எனக்கு கொஞ்சம் வெங்காயம் வேணும் | -
+ta empty | பத்து குடைகள் வந்துச்சு, ஒவ்வொன்னும் நூத்தி அம்பது ரூபாய் | new குடைகள் 10 150
+ta empty | பதினஞ்சு கிலோ கேரட் வாங்கினேன், கிலோ நாப்பது ரூபாய் | stock carrot 15 40
+en empty | I got twenty kilos of tomatoes worth twenty five rupees | stock tomato 20 25
+en empty | I got a sack of onions for twelve hundred rupees | sacks onion 1 1200
+en empty | I got fifty shirts at three hundred rupees each | new shirts 50 300
+en empty | some tomatoes please | -
+en empty | we bought ten kilos of okra, five hundred rupees in total | stock okra 10 50
+en empty | thirty kilos of potatoes came at eighteen rupees a kilo | stock potato 30 18
+en empty | two sacks of potatoes came, eight hundred rupees a sack | sacks potato 2 800
+en empty | I need some onions | -
+en empty | ten umbrellas came, one hundred and fifty rupees each | new umbrellas 10 150
+en empty | fifteen kilos of carrots came, forty rupees a kilo | stock carrot 15 40
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
