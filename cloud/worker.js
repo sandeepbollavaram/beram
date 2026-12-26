@@ -38,7 +38,7 @@ export class Shop extends DurableObject {
 
   async fetch(request) {
     const url = new URL(request.url), id = url.searchParams.get('shop');
-    if (POSTS.has(url.pathname)) { const got = await this.home[url.pathname.slice(1)](request.headers.get('authorization'), (await request.text()).slice(0, 8000)); return got ? answer(200, got) : answer(401); }
+    if (POSTS.has(url.pathname)) { const got = await this.home[url.pathname.slice(1)](request.headers.get('authorization'), (await request.text()).slice(0, 8000), id); return got ? answer(200, got) : answer(401); }
     const [there, here] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(here); this.take(here, id, url.origin); this.ctx.storage.setAlarm(Date.now() + LOOK);
     return new Response(null, { status: 101, webSocket: there });
   }
@@ -70,7 +70,7 @@ export default {
       if (env.CALM && !(await env.CALM.limit({ key: request.headers.get('cf-connecting-ip') ?? 'somebody' })).success) return answer(429);
       return env.SHOP.getByName(id, { locationHint: 'apac' }).fetch(request);
     }
-    if (POSTS.has(pathname) && request.method === 'POST') { const [, id] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? []; return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
+    if (POSTS.has(pathname) && request.method === 'POST') { const [, named] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? [], open = url.searchParams.get('shop') ?? '', id = named ?? (pathname === '/order' && SAFE.test(open) ? open : null); return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
     if (/\.(mp4|m4a)$/.test(pathname)) return piece(await env.ASSETS.fetch(new Request(request.url, { method: request.method })), request.headers.get('range'));
     return env.ASSETS.fetch(request);
   },

@@ -4,6 +4,7 @@
 //
 //   POST /order  Authorization: Bearer <key of the shop>  { said, name, sure }
 //   -> { lines: [{ name, amount, rupees }], total, missing: ["…"], short: ["…"], say: "2 kilos tomato 80, … 115 rupees in total.", noted }
+//   A sample shop takes orders without a key: POST /order?shop=<its name>
 //   sure: false   only asks what it would cost.  true: write it down
 
 import { amount, sum } from '../core/bill.js';

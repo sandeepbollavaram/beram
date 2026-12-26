@@ -9,7 +9,7 @@ import { health } from './health.js';
 import { order } from './order.js';
 import { session } from './line.js';
 import { purse } from './purse.js';
-import { shops } from './shops.js';
+import { SAFE as SAFE_ID, shops } from './shops.js';
 
 const KINDS = { vegetables, kirana, empty: { kind: 'empty', goods: [] } };
 
@@ -33,9 +33,10 @@ export function house({ service = null, store = null, spoken, limits = {}, state
     /** A device is on the line. more: { door, resume, remember }, see line.js */
     answer: (line, more = {}) => session(line, { rooms, counters: desk, service: bag, sample, claim, limits, spoken, report, ...more }),
     /** The owner's phone passes on what the bank or the payment app says. Nothing but the sum is kept. -> { rupees } or null: whose phone is this? */
-    /** A voice agent on the phone passes on what somebody wants to have. See order.js -> what it costs, or null: whose shop is this? */
-    async order(authorization, body) {
-      const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1], id = key && await rooms.byPhone(key); if (!id) return null;
+    /** A voice agent on the phone passes on what somebody wants to have. See order.js -> what it costs, or null: whose shop is this? open: a sample shop, which anybody may call without a key */
+    async order(authorization, body, open = null) {
+      const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1]; let id = key && await rooms.byPhone(key);
+      if (!id && open && SAFE_ID.test(open)) { if (!await rooms.load(open)) await sample('te', open); if (rooms.at(open)?.opening.sample) id = open; } if (!id) return null;
       let all; try { all = JSON.parse(body); } catch { return { trouble: 'JSON please: { said, name, sure }' }; } return order(id, all, { rooms, desk, service: bag?.(rooms.at(id)) ?? null });
     },
     async money(authorization, body) {

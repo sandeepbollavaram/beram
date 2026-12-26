@@ -22,3 +22,6 @@ test('a customer at the counter is not pushed aside by an order', async () => {
 });
 test('more than there is, and what the shop does not have, is said openly', async () => { const s = await shop(), r = await s.ask({ said: 'fifty kilos of brinjal' }); assert.deepEqual(r.short, ['brinjal']); const none = await s.ask({ said: 'hello, is anybody there?' }); assert.equal(none.total, 0); assert.equal(none.noted, false); });
 test('only with the key of the shop', async () => { const s = await shop(); assert.equal(await s.ask({ said: 'two kilos of tomatoes' }, 'nobody.nothing'), null); assert.equal(await s.home.order('', '{}'), null); assert.ok((await s.ask('no json')).trouble); });
+test('anybody may call a sample shop, but no other one, without a key', async () => {
+  const s = await shop(), said = JSON.stringify({ said: 'two kilos of tomatoes' }); assert.equal(await s.home.order(null, said, s.id), null); assert.equal((await s.home.order(null, said, 'beram-on-the-phone')).total, 80); assert.equal(await s.home.order(null, said, '../x'), null);
+});
