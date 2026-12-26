@@ -10,20 +10,24 @@ import { today } from './shops.js';
 /**
  * day, guest: rupees. store: () => { add(date, rupees) } -> what all have spent on that day; the place that all servers share.
  * ledger: { get(date), add(date, rupees) }, for a server with a single guest that may fall asleep: what this guest has spent.
+ * visitor: () => the same kind of place, for everybody behind one connection to the internet, or null; network: rupees for them.
+ *         Without it a new sample shop would be a new purse.
  * -> (guest) => { ear, mind, translate, judge, paper, dictate, agent, voice, empty(), spent }, where `guest` is any object that stays the same for one visitor;
  *    and .meet(): hear what the others have spent, and tell them
  */
-export function purse(service, { day = Infinity, guest: each = Infinity, store = null, ledger = null, every = 1000, clock = () => new Date() } = {}) {
-  let date = '', known = 0, fresh = 0, alone = Boolean(store), later = null, queue = Promise.resolve(); const own = new WeakMap(); // known: spent by all. fresh: by this server, and the others have not heard of it yet
-  const roll = () => { const now = today(clock()); if (now !== date) { date = now; known = fresh = 0; } }, had = (guest) => own.get(guest) ?? ledger?.get(today(clock())) ?? 0;
+export function purse(service, { day = Infinity, guest: each = Infinity, store = null, ledger = null, visitor = null, network = Infinity, every = 1000, clock = () => new Date() } = {}) {
+  let date = '', known = 0, fresh = 0, theirs = 0, owed = 0, alone = Boolean(store), later = null, queue = Promise.resolve(); const own = new WeakMap(); // known: spent by all. fresh: by this server, and the others have not heard of it yet. theirs, owed: the same for one connection
+  const roll = () => { const now = today(clock()); if (now !== date) { date = now; known = fresh = theirs = owed = 0; } }, had = (guest) => own.get(guest) ?? ledger?.get(today(clock())) ?? 0;
   async function share() {
-    const place = store?.(); roll(); if (!place) return; const mine = fresh, then = date;
+    const place = store?.(), home = visitor?.(); roll(); const then = date;
+    if (home) { const mine = owed; try { const all = Number(await home.add(then, mine)); if (then === date) { theirs = all; owed -= mine; } } catch (e) { console.error('The purse of a connection:', e.message); } }
+    if (!place) return; const mine = fresh;
     try { const all = Number(await place.add(then, mine)); alone = false; if (then === date) { known = all; fresh -= mine; } } catch (e) { alone = true; console.error('The shared purse:', e.message); }
   }
   const meet = () => { clearTimeout(later); later = null; queue = queue.then(share); return queue; };
-  const pay = (guest, rupees) => { roll(); fresh += rupees; if (ledger) ledger.add(date, rupees); else own.set(guest, had(guest) + rupees); if (store) later ??= setTimeout(meet, every); };
+  const pay = (guest, rupees) => { roll(); fresh += rupees; owed += rupees; if (ledger) ledger.add(date, rupees); else own.set(guest, had(guest) + rupees); if (store || visitor) later ??= setTimeout(meet, every); };
   return Object.assign((guest) => {
-    const empty = () => { roll(); return known + fresh >= (alone ? day / 4 : day) || had(guest) >= each; };
+    const empty = () => { roll(); return known + fresh >= (alone ? day / 4 : day) || had(guest) >= each || theirs + owed >= network; };
     return {
       empty, get spent() { return had(guest); },
       /** Something that costs a fixed sum, like a minute of a call. -> is there enough for it? */

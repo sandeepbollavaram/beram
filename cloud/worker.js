@@ -14,7 +14,7 @@ import { house, SAFE as HEADERS } from '../server/house.js';
 import { phone } from '../server/call.js';
 import { boxOf } from '../server/order.js';
 import { sarvam } from '../server/sarvam.js';
-import { SAFE } from '../server/shops.js';
+import { SAFE, today } from '../server/shops.js';
 import { cellar, common, ledger, phrases } from './cellar.js';
 import { piece } from './film.js';
 import { Socket, wire } from './socket.js';
@@ -27,22 +27,22 @@ const answer = (status, body = null) => new Response(body && JSON.stringify(body
 
 export class Shop extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); const { sql } = ctx.storage, { SARVAM_API_KEY: key, SARVAM_HOST: host, VOICE_AGENTS_KEY: line, RUPEES_A_DAY: day = '60', RUPEES_A_GUEST: guest = '5' } = env, state = health(); this.lines = new Map();
+    super(ctx, env); const { sql } = ctx.storage, { SARVAM_API_KEY: key, SARVAM_HOST: host, VOICE_AGENTS_KEY: line, RUPEES_A_DAY: day = '40', RUPEES_A_GUEST: guest = '5', RUPEES_A_NETWORK: network = '10' } = env, state = health(); this.lines = new Map(); this.from = null;
     this.home = house({
       phone: line ? phone({ key: line.trim() }) : null,
-      state, store: cellar(sql), idle: 0, spoken: common(phrases(sql), (key) => env.VOICE.getByName(`voice ${createHash('sha1').update(key).digest()[0] % 8}`)), limits: { day: Number(day), guest: Number(guest), ledger: ledger(sql), store: () => env.PURSE.getByName('all') },
+      state, store: cellar(sql), idle: 0, spoken: common(phrases(sql), (key) => env.VOICE.getByName(`voice ${createHash('sha1').update(key).digest()[0] % 8}`)), limits: { day: Number(day), guest: Number(guest), network: Number(network), ledger: ledger(sql), store: () => env.PURSE.getByName('all'), visitor: () => (this.from ? { add: (date, rupees) => env.PURSE.getByName(`from ${this.from}`).visit(date, rupees) } : null) },
       service: key ? sarvam({ key: key.trim(), Socket, report: state.report, patience: { rest: REST }, ...(host && { host, secure: false }) }) : null,
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}')); // "is anybody there?" wakes nobody up
-    ctx.blockConcurrencyWhile(async () => { for (const ws of ctx.getWebSockets()) { const kept = ws.deserializeAttachment(); if (!kept || !await this.home.rooms.load(kept.id)) ws.close(1012); else this.take(ws, kept.id, kept.door, kept.state); } });
+    ctx.blockConcurrencyWhile(async () => { for (const ws of ctx.getWebSockets()) { const kept = ws.deserializeAttachment(); if (!kept || !await this.home.rooms.load(kept.id)) ws.close(1012); else { this.from = kept.from ?? this.from; this.take(ws, kept.id, kept.door, kept.state, kept.from); } } });
   }
   /** A device is on the line, or it has been all the time and the room has only slept. */
-  take(ws, id, door, state = null) { const line = wire(ws); this.lines.set(ws, line); this.home.answer(line, { door, only: id, resume: state, remember: (now) => { if (line.open) ws.serializeAttachment({ id, door, state: now }); } }); }
+  take(ws, id, door, state = null, from = null) { const line = wire(ws); this.lines.set(ws, line); this.home.answer(line, { door, only: id, resume: state, remember: (now) => { if (line.open) ws.serializeAttachment({ id, door, from, state: now }); } }); }
 
   async fetch(request) {
     const url = new URL(request.url), id = url.searchParams.get('shop');
     if (POSTS.has(url.pathname)) { const got = await this.home[url.pathname.split('/')[1]](request.headers.get('authorization'), (await request.text()).slice(0, 8000), id ?? PHONE); return got ? answer(200, got) : answer(401); }
-    const [there, here] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(here); this.take(here, id, url.origin); this.ctx.storage.setAlarm(Date.now() + LOOK);
+    const [there, here] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(here); this.from = network(request); this.take(here, id, url.origin, null, this.from); this.ctx.storage.setAlarm(Date.now() + LOOK);
     return new Response(null, { status: 101, webSocket: there });
   }
   webSocketMessage(ws, data) { if ((data.byteLength ?? data.length) > MOST) { ws.close(1009); return; } this.lines.get(ws)?.onmessage?.(typeof data === 'string' ? data : Buffer.from(data)); }
@@ -56,6 +56,9 @@ export class Purse extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.book = ledger(ctx.storage.sql); }
   /** One server has spent so much more. -> what all have spent on this day */
   add(day, rupees) { return rupees > 0 ? this.book.add(day, rupees) : this.book.get(day); }
+  /** The same for one connection to the internet, or for its calls. Nothing of it stays longer than two days. */
+  async visit(day, much) { if (await this.ctx.storage.getAlarm() === null) this.ctx.storage.setAlarm(Date.now() + LOOK); return this.add(day, much); }
+  async alarm() { await this.ctx.storage.deleteAll(); this.ctx.abort('cleared away'); }
 }
 
 export class Voice extends DurableObject {
@@ -63,6 +66,9 @@ export class Voice extends DurableObject {
   whole(key) { const all = this.kept.whole(key); return all && new Uint8Array(all); }
   keep(key, sound) { this.kept.keep(key, [Buffer.from(sound)]); }
 }
+
+/** Everybody behind one connection to the internet, as a number that is another one tomorrow. The address itself is kept nowhere. */
+function network(request) { const ip = request.headers.get('cf-connecting-ip') ?? 'somebody', place = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip; return createHash('sha256').update(`${today()} ${place}`).digest('hex').slice(0, 24); }
 
 /** An order from the page /call goes to the box of that visitor. Nobody but a sample shop takes one without a key. */
 async function rung(request) { if (Number(request.headers.get('content-length') ?? 0) > 8000) return null; try { return boxOf(JSON.parse(await request.clone().text()).caller); } catch { return null; } }
@@ -76,7 +82,11 @@ export default {
       if (env.CALM && !(await env.CALM.limit({ key: request.headers.get('cf-connecting-ip') ?? 'somebody' })).success) return answer(429);
       return env.SHOP.getByName(id, { locationHint: 'apac' }).fetch(request);
     }
-    if (POSTS.has(pathname) && request.method === 'POST') { const [, named] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? [], open = url.searchParams.get('shop') ?? '', id = pathname === '/call/line' ? (URL.parse(request.headers.get('origin') ?? '')?.host === url.host ? PHONE : null) : named ?? (pathname === '/order' && SAFE.test(open) ? await rung(request) ?? open : null); return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
+    if (POSTS.has(pathname) && request.method === 'POST') {
+      if (env.CALM && !(await env.CALM.limit({ key: `${request.headers.get('cf-connecting-ip') ?? 'somebody'} ${pathname}` })).success) return answer(429);
+      if (pathname === '/call/line' && await env.PURSE.getByName(`calls ${network(request)}`).visit(today(), 1) > Number(env.CALLS_A_NETWORK ?? 3)) return answer(429);
+      const [, named] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? [], open = url.searchParams.get('shop') ?? '', id = pathname === '/call/line' ? (URL.parse(request.headers.get('origin') ?? '')?.host === url.host ? PHONE : null) : named ?? (pathname === '/order' && SAFE.test(open) ? await rung(request) ?? open : null); return id ? env.SHOP.getByName(id).fetch(request) : answer(401);
+    }
     if (/\.(mp4|m4a)$/.test(pathname)) return piece(await env.ASSETS.fetch(new Request(request.url, { method: request.method })), request.headers.get('range'));
     return env.ASSETS.fetch(request);
   },

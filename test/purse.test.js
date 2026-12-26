@@ -29,3 +29,9 @@ test('a new day has a new purse', async () => {
   let now = new Date('2026-12-26T18:00:00Z'); const place = shelf(), a = purse(three, { day: 5, store: () => place, every: 5, clock: () => now }), g = a({}); await a.meet(); await g.mind(); await g.mind(); assert.equal(g.empty(), true); await wait(20);
   now = new Date('2026-12-26T18:31:00Z'); assert.equal(g.empty(), false, 'midnight in India'); await a.meet(); assert.equal(g.empty(), false); assert.deepEqual([...place.all.keys()], ['2026-12-26']);
 });
+test('a new sample shop is no new purse: everybody behind one connection shares ten rupees', async () => {
+  const all = shelf(), home = shelf(), other = shelf(), open = (visitor) => purse(three, { day: 100, guest: 5, network: 10, store: () => all, visitor: () => visitor, every: 5 }); let paid = 0;
+  for (let i = 0; i < 5; i++) { const shop = open(home); await shop.meet(); const g = shop({}); while (!g.empty()) { await g.mind(); paid += 3; } await shop.meet(); }
+  assert.equal(paid, 12); const next = open(other); await next.meet(); assert.equal(next({}).empty(), false, 'somebody else is not touched by it');
+  const lost = open({ add: async () => { throw new Error('away'); } }), error = console.error; console.error = () => {}; await lost.meet(); console.error = error; const g = lost({}); assert.equal(g.empty(), false); await g.mind(); await g.mind(); assert.equal(g.empty(), true);
+});
