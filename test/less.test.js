@@ -19,6 +19,9 @@ test('one more kilo makes three out of two, and "and" joins two things', () => {
 test('a sack is no kilo: nobody has said how much is in it', () => {
   for (const { where, text, right } of [...LISTS.sixteenth, ...LISTS.seventeenth]) { const [l, m] = where.split(' '), got = heard(l, m, text).map((f) => [f.do, f.good, f.qty].filter(Boolean).join(' ')).join(' & ') || '-'; assert.ok(right.includes(got), `${where} ${text}: ${got}`); }
 });
+test('then Beram asks how much is in the sacks: all of it, or the weight of one', () => {
+  for (const { where, text, right } of [...LISTS.eighteenth, ...LISTS.nineteenth]) { const [l, m] = where.split(' '), got = heard(l, m, text).map((f) => [f.do, f.good, f.qty].filter(Boolean).join(' ')).join(' & ') || '-'; assert.ok(right.includes(got), `${where} ${text}: ${got}`); }
+});
 test('the shop takes something off as well, and not one rupee is a refusal', () => {
   for (const [l, text] of [['te', 'మూడు రూపాయలు తగ్గిస్తాను, తీసుకోండి'], ['en', "I'll take three rupees off for you"]]) assert.deepEqual(heard(l, 'offered', text).map(brief), ['price tomato 37 shop'], text);
   assert.deepEqual(heard('hi', 'offered', 'चालीस से एक रुपया कम नहीं').map(brief), ['price tomato 40 shop']);

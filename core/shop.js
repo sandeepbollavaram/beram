@@ -34,7 +34,7 @@ export function moment(shop) {
     turn: (id) => (live ? talk[id]?.turn : undefined), // whose word comes next: who was named a price answers
     qty: (id) => (live && line(id)?.qty) || 0,
     bargained: (id) => live && Boolean(talk[id]?.asked || talk[id]?.offers.length),
-    total: bill.status === 'paying' ? total(bill) : 0, asked: shop.asked,
+    total: bill.status === 'paying' ? total(bill) : 0, asked: shop.asked, sacks: shop.asked === 'sacks' ? shop.sacks : null,
   };
 }
 export function understand(shop, text) {
@@ -139,7 +139,7 @@ function step(shop, f, entry) {
   if (f.do === 'order') { const mark = markOf(f.lines); shop.quotes = (shop.quotes ?? []).filter((q) => q.mark !== mark); shop.orders = [...(shop.orders ?? []), { n: entry.n, at: entry.at, name: f.name ?? null, ...(f.tel && { tel: f.tel }), lines: f.lines.filter((l) => good(l.good)) }].slice(-40); return; }
   if (f.good && !good(f.good)) return;
   if (['ask', 'price', 'want', 'more', 'only', 'worth'].includes(f.do)) fresh();
-  if (f.good && !['stock', 'tag', 'floor', 'out'].includes(f.do)) shop.topic = f.good;
+  if (f.good && !['stock', 'sacks', 'tag', 'floor', 'out'].includes(f.do)) shop.topic = f.good;
   if (!['book', 'person', 'yes', 'good'].includes(f.do)) shop.asked = null;
   if (['ask', 'price', 'cheaper', 'yes', 'refuse'].includes(f.do) && !f.nod) { const t = f.do === 'ask' || f.do === 'price' ? (buying(shop) || shop.talk[f.good] || f.do === 'ask' || f.by === 'customer') && talkOf(f.good) : shop.talk[f.good ?? shop.topic]; if (t && t.from.at(-1) !== entry.n) t.from.push(entry.n); }
 
@@ -217,6 +217,7 @@ function step(shop, f, entry) {
       if (f.perhaps && buying(shop) && entry.by !== 'owner') { step(shop, { do: 'more', good: f.good, qty: f.qty }, entry); break; } // "add a kilo": for the customer
       const g = good(f.good); change(f.good, { stock: Math.round(((g.stock ?? 0) + f.qty) * 1000) / 1000, ...(f.rupees && { price: f.rupees }) }); break;
     }
+    case 'sacks': shop.sacks = { good: f.good, qty: f.qty }; shop.asked = 'sacks'; break; // so many have come, and nobody knows yet how much is in them
     case 'new': { // the owner has brought something that this shop did not have
       const key = (n) => loose(sound(n.replace(/\s+/g, ''))), old = shop.goods.find((g) => [...Object.values(g.names), ...(g.also ?? [])].some((n) => key(n) === key(f.name)));
       const small = { g: 'kg', ml: 'litre' }[f.unit], unit = small ?? f.unit ?? 'kg', qty = small ? f.qty / 1000 : f.qty ?? 0;

@@ -18,7 +18,7 @@ function spoken(qty, unit, language) {
 /** plan: { act, good, unit, price, sum, qty, name, how }. `turn` chooses among the ways to say it. */
 export function say(plan, language, turn = 0) {
   const w = own(WORDS, language), { act, good } = plan;
-  const list = act === 'check' ? [`${w.check[plan.how]}${plan.ask ? ` ${w.sure}` : ''}`] : act === 'price' && !['kg', 'litre'].includes(good?.unit) ? w.priceEach : w[act];
+  const list = act === 'check' ? [`${w.check[plan.how]}${plan.ask ? ` ${w.sure}` : ''}`] : act === 'price' && !['kg', 'litre'].includes(good?.unit) ? w.priceEach : act === 'sacks' && good?.unit !== 'kg' ? w.sacksEach : w[act];
   const fill = { g: good && nameOf(good, language), p: plan.price, n: plan.sum, a: typeof plan.qty === 'number' && good ? spoken(plan.qty, good.unit, language) : plan.qty, x: Array.isArray(plan.name) ? plan.name.join(` ${w.and} `) : plan.name };
   return list[turn % list.length].replace(/\{(\w)\}/g, (_, k) => fill[k] ?? '').replace(/\s+([.,?।])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 }

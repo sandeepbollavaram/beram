@@ -13,7 +13,7 @@ export const MOMENT = {
   empty: [], asked: [{ do: 'ask', good: 'tomato' }, { do: 'price', good: 'tomato', rupees: 40, by: 'shop' }],
   offered: [{ do: 'ask', good: 'tomato' }, { do: 'price', good: 'tomato', rupees: 40, by: 'shop' }, { do: 'price', good: 'tomato', rupees: 35, by: 'customer' }],
   buying: [{ do: 'want', good: 'tomato', qty: 2 }, { do: 'want', good: 'onion', qty: 1 }], paying: [{ do: 'want', good: 'tomato', qty: 2 }, { do: 'want', good: 'onion', qty: 1 }, { do: 'code' }],
-  whose: [{ do: 'want', good: 'tomato', qty: 2 }, { do: 'book' }],
+  whose: [{ do: 'want', good: 'tomato', qty: 2 }, { do: 'book' }], sacks: [{ do: 'sacks', good: 'potato', qty: 2 }],
 };
 /** [moment, sentence, what it means]. Several right answers stand side by side with |, "-" means: nothing for Beram. */
 const TALK = `
@@ -689,57 +689,126 @@ te asked | దయచేసి ఏదో ఒకటి తగ్గించండ
 `;
 /** Goods come in sacks and crates. How much is in one nobody has said: then nothing is written down, and nothing is sold. */
 const SIXTEENTH = `
-te empty | ఈరోజు పొద్దున ఒక బస్తా బంగాళదుంపలు వచ్చాయి | -
+te empty | ఈరోజు పొద్దున ఒక బస్తా బంగాళదుంపలు వచ్చాయి | sacks potato 1
 te empty | ఒక బస్తా ఉల్లిపాయలు వచ్చాయి, యాభై కిలోలు | stock onion 50
-te empty | రెండు డబ్బాల టమాటా దిగింది | -
-hi empty | आज सुबह आलू की एक बोरी आ गई है | -
+te empty | రెండు డబ్బాల టమాటా దిగింది | sacks tomato 2
+hi empty | आज सुबह आलू की एक बोरी आ गई है | sacks potato 1
 hi empty | प्याज़ की एक बोरी आई है, पचास किलो | stock onion 50
-hi empty | टमाटर की दो पेटियाँ आई हैं | -
-ta empty | இன்னைக்கு காலைல ஒரு மூட்டை உருளைக்கிழங்கு வந்துச்சு | -
+hi empty | टमाटर की दो पेटियाँ आई हैं | sacks tomato 2
+ta empty | இன்னைக்கு காலைல ஒரு மூட்டை உருளைக்கிழங்கு வந்துச்சு | sacks potato 1
 ta empty | ஒரு மூட்டை வெங்காயம் வந்துச்சு, அம்பது கிலோ | stock onion 50
-ta empty | ரெண்டு பெட்டி தக்காளி வந்துச்சு | -
-en empty | a sack of potatoes came this morning | -
+ta empty | ரெண்டு பெட்டி தக்காளி வந்துச்சு | sacks tomato 2
+en empty | a sack of potatoes came this morning | sacks potato 1
 en empty | one sack of onions came, fifty kilos | stock onion 50
-en empty | two crates of tomatoes came | -
-kn empty | ಇವತ್ತು ಬೆಳಿಗ್ಗೆ ಒಂದು ಚೀಲ ಆಲೂಗಡ್ಡೆ ಬಂತು | -
+en empty | two crates of tomatoes came | sacks tomato 2
+kn empty | ಇವತ್ತು ಬೆಳಿಗ್ಗೆ ಒಂದು ಚೀಲ ಆಲೂಗಡ್ಡೆ ಬಂತು | sacks potato 1
 kn empty | ಒಂದು ಚೀಲ ಈರುಳ್ಳಿ ಬಂತು, ಐವತ್ತು ಕೆಜಿ | stock onion 50
-kn empty | ಎರಡು ಬಾಕ್ಸ್ ಟೊಮೆಟೊ ಬಂತು | -
-ml empty | ഇന്ന് രാവിലെ ഒരു ചാക്ക് ഉരുളക്കിഴങ്ങ് വന്നു | -
+kn empty | ಎರಡು ಬಾಕ್ಸ್ ಟೊಮೆಟೊ ಬಂತು | sacks tomato 2
+ml empty | ഇന്ന് രാവിലെ ഒരു ചാക്ക് ഉരുളക്കിഴങ്ങ് വന്നു | sacks potato 1
 ml empty | ഒരു ചാക്ക് ഉള്ളി വന്നു, അമ്പത് കിലോ | stock onion 50
-ml empty | രണ്ട് പെട്ടി തക്കാളി വന്നു | -
-mr empty | आज सकाळी बटाट्याचं एक पोतं आलं | -
+ml empty | രണ്ട് പെട്ടി തക്കാളി വന്നു | sacks tomato 2
+mr empty | आज सकाळी बटाट्याचं एक पोतं आलं | sacks potato 1
 mr empty | कांद्याचं एक पोतं आलं, पन्नास किलो | stock onion 50
-mr empty | टोमॅटोच्या दोन पेट्या आल्या | -
-gu empty | આજે સવારે બટાકાની એક ગુણ આવી | -
+mr empty | टोमॅटोच्या दोन पेट्या आल्या | sacks tomato 2
+gu empty | આજે સવારે બટાકાની એક ગુણ આવી | sacks potato 1
 gu empty | ડુંગળીની એક ગુણ આવી, પચાસ કિલો | stock onion 50
-gu empty | ટામેટાંની બે પેટી આવી | -
-bn empty | আজ সকালে এক বস্তা আলু এসেছে | -
+gu empty | ટામેટાંની બે પેટી આવી | sacks tomato 2
+bn empty | আজ সকালে এক বস্তা আলু এসেছে | sacks potato 1
 bn empty | এক বস্তা পেঁয়াজ এসেছে, পঞ্চাশ কেজি | stock onion 50
-bn empty | দুই পেটি টমেটো এসেছে | -
-pa empty | ਅੱਜ ਸਵੇਰੇ ਆਲੂਆਂ ਦੀ ਇੱਕ ਬੋਰੀ ਆਈ ਹੈ | -
+bn empty | দুই পেটি টমেটো এসেছে | sacks tomato 2
+pa empty | ਅੱਜ ਸਵੇਰੇ ਆਲੂਆਂ ਦੀ ਇੱਕ ਬੋਰੀ ਆਈ ਹੈ | sacks potato 1
 pa empty | ਪਿਆਜ਼ ਦੀ ਇੱਕ ਬੋਰੀ ਆਈ, ਪੰਜਾਹ ਕਿਲੋ | stock onion 50
-pa empty | ਟਮਾਟਰਾਂ ਦੀਆਂ ਦੋ ਪੇਟੀਆਂ ਆਈਆਂ | -
-od empty | ଆଜି ସକାଳେ ଗୋଟେ ବସ୍ତା ଆଳୁ ଆସିଛି | -
+pa empty | ਟਮਾਟਰਾਂ ਦੀਆਂ ਦੋ ਪੇਟੀਆਂ ਆਈਆਂ | sacks tomato 2
+od empty | ଆଜି ସକାଳେ ଗୋଟେ ବସ୍ତା ଆଳୁ ଆସିଛି | sacks potato 1
 od empty | ଗୋଟେ ବସ୍ତା ପିଆଜ ଆସିଛି, ପଚାଶ କିଲୋ | stock onion 50
-od empty | ଦୁଇ ପେଟି ଟମାଟୋ ଆସିଛି | -
+od empty | ଦୁଇ ପେଟି ଟମାଟୋ ଆସିଛି | sacks tomato 2
 `;
 /** The same in new words, to see whether the repair was real; and customers who want a whole sack. */
 const SEVENTEENTH = `
 te empty | ఉల్లిపాయల మూట ఒకటి దిగింది, నలభై కిలోలు | stock onion 40
-hi empty | प्याज़ के दो कट्टे आए हैं | -
-ta empty | தக்காளி ரெண்டு கூடை வந்துருக்கு | -
-en empty | three boxes of okra have come | -
-kn empty | ಟೊಮೆಟೊ ಮೂರು ಕ್ರೇಟ್ ಬಂದಿದೆ | -
-ml empty | ഉള്ളി രണ്ട് ചാക്ക് വന്നിട്ടുണ്ട് | -
+hi empty | प्याज़ के दो कट्टे आए हैं | sacks onion 2
+ta empty | தக்காளி ரெண்டு கூடை வந்துருக்கு | sacks tomato 2
+en empty | three boxes of okra have come | sacks okra 3
+kn empty | ಟೊಮೆಟೊ ಮೂರು ಕ್ರೇಟ್ ಬಂದಿದೆ | sacks tomato 3
+ml empty | ഉള്ളി രണ്ട് ചാക്ക് വന്നിട്ടുണ്ട് | sacks onion 2
 mr empty | बटाट्याच्या तीन पोती आल्या, एकशे वीस किलो | stock potato 120
-gu empty | ડુંગળીની બે ગુણી આવી છે | -
+gu empty | ડુંગળીની બે ગુણી આવી છે | sacks onion 2
 bn empty | আলুর দুই বস্তা এসেছে, একশো কেজি | stock potato 100
 pa empty | ਆਲੂ ਦੀਆਂ ਦੋ ਬੋਰੀਆਂ ਆਈਆਂ, ਸੌ ਕਿਲੋ | stock potato 100
-od empty | ଆଳୁ ତିନି ବସ୍ତା ଆସିଲା | -
+od empty | ଆଳୁ ତିନି ବସ୍ତା ଆସିଲା | sacks potato 3
 te buying | ఒక బస్తా ఉల్లిపాయలు కావాలి | -
 hi buying | एक बोरी आलू चाहिए | -
 en buying | I need a sack of onions | -
 `;
+/** Two sacks of potatoes have come, and Beram has asked how many kilos that is. All of it, or the weight of one sack; or something else altogether. */
+const EIGHTEENTH = `
+te sacks | మొత్తం వంద కిలోలు | stock potato 100
+te sacks | ఒక్కో బస్తాలో యాభై కిలోలు | stock potato 100
+te sacks | తొంభై | stock potato 90
+te sacks | రెండు కిలోల టమాటా ఇవ్వండి | want tomato 2
+hi sacks | कुल सौ किलो | stock potato 100
+hi sacks | एक बोरी में पचास किलो | stock potato 100
+hi sacks | पता नहीं, बाद में तौलूँगा | -
+hi sacks | दो किलो टमाटर दीजिए | want tomato 2
+ta sacks | மொத்தம் நூறு கிலோ | stock potato 100
+ta sacks | ஒவ்வொரு மூட்டையிலும் அம்பது கிலோ | stock potato 100
+ta sacks | தக்காளி என்ன விலை? | ask tomato
+en sacks | a hundred kilos in all | stock potato 100
+en sacks | fifty kilos in each sack | stock potato 100
+en sacks | ninety | stock potato 90
+en sacks | two kilos of tomatoes please | want tomato 2
+kn sacks | ಒಟ್ಟು ನೂರು ಕೆಜಿ | stock potato 100
+kn sacks | ಒಂದೊಂದು ಚೀಲದಲ್ಲಿ ಐವತ್ತು ಕೆಜಿ | stock potato 100
+kn sacks | ಗೊತ್ತಿಲ್ಲ, ಆಮೇಲೆ ತೂಕ ಮಾಡ್ತೀನಿ | -
+ml sacks | ആകെ നൂറ് കിലോ | stock potato 100
+ml sacks | ഓരോ ചാക്കിലും അമ്പത് കിലോ | stock potato 100
+ml sacks | തൊണ്ണൂറ് | stock potato 90
+mr sacks | एकूण शंभर किलो | stock potato 100
+mr sacks | एका पोत्यात पन्नास किलो | stock potato 100
+mr sacks | टोमॅटो कितीला? | ask tomato
+gu sacks | કુલ સો કિલો | stock potato 100
+gu sacks | એક ગુણમાં પચાસ કિલો | stock potato 100
+gu sacks | ખબર નથી, પછી તોલીશ | -
+bn sacks | মোট একশো কেজি | stock potato 100
+bn sacks | এক বস্তায় পঞ্চাশ কেজি | stock potato 100
+bn sacks | নব্বই | stock potato 90
+pa sacks | ਕੁੱਲ ਸੌ ਕਿਲੋ | stock potato 100
+pa sacks | ਇੱਕ ਬੋਰੀ ਵਿੱਚ ਪੰਜਾਹ ਕਿਲੋ | stock potato 100
+pa sacks | ਟਮਾਟਰ ਕੀ ਭਾਅ? | ask tomato
+od sacks | ମୋଟ ଶହେ କିଲୋ | stock potato 100
+od sacks | ଗୋଟେ ବସ୍ତାରେ ପଚାଶ କିଲୋ | stock potato 100
+od sacks | ଜାଣିନି, ପରେ ଓଜନ କରିବି | -
+`;
+/** The same again in new words, to see whether the repair was real. */
+const NINETEENTH = `
+te empty | రెండు బుట్టల టమాటాలు తెచ్చాను | sacks tomato 2
+te sacks | ఒక్కోటి నలభై | stock potato 80
+te sacks | అంతా కలిపి నూట ఇరవై కిలోలు | stock potato 120
+hi empty | सुबह मंडी से प्याज़ की तीन बोरियाँ लाया | sacks onion 3
+hi sacks | हर बोरी चालीस किलो की है | stock potato 80
+hi sacks | अस्सी | stock potato 80
+hi sacks | एक किलो प्याज़ देना | want onion 1
+ta empty | காலைல மூணு மூட்டை வெங்காயம் இறங்கிச்சு | sacks onion 3
+ta sacks | ஒரு மூட்டைக்கு நாப்பது கிலோ | stock potato 80
+ta sacks | ரெண்டு கிலோ வெங்காயம் குடுங்க | want onion 2
+en empty | we got four crates of tomatoes today | sacks tomato 4
+en sacks | forty each | stock potato 80
+en sacks | two sacks, ninety kilos together | stock potato 90
+kn empty | ಮೂರು ಚೀಲ ಈರುಳ್ಳಿ ತಂದಿದ್ದೀನಿ | sacks onion 3
+kn sacks | ಪ್ರತಿ ಚೀಲ ನಲವತ್ತು ಕೆಜಿ | stock potato 80
+ml empty | മൂന്ന് ചാക്ക് ഉള്ളി കൊണ്ടുവന്നു | sacks onion 3
+ml sacks | രണ്ടും കൂടി എൺപത് കിലോ | stock potato 80
+mr empty | कांद्याच्या तीन गोण्या आल्या | sacks onion 3
+mr sacks | प्रत्येकी चाळीस किलो | stock potato 80
+gu empty | ડુંગળીની ત્રણ બોરી લાવ્યો | sacks onion 3
+gu sacks | દરેકમાં ચાલીસ કિલો | stock potato 80
+bn empty | তিন বস্তা পেঁয়াজ এনেছি | sacks onion 3
+bn sacks | প্রতি বস্তায় চল্লিশ কেজি | stock potato 80
+pa empty | ਪਿਆਜ਼ ਦੀਆਂ ਤਿੰਨ ਬੋਰੀਆਂ ਲਿਆਂਦੀਆਂ | sacks onion 3
+pa sacks | ਹਰ ਬੋਰੀ ਚਾਲੀ ਕਿਲੋ ਦੀ | stock potato 80
+od empty | ତିନି ବସ୍ତା ପିଆଜ ଆଣିଛି | sacks onion 3
+od sacks | ଦୁଇଟା ମିଶି ଅଶୀ କିଲୋ | stock potato 80
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

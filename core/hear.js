@@ -8,6 +8,7 @@
 //   now.bargained(id)  has a price been asked or named for it?
 //   now.total       the sum, when the bill is ready to be paid, otherwise 0
 //   now.asked       'price', if Beram has just asked what now.topic costs
+//   now.sacks       { good, qty }, if Beram has just asked how much is in the sacks that came
 //   now.empty       nobody is buying: a price that is named now is the price for everybody
 //   now.closed      the last bill has just been paid
 //
@@ -19,6 +20,7 @@ import { apart, goodAt, isEnding, isEnglish, LANGUAGES, meanings, oneWordPair, p
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
 const FRACTION = { '½': 0.5, '¼': 0.25, '¾': 0.75, '1/2': '½', '1/4': '¼', '3/4': '¾' };
 const ARTICLE = /^(ఒక|एक|ஒரு|ಒಂದು|ഒരു|একটা|এক|ਇੱਕ|એક|ଏକ|one)$/i; // "a half kilo", "some five kilos"
+const EACH = /\b(?:each|apiece|per)\b|ఒక్కో|ఒక్కొక్క|(?<!\p{L})(?:(?:हर|ਹਰ)(?!\p{L}|\p{M})|हरेक|प्रत्येक|ਹਰੇਕ|દરેક)|ஒவ்வொ|ಒಂದೊಂದ|ಪ್ರತಿ|ഓരോ|প্রতি|ପ୍ରତି|ପ୍ରତ୍ୟେକ/iu; // the weight of one sack, not of all
 const SMALL = { g: ['kg', 0.001], ml: ['litre', 0.001] };
 
 /** `cut`: a comma or another sign stands before the word. `glued`: nothing stands before it, as in "40కి". */
@@ -78,7 +80,7 @@ export function pieces(words, index) {
       const [n, hundred, , part] = ['number', 'hundred', 'thousand', 'part'].map((k) => has(i, k));
       const thousand = has(i, 'thousand') && (!sign(i, 'want') || sign(i + 1, 'rupee') || has(i + 1, 'hundred')); // వెయ్యి is a thousand, and "put it in"
       if (n && giving(i) && !(v >= 100 && v % 100 === 0 && (i - from > 1 || sign(i + 1, 'rupee') || /^(में|मे|మేం|మెం)$/.test(texts[i + 1] ?? '')))) { // Hindi दो: "two" (एक सौ दो is 102), unless nothing follows that could be counted and something was counted already
-        const next = i + 1 < words.length && ['unit', 'number', 'hundred', 'part'].some((k) => has(i + 1, k)) || (i + 1 < words.length && (sign(i + 1, 'want') || sign(i + 1, 'rupee') || goodAt(texts, i + 1, index)));
+        const next = i + 1 < words.length && ['unit', 'number', 'hundred', 'part'].some((k) => has(i + 1, k)) || (i + 1 < words.length && (sign(i + 1, 'want') || sign(i + 1, 'rupee') || sign(i + 1, 'sack') || goodAt(texts, i + 1, index)));
         if (v !== null || (!next && (out.length > 1 || i > 0) && out.some((p) => p.k !== 'good'))) break;
       }
       if (n) {
@@ -172,9 +174,21 @@ export function hear(text, now, shelf, joined = false) {
   const share = content.length ? 1 - of('unknown').length / content.length : 0;
   const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say, complete: goods.length > 0 && say.has('want') && found.every((f) => f.qty > 0) });
 
-  if (say.has('sack')) { // "two sacks of potatoes came": how much is in a sack nobody has said, so two is no weight
+  // "two sacks of potatoes came": how much is in a sack nobody has said, so two is no weight. Beram asks, and the next number is the answer
+  const counted = list.map((p, i) => (p.is?.has('sack') ? [list[i - 1], list[i + 1]].find((x) => x && (x.k === 'number' || (x.k === 'amount' && !x.unit)) && !(x === list[i + 1] ? x.cut : p.cut)) : null)).find(Boolean), sacks = counted && (counted.v ?? counted.qty);
+  if (now.sacks && !question && goods.every((g) => g.id === now.sacks.good) && !of('price').length && !['want', 'offer', 'ask', 'give', 'less', 'undo', 'khata'].some((s) => say.has(s))) {
+    const heavy = list.filter((p) => ['number', 'amount'].includes(p.k) && (p.v ?? p.qty) > 0), count = counted ?? heavy.find((p) => p.k === 'number' && p.v === now.sacks.qty), said = heavy.length > 1 ? heavy.filter((p) => p !== count) : heavy, [one] = said, /* "both together eighty" */ g = good(now.sacks.good);
+    if (g && said.length === 1) {
+      const all = (sacks ?? 1) === 1 && (say.has('sack') || EACH.test(text)), qty = inUnit(g, one.v ?? one.qty, one.unit) * (all ? now.sacks.qty : 1);
+      if (qty >= 5) return { ...done([{ do: 'stock', good: g.id, qty }]), sure: true, strange: [], share: 1 }; // less than that is somebody who buys
+    }
+  }
+  if (say.has('sack')) {
     for (const [i, p] of list.entries()) if (p.is?.has('sack') && (list[i - 1]?.k === 'number' || (list[i - 1]?.k === 'amount' && !list[i - 1].unit))) Object.assign(list[i - 1], silent, { v: undefined, qty: undefined });
-    if (!of('amount').some((a) => a.unit)) return { ...done([]), nothing: !say.has('want') };
+    if (!of('amount').some((a) => a.unit)) {
+      if (now.empty && !question && (say.has('came') || say.has('add')) && !say.has('want') && goods.length === 1 && goods[0].id && !goods[0].guess) return { ...done([{ do: 'sacks', good: goods[0].id, qty: sacks > 0 && sacks <= 200 ? sacks : 1 }]), sure: true, strange: [], share: 1 };
+      return { ...done([]), nothing: !say.has('want') };
+    }
   }
   const every = (s) => list.length > 0 && list.every((p) => s.some((x) => p.is?.has(x)));
   if (say.has('mine')) say.add('want'); // "I will take three"
