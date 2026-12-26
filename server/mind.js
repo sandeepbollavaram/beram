@@ -187,10 +187,28 @@ export async function think(text, shop, { service = null, by = null, before = []
 }
 
 const NAMES = `A small Indian shop has a new product. Write its everyday name as people say it at a counter, in Telugu, Hindi, Tamil, Kannada and English, each in its own letters, and the English name once more in Telugu letters, as it sounds (cucumber is క్యూకుంబర్). Answer with JSON only: {"te":"","hi":"","ta":"","kn":"","en":"","sound":""}`;
-/** What a new product is called in the other languages. -> { names: { te, hi, ta, kn, en }, also: [] } with only those that can be trusted */
+/**
+ * What a new product is called in the other languages. -> { names: { te, hi, ta, kn, en }, also: [] } with only those that can be trusted.
+ * The language model has said spinach for cucumber, and the translation garlic for okra; but they make different mistakes.
+ * So a name counts when both say it, or when it comes back as the same English word. If neither does, there is none, and
+ * Beram writes the owner's own word in the letters of the other language.
+ */
 export async function names(said, service) {
   const { text } = await service.mind([{ role: 'system', content: NAMES }, { role: 'user', content: said }], { patience: 6000, most: 120 }); let all;
   try { all = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { return { names: {}, also: [] }; }
-  const fine = (x, l) => typeof x === 'string' && x.trim() && x.length <= 40 && !/\d/.test(x) && alphabet(x) === l;
-  return { also: fine(all?.sound, 'te') ? [all.sound.trim()] : [], names: Object.fromEntries(Object.keys(LANGUAGES).filter((l) => fine(all?.[l], l)).map((l) => [l, l === 'en' ? all[l].trim().toLowerCase() : all[l].trim()])) };
+  const fine = (x, l) => typeof x === 'string' && x.trim() && x.length <= 40 && !/\d/.test(x) && alphabet(x) === l, own = alphabet(said), english = fine(all?.en, 'en') ? all.en.trim().toLowerCase() : null;
+  const alike = (a, b) => { const x = letters(a), y = letters(b); return x === y || (Math.min(x.length, y.length) > 4 && distance(x, y, 1) <= 1); }, same = (a) => english && letters(a.toLowerCase().replace(/\b(the|a|an|fresh)\b/g, '')).replace(/s$/, '') === letters(english).replace(/s$/, '');
+  const turn = async (x, from, to) => (await service.translate(x, LANGUAGES[from].speech, LANGUAGES[to].speech)).text, found = {};
+  if (english && own !== 'en' && service.translate) try { // everything hangs on the English word, so it has to lead back to what the owner has said: బీరకాయ is a ridge gourd, and the model has said cucumber
+    if (!alike(await turn(english, 'en', own), said)) return { also: [], names: {} };
+  } catch { /* nobody can translate now */ }
+  if (english) found.en = english;
+  await Promise.all(Object.keys(LANGUAGES).filter((l) => l !== 'en' && l !== own).map(async (l) => {
+    const one = fine(all?.[l], l) ? all[l].trim() : null; if (!service.translate || !english) { if (one) found[l] = one; return; }
+    try {
+      const other = await turn(english, 'en', l); if (one && alike(one, other)) { found[l] = one; return; }
+      for (const x of [one, fine(other, l) && other].filter(Boolean)) if (same(await turn(x, l, 'en'))) { found[l] = x; return; }
+    } catch { if (one) found[l] = one; } // nobody can translate now: the model alone, as before
+  }));
+  return { also: fine(all?.sound, 'te') ? [all.sound.trim()] : [], names: found };
 }

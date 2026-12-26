@@ -14,7 +14,7 @@ const newBill = (no) => ({ no, lines: [], off: 0, ask: null, status: 'open', way
 
 export function openShop({ kind, name, language, upi: id = '', goods, date, sample = false, settings = {} }) {
   return {
-    n: 0, kind, name, language, upi: id, sample, settings: { check: 'moment', print: true, answers: 'always', voice: true, phone: false, ...settings },
+    n: 0, kind, name, language, upi: id, sample, settings: { check: 'moment', print: true, answers: 'always', voice: true, phone: false, chat: true, ...settings },
     goods: structuredClone(goods), bill: newBill(1), talk: {}, topic: null, asked: null, closing: null, arrived: [], book: {}, day: { date, bills: [] }, last: null,
   };
 }
@@ -31,6 +31,7 @@ export function moment(shop) {
     topic: shop.topic, closed: !live, filled: live && bill.lines.length > 0, empty: !live || (!bill.lines.length && !Object.values(talk).some((t) => t.asked || t.offers.length)),
     price: (id) => (live && (talk[id]?.shop ?? line(id)?.price)) || good(id)?.price,
     last: (id) => (live ? talk[id]?.offers.at(-1) : undefined), theirs: (id) => (live && talk[id]?.open && talk[id].offers.at(-1) !== talk[id].shop ? talk[id].offers.at(-1) : undefined),
+    turn: (id) => (live ? talk[id]?.turn : undefined), // whose word comes next: who was named a price answers
     qty: (id) => (live && line(id)?.qty) || 0,
     bargained: (id) => live && Boolean(talk[id]?.asked || talk[id]?.offers.length),
     total: bill.status === 'paying' ? total(bill) : 0, asked: shop.asked,
@@ -60,7 +61,7 @@ export function product(g) {
   if (!word(id) || !UNITS.includes(unit) || !number(price) || !number(stock) || !number(floor) || !Object.keys(own).length || !Array.isArray(also)) return null;
   return { id, unit, price, stock, ...(floor > 0 && { floor }), names: own, also: also.filter(word).slice(0, 20) };
 }
-const SETTINGS = { name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo, phone: yesNo };
+const SETTINGS = { name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo, phone: yesNo, chat: yesNo };
 const FIELDS = { do: word, good: word, id: word, name: word, unit: one(...UNITS), qty: number, rupees: number, how: one('cash', 'phone', 'book'), way: one('cash', 'phone'), by: one('shop', 'customer', 'both'), about: one('today', 'stock', 'book'), sure: yesNo, landed: yesNo, ref: (x) => typeof x === 'string' && /^\d{4,22}$/.test(x), nod: yesNo, perhaps: yesNo, goods: (x) => Array.isArray(x) && x.length < 9 && x.every(word) };
 /** A fact from outside (a button, the journal a phone has kept): every field is known and of its own kind. -> fact or null */
 export function tidy(fact) {
@@ -112,14 +113,14 @@ function step(shop, f, entry) {
       if (first && f.by === 'customer') { t.offers.push(line(f.good)?.price ?? good(f.good).price); [t.shop] = t.offers; }
       if (t.offers.at(-1) !== f.rupees) t.offers.push(f.rupees);
       if (f.by !== 'customer') t.shop = f.rupees;
-      t.open = f.by === 'customer' || (f.by === 'shop' && t.offers.length > 1);
+      t.open = f.by === 'customer' || (f.by === 'shop' && t.offers.length > 1); t.turn = f.by === 'shop' ? 'customer' : 'shop';
       if (f.by === 'both') agree(f.good); else write(f.good);
       break;
     }
     case 'want': case 'only': { const t = shop.talk[f.good]; if (t && t.offers.at(-1) === t.shop) t.open = false; write(f.good, { qty: f.qty }); break; }
     case 'more': write(f.good, { qty: Math.round(((line(f.good)?.qty ?? 0) + f.qty) * 1000) / 1000 }); break;
     case 'worth': write(f.good, { qty: Math.round((f.rupees / priceNow(f.good)) * 1000) / 1000, worth: f.rupees }); break;
-    case 'cheaper': { const id = f.good ?? shop.topic; if (!id || shop.bill.status === 'paying') break; const t = talkOf(id); if (!t.offers.length) { t.offers.push(priceNow(id)); [t.shop] = t.offers; } t.open = true; write(id); break; }
+    case 'cheaper': { const id = f.good ?? shop.topic; if (!id || shop.bill.status === 'paying') break; const t = talkOf(id); if (!t.offers.length) { t.offers.push(priceNow(id)); [t.shop] = t.offers; } t.open = true; t.turn = 'shop'; write(id); break; }
     case 'yes': // a mere "aa" may be the fan (that is how the ear writes down a noise): it only agrees to what the shop itself has said
       if (f.nod && (shop.bill.ask || !shop.talk[shop.topic]?.open || shop.talk[shop.topic].offers.at(-1) !== shop.talk[shop.topic].shop)) break;
       if (shop.bill.ask) { shop.bill.off = sum(shop.bill) - shop.bill.ask; shop.bill.ask = null; break; }
@@ -127,7 +128,7 @@ function step(shop, f, entry) {
       break;
     case 'refuse': { // the customer's price does not stand, the shop's last one does
       if (shop.bill.ask) { shop.bill.ask = null; break; }
-      const t = shop.talk[shop.topic]; if (t?.open && t.shop !== null && t.offers.at(-1) !== t.shop) { t.offers.push(t.shop); write(shop.topic); }
+      const t = shop.talk[shop.topic]; if (t) t.turn = 'shop'; if (t?.open && t.shop !== null && t.offers.at(-1) !== t.shop) { t.offers.push(t.shop); write(shop.topic); }
       break;
     }
     case 'no': { // while a price is talked over it means this product, otherwise "nothing else"

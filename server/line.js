@@ -48,12 +48,14 @@ import { pieces, split } from '../core/hear.js';
 import { say } from '../core/say.js';
 import { bargaining, shelfOf, tidy } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
+import { chat } from './chat.js';
 import { VOICE_RATE } from './sarvam.js';
 
 const BY = new Set(['owner', 'customer']);
 const STILL = 900; // others talk on in the background, but at the counter no new word has come: the sentence is over
 const BREATH = 1200; // "two kilos …" "… of tomatoes"
 const LATELY = 60_000; // what was said longer ago has nothing to do with this sentence
+const TALK = 300_000; // so long a talk is remembered
 const CUT = 5000; // so long after it was interrupted an answer may be said again
 const STALE = 8000; // who asked something so long ago does not wait for the answer any more
 const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book', 'fix', 'settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'out', 'back', 'person']), OWNER = new Set(['settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'back', 'person']); // the second: not for the counter of a shop that has an owner
@@ -66,7 +68,7 @@ const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book'
  */
 export function session(line, { rooms, counters, service = null, sample, claim = null, door = null, limits = {}, only = null, spoken = { get: () => null, keep() {} }, report = () => {}, clock = Date.now, remember = () => {}, resume = null }) {
   let id = null, room = null, mine = null, ear = null, office = false, knocking = null, used = clock(), turn = null, last = null, saying = { text: '', until: 0, stop: () => {} }, cut = null, work = Promise.resolve();
-  const waiting = [], said = []; // turns whose sentence has not come yet; what was said lately
+  const waiting = [], said = [], talk = []; // turns whose sentence has not come yet; what was said lately; and the same with Beram's own answers, see chat.js
   const send = (message) => line.send(message), others = (message) => rooms.tell(id, message, send);
 
   async function hello({ id: wanted, key, language, copy, owner = false }) {
@@ -97,6 +99,8 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   const own = (text) => { const l = tongue(text, shelfOf(room.shop)); return ['hi', 'ta', 'kn'].includes(l) ? rewrite(text, l) : text; };
   /** Please say that again! Unless it is written down already: the line broke before the device was told. */
   const again = (k) => { if (k && (rooms.knows(id, k) || !rooms.forget(id, k, send))) return; send({ t: 'trouble', why: 'again', ...(k && { k }) }); };
+  /** Beram remembers a talk for some minutes. */
+  const remembered = (who, text) => { const now = clock(); talk.push({ who, text, at: now }); while (talk.length > 10 || now - talk[0].at > TALK) talk.shift(); };
   const nod = (text) => { const list = pieces(split(text).words, shelfOf(room.shop).index); return list.length > 0 && list.every((p) => p.is?.has('nod') || p.is?.has('sigh')); }; // "aa." So the ear writes down a noise
   const echo = (text) => { // the microphone hears Beram
     if (clock() > saying.until + 500 || !saying.text) return false;
@@ -136,17 +140,22 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (!t.typed && last && t.at - last.ended < (limits.breath ?? BREATH) && last.numbers && !last.goods && goods && !numbers) { if (last.changed) await counters.press(id, [{ do: 'undo' }]); text = `${last.text} ${text}`; } // one sentence, with a breath in between
     const n = room.shop.n, shown = own(text); send({ t: 'heard', text: shown, ms: clock() - t.ended }); others({ t: 'heard', text: shown });
     const reply = await counters.sentence(id, text, { by: t.by, k: t.k, before: said, shop: room.shop, service: helper, office });
-    last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms());
+    last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms()); remembered('counter', shown);
     if (reply.saved && t.k) send({ t: 'done', k: t.k }); // what is not on the disk yet stays with the device as well
     if (reply.did && !t.typed) send({ t: 'meant' });
-    if (reply.text && !(t.ago > STALE)) speak(reply.text, reply.language, /\s/.test(text.trim()) ? 0 : 650, reply.own); else if (!reply.did) repeat(); if (reply.text || reply.did) cut = null; // after a single word people mostly go on: "all right … two kilos"
+    if (reply.text && !(t.ago > STALE)) speak(reply.text, reply.language, /\s/.test(text.trim()) ? 0 : 650, reply.own); else if (!reply.did && cut) repeat(); else if (!reply.did && t.by !== 'owner') gossip(reply.language, t).catch((e) => console.error(e.message)); if (reply.text || reply.did) cut = null; // after a single word people mostly go on: "all right … two kilos"
+  }
+  /** It was not about the bill. Perhaps somebody has greeted the shop, or asked something that a shopkeeper would answer. */
+  async function gossip(language, t) {
+    const { chat: may, answers } = room.shop.settings; if (!mine || mine.empty() || !may || answers !== 'always' || office || t.ago > STALE) return;
+    const n = talk.length, text = await chat(talk, room.shop, language, mine); if (text && room && talk.length === n && !turn && !waiting.length) await speak(text, language, 0, true); // somebody has gone on speaking: then it is too late
   }
   /** own: somebody's name is in it, so nobody else may have the sound of it. */
   async function speak(text, language, pause, own = false, repeated = false) {
     if (!room.shop.settings.voice) { send({ t: 'say', text }); return; }
     saying.stop(); let on = true; const now = saying = { text: '', until: 0, stop: () => { on = false; }, again: repeated ? null : { text, language, own } }, key = `${language} ${text}`, known = Promise.resolve(spoken.get(key, own)).catch(() => null), kept = [];
     await new Promise((r) => { setTimeout(r, pause); }); const old = await known; if (!on || (pause && (turn || waiting.length))) return;
-    now.text = text; now.until = clock() + 1500; send({ t: 'say', text, language: LANGUAGES[language].speech, rate: VOICE_RATE });
+    remembered('Beram', text); now.text = text; now.until = clock() + 1500; send({ t: 'say', text, language: LANGUAGES[language].speech, rate: VOICE_RATE });
     let begun = 0, long = 0;
     try {
       for await (const part of old ?? (mine && !mine.empty() ? mine.voice(text, LANGUAGES[language].speech) : [])) { if (!on || !line.open) break; begun ||= clock(); long += part.length / 2 / VOICE_RATE * 1000; now.until = begun + long; send(part); kept.push(part); }

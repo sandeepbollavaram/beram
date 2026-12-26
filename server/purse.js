@@ -10,7 +10,7 @@ import { today } from './shops.js';
 /**
  * day, guest: rupees. store: () => { add(date, rupees) } -> what all have spent on that day; the place that all servers share.
  * ledger: { get(date), add(date, rupees) }, for a server with a single guest that may fall asleep: what this guest has spent.
- * -> (guest) => { ear, mind, voice, empty(), spent }, where `guest` is any object that stays the same for one visitor;
+ * -> (guest) => { ear, mind, translate, voice, empty(), spent }, where `guest` is any object that stays the same for one visitor;
  *    and .meet(): hear what the others have spent, and tell them
  */
 export function purse(service, { day = Infinity, guest: each = Infinity, store = null, ledger = null, every = 1000, clock = () => new Date() } = {}) {
@@ -28,6 +28,7 @@ export function purse(service, { day = Infinity, guest: each = Infinity, store =
       empty, get spent() { return had(guest); },
       ear(options) { const e = service.ear(options); return { ...e, sound(bytes) { pay(guest, (bytes.length / 32_000) * PRICE.second); e.sound(bytes); } }; },
       async mind(...a) { if (empty()) throw new Error('The purse is empty'); const r = await service.mind(...a); pay(guest, r.rupees); return r; },
+      async translate(...a) { if (empty()) throw new Error('The purse is empty'); const r = await service.translate(...a); pay(guest, r.rupees); return r; },
       async* voice(text, language) { if (empty()) return; pay(guest, text.length * PRICE.letter); yield* service.voice(text, language); },
     };
   }, { meet });

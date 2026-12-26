@@ -1,10 +1,11 @@
-// The only file that knows Sarvam's addresses. Three things are used, each while it is still being made, and each has a
+// The only file that knows Sarvam's addresses. Four things are used, each while it is still being made, and each has a
 // spare that steps in by itself:
 //
 //   ear    Saaras writes down what is said, word by word, while somebody speaks. If its live line stays silent, the
 //          finished sentence is sent once more as an ordinary request
 //   mind   Sarvam-105B (the one for conversations) says what an unusual sentence means. When it is busy or slow, a second
 //          model of Sarvam's Token Factory answers; it has a limit of its own
+//   names  Sarvam Translate checks what a new product is called in the other languages. Mayura is its spare
 //   voice  Bulbul speaks, and starts before the sentence is finished. If it does not, the older Bulbul does
 
 const HOST = 'api.sarvam.ai';
@@ -103,6 +104,17 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
       const first = ask(a), late = new Promise((r) => { setTimeout(r, wait.slow); }), quick = await Promise.race([first.catch((e) => { trouble = e.message; return null; }), late]); if (quick) { if (!second) minds.good(); report('mind', 'worked'); return quick; }
       if (!second) minds.failed();
       try { const any = await Promise.any([first, ask(b)]); report('mind', 'spare', trouble); return any; } catch (e) { report('mind', 'failed', trouble); throw new Error(trouble, { cause: e }); }
+    },
+
+    /** A few words in another language. from, to: 'en-IN' … -> { text, rupees } */
+    async translate(text, from, to) {
+      let last;
+      for (const how of [{ model: 'sarvam-translate:v1' }, { model: 'mayura:v1', mode: 'modern-colloquial' }]) try {
+        const res = await request(`${http}/translate`, { method: 'POST', headers, signal: AbortSignal.timeout(wait.write), body: JSON.stringify({ input: text, source_language_code: from, target_language_code: to, ...how }) });
+        if (!res.ok) throw new Error(`${how.model} answered ${res.status}`); const { translated_text: found } = await res.json(); if (!found) throw new Error(`${how.model} said nothing`);
+        return { text: found.trim().replace(/[.।]+$/, ''), rupees: text.length * PRICE.letter };
+      } catch (e) { last = e; }
+      throw last;
     },
 
     /** The sound of a sentence, piece by piece: 16 bit, mono, VOICE_RATE. */
