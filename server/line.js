@@ -12,6 +12,8 @@
 //             {t:'ping'}                     is anybody there? The answer is {t:'pong'}
 //             {t:'pay'}                      sample shops only: somebody pretends to pay the bill
 //             {t:'pair'}                     a key for the owner's phone, please
+//             {t:'bring', what, type} bytes … {t:'brought'}   the owner's phone brings a photo of a supplier's bill (paper)
+//             or a spoken market list (list) -> {t:'paper', lines} or {t:'list', lines}, see paper.js
 //             {t:'claim', name, language, upi, kind}   this box is mine. kind: vegetables, kirana or empty
 //             {t:'door'}                     what does another device need to come in?
 //             {t:'allow', pass, key}         the owner lets a phone in that has knocked
@@ -49,6 +51,7 @@ import { say } from '../core/say.js';
 import { bargaining, shelfOf, tidy } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
 import { chat } from './chat.js';
+import { list, paper } from './paper.js';
 import { VOICE_RATE } from './sarvam.js';
 
 const BY = new Set(['owner', 'customer']);
@@ -58,6 +61,7 @@ const LATELY = 60_000; // what was said longer ago has nothing to do with this s
 const TALK = 300_000; // so long a talk is remembered
 const CUT = 5000; // so long after it was interrupted an answer may be said again
 const STALE = 8000; // who asked something so long ago does not wait for the answer any more
+const BRING = { paper: 3_000_000, list: 1_000_000 }; // bytes: a photo, or 30 seconds of speech
 const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book', 'fix', 'settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'out', 'back', 'person']), OWNER = new Set(['settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'back', 'person']); // the second: not for the counter of a shop that has an owner
 
 /**
@@ -67,7 +71,7 @@ const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book'
  * sentences writes down who was on the line, and goes on with it when it wakes up; the device does not notice.
  */
 export function session(line, { rooms, counters, service = null, sample, claim = null, door = null, limits = {}, only = null, spoken = { get: () => null, keep() {} }, report = () => {}, clock = Date.now, remember = () => {}, resume = null }) {
-  let id = null, room = null, mine = null, ear = null, office = false, knocking = null, used = clock(), turn = null, last = null, saying = { text: '', until: 0, stop: () => {} }, cut = null, work = Promise.resolve();
+  let bring = null, id = null, room = null, mine = null, ear = null, office = false, knocking = null, used = clock(), turn = null, last = null, saying = { text: '', until: 0, stop: () => {} }, cut = null, work = Promise.resolve();
   const waiting = [], said = [], talk = []; // turns whose sentence has not come yet; what was said lately; and the same with Beram's own answers, see chat.js
   const send = (message) => line.send(message), others = (message) => rooms.tell(id, message, send);
 
@@ -128,6 +132,13 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (!text || echo(text) || (nod(text) && (t.rest || t.noise || !bargaining(room.shop)))) { if (!t.rest) { send({ t: 'heard', text: '' }); others({ t: 'heard', text: '' }); if (text === null) again(t.k); send({ t: 'done', k: t.k }); } repeat(); return; }
     does(() => take(text, t), () => take(text, t, null));
   }
+  /** The owner has brought a photo or a spoken list. Reading it takes some seconds; the shop goes on meanwhile. */
+  async function brought({ what, type, parts }) {
+    try {
+      if (!mine || mine.empty()) { send({ t: 'trouble', why: mine ? 'enough' : 'no_key' }); return; }
+      const all = Buffer.concat(parts); if (what === 'paper') send({ t: 'paper', lines: await paper(all, type, room.shop, mine) }); else send({ t: 'list', lines: await list(all, room.shop, mine) });
+    } catch (e) { console.error(e.message); send({ t: 'trouble', why: 'unread' }); }
+  }
   /** One after the other. If something breaks, it is tried once more in the simplest way; the next sentence comes in any case. */
   function does(what, simply = what) {
     work = work.then(what).catch((e) => { console.error(e); report('counter', 'spare', e.message); return simply(); }).catch((e) => { console.error(e); report('counter', 'failed', e.message); send({ t: 'trouble', why: 'broken' }); });
@@ -181,7 +192,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   line.onclose = () => { clearInterval(watch); ear?.close(); service?.meet?.(); room?.watchers.delete(send); room?.owners.delete(send); if (knocking) rooms.at(id)?.knocks.delete(knocking); if (room?.mouth === mouth) room.mouth = null; saying.stop(); };
   line.onmessage = (data) => {
     used = clock();
-    if (typeof data !== 'string') { if (turn) ear?.sound(data); return; }
+    if (typeof data !== 'string') { if (bring) { bring.size += data.length; if (bring.size > BRING[bring.what]) bring = null; else bring.parts.push(Buffer.from(data)); } else if (turn) ear?.sound(data); return; }
     let m; try { m = JSON.parse(data); } catch { return; }
     if (m?.t === 'ping') { send({ t: 'pong' }); return; }
     if (m.t === 'hi' && !room) { hello(m).catch((e) => { console.error(e); line.close(1011); }); return; }
@@ -196,8 +207,10 @@ export function session(line, { rooms, counters, service = null, sample, claim =
       case 'noise': end({ noise: true }); break;
       case 'quiet': cut = saying.again && clock() < saying.until ? { ...saying.again, at: clock() } : null; saying.stop(); saying.until = 0; break;
       case 'text': if (typeof m.text === 'string') { const at = clock(), t = { k, at, ended: at, typed: true, by }, text = m.text.slice(0, 300); does(() => take(text, t), () => take(text, t, null)); } break;
-      case 'press': if (Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && (may || !OWNER.has(f.do)) && tidy(f))) does(async () => { const r = await counters.press(id, m.facts.map(tidy), { by, k }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
+      case 'press': if (Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && (may || !OWNER.has(f.do)) && tidy(f))) does(async () => { const r = await counters.press(id, m.facts.map(tidy), { by, k, service: mine }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
       case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;
+      case 'bring': bring = office && Object.hasOwn(BRING, m.what) && (m.what === 'list' || ['image/jpeg', 'image/png', 'image/webp'].includes(m.type)) ? { what: m.what, type: m.type, parts: [], size: 0 } : null; break;
+      case 'brought': { const it = bring; bring = null; if (it?.size) brought(it); else send({ t: 'trouble', why: 'unread' }); break; }
       case 'pair': if (may) does(async () => { const key = await rooms.pair(id); await counters.press(id, [{ do: 'settings', value: { phone: true } }]); send({ t: 'paired', key }); }); break;
       case 'door': does(async () => send({ t: 'door', url: door, ...(room.owner && { key: office ? room.counter : await rooms.pass(id) }) })); break;
       case 'allow': if (office && rooms.owns(id, m.key)) room.knocks.get(m.pass)?.(m.key); break;

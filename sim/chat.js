@@ -1,10 +1,11 @@
-// Does Beram know when to join a talk, and when to be quiet? Needs a key, costs about half a rupee.   node sim/chat.js [fresh]
+// Does Beram know when to join a talk, and when to be quiet? Needs a key, costs about half a rupee.   node sim/chat.js [all|fresh] [alone]
 import { readFileSync } from 'node:fs';
 import { chat } from '../server/chat.js';
 import { sarvam } from '../server/sarvam.js';
 import { openShop } from '../core/shop.js';
 import { alphabet } from '../core/letters.js';
 
+/** alone: without Sarvam Prism, as when it cannot be reached. */
 /** +: said to the shop. -: not for Beram. Several lines belong to one talk; > is Beram's own. */
 const TALKS = `
 + నమస్కారం అన్నా, బాగున్నారా?
@@ -72,7 +73,7 @@ const FRESH = `
 - I will call you back, I am in a shop
 `;
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')), service = sarvam({ key: process.env.SARVAM_API_KEY }); let right = 0, all = 0, rupees = 0, late = 0;
-const mine = { mind: async (...a) => { const r = await service.mind(...a); rupees += r.rupees; return r; } }, list = (process.argv[2] === 'fresh' ? FRESH : TALKS).trim().split('\n'), out = [];
+const paid = (what) => async (...a) => { const r = await service[what](...a); rupees += r.rupees; return r; }, mine = { mind: paid('mind'), ...(process.argv[3] !== 'alone' && { judge: paid('judge') }) }, list = (process.argv[2] === 'fresh' ? FRESH : TALKS).trim().split('\n'), out = [];
 await Promise.all([0, 1, 2].map(async () => {
   for (let i = all++; i < list.length; i = all++) {
     const to = list[i][0] === '+', talk = list[i].slice(2).split(' / ').map((x) => (x.startsWith('> ') ? { who: 'Beram', text: x.slice(2) } : { who: 'counter', text: x })), language = alphabet(talk[0].text), shop = openShop({ ...kind, name: 'Sri Lakshmi', language, upi: 's@upi', date: '2026-12-26' }), t = Date.now();

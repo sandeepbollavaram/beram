@@ -1,0 +1,20 @@
+// What stands on the box, on the owner's page and on the paper.
+export default {
+  name: 'English', letter: 'En',
+  box: {
+    hint: ['Touch the box and talk as you always do', 'or type here'], enough: 'Enough listening for today. Please type.', to: 'Sarvam AI writes down what you say, and may keep it', deaf: 'I cannot listen here yet. Please type below.',
+    pay: 'Pretend to pay', again: 'Please say that once more', away: 'Waiting for the internet…', mine: 'My shop',
+    film: 'The film', owner: 'Scan with the owner\'s phone', wait: 'One moment…',
+  },
+  owner: {
+    paper: 'Photo of a supplier\'s bill', market: 'Market list', reading: 'Reading…', unread: 'I could not read that. Please go a little closer.', tell: 'Speak', share: 'Send', into: 'Put into stock',
+    trial: 'This is still a trial. Please keep your own accounts as well.', paint: 'Name of your shop', kinds: ['Vegetables', 'Kirana', 'Something else'], scan: 'Scan your QR code', keep: 'The number of your shop', lost: 'If the phone is lost, this is the key. The box has printed it for you as well.', knock: 'Another phone wants to come in', let: 'Let it in',
+    no: 'No', ask: 'Please say yes on the owner\'s phone', phone_lost: 'Is that phone lost? Type the number of the shop', wrong: 'Not this number', shut: 'This phone has no key. Hold the knob of the box for a second and scan the code.', look: 'Look at a sample shop', day: 'Today', goods: 'Goods',
+    book: 'Account book', back: 'Back of the box', cash: 'cash', phone: 'phone', owed: 'account', given: 'Given away in bargaining', price: 'Price', stock: 'Stock',
+    floor: 'Never below', paid: 'Paid back', remind: 'Remind', gone: 'Take away', fresh: 'Something new', name: 'Name of the shop', speaks: 'Speaks', bargains: 'Bargains by itself',
+    chats: 'Chats with customers', waits: 'Waits 3 seconds before a bill', tie: 'Connect the phone', counter: 'Put it on the counter', own: 'Open your own shop', open: 'Open', save: 'Done', hint: 'Say "tomato 45"',
+    parts: ['Ear', 'Mind', 'Voice', 'Memory'], letter: (n, shop, sum) => `Dear ${n}, your account at ${shop} stands at ₹${sum}. Please pay when you can. Thank you.`,
+  },
+  bill: ['Total', 'Less', 'Cash', 'Account', 'Thank you, come again'],
+  number: ['The number of your shop', 'If the phone is lost, this is the key.', 'Keep it.'],
+};

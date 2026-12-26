@@ -68,7 +68,11 @@ export function counters({ rooms, state = null }) {
       return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, own: named(plan), did, saved };
     },
     /** A button, or the owner's page. */
-    async press(id, facts, { by = null, k = null } = {}) { const { after, plan, saved } = await write(id, () => ({ by, ...(k && { k }), facts })); return { text: plan && say(plan, after.language), language: after.language, own: named(plan), saved }; },
+    async press(id, facts, { by = null, k = null, service = null } = {}) {
+      const had = new Set(rooms.look(id)?.goods.map((g) => g.id)), { after, plan, saved } = await write(id, () => ({ by, ...(k && { k }), facts }));
+      if (service && facts.some((f) => f.do === 'new')) (async () => { for (const g of after.goods.filter((x) => !had.has(x.id))) await christen(id, g, service); })().catch(console.error);
+      return { text: plan && say(plan, after.language), language: after.language, own: named(plan), saved };
+    },
     /** The shop has just opened under its own name. */
     open: (id) => { show(id, rooms.look(id)); },
     /** The server was away: a bill that was about to close still does. */

@@ -1,7 +1,7 @@
 // English, as it is mixed into every Indian language at a counter. The words in Telugu letters are what a Telugu ear writes
 // when somebody speaks English: they stand for their sound, గివ్ is "give".
 export default {
-  code: 'en', speech: 'en-IN', name: 'English',
+  code: 'en', english: 'English', speech: 'en-IN', name: 'English',
   numbers: { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, 'ఎలెవెన్': 11, 'థర్టీన్': 13, 'ఫోర్టీన్': 14, 'సిక్స్టీన్': 16, 'సెవెన్టీన్': 17, 'ఎయిటీన్': 18, 'నైన్టీన్': 19 },
   hundreds: { hundred: 100 },
   thousands: { thousand: 1000 },

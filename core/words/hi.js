@@ -5,7 +5,7 @@ const upTo99 = `एक दो तीन चार पाँच छह सात 
 इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे`.trim().split(/\s+/);
 
 export default {
-  code: 'hi', speech: 'hi-IN', name: 'हिन्दी',
+  code: 'hi', english: 'Hindi', speech: 'hi-IN', name: 'हिन्दी',
   numbers: { ...Object.fromEntries(upTo99.map((word, i) => [word, i + 1])), 'छः': 6, 'छे': 6, 'पन्द्रह': 15 },
   hundreds: { 'सौ': 100 },
   thousands: { 'हज़ार': 1000 },

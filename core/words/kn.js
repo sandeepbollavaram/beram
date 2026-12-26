@@ -5,7 +5,7 @@ const tails = { 'ತ್ತು': 0, 'ತ್ತೊಂದು': 1, 'ತ್ತೆರ�
 const numbers = { ...ones, 'ಹತ್ತು': 10, 'ಹನ್ನೊಂದು': 11, 'ಹನ್ನೆರಡು': 12, 'ಹದಿಮೂರು': 13, 'ಹದಿನಾಲ್ಕು': 14, 'ಹದಿನೈದು': 15, 'ಹದಿನಾರು': 16, 'ಹದಿನೇಳು': 17, 'ಹದಿನೆಂಟು': 18, 'ಹತ್ತೊಂಬತ್ತು': 19, ...Object.fromEntries(Object.entries(tens).flatMap(([t, n]) => Object.entries(tails).map(([x, m]) => [t + x, n + m]))) };
 
 export default {
-  code: 'kn', speech: 'kn-IN', name: 'ಕನ್ನಡ', numbers,
+  code: 'kn', english: 'Kannada', speech: 'kn-IN', name: 'ಕನ್ನಡ', numbers,
   prices: Object.fromEntries(Object.entries({ ...numbers, 'ನೂರು': 100 }).filter(([w]) => w.endsWith('ು')).flatMap(([w, n]) => [[`${w.slice(0, -1)}ಕ್ಕೆ`, n], [`${w.slice(0, -1)}ಕ್ಕೇ`, n]])),
   hundreds: { 'ನೂರು': 100, 'ನೂರ': 100, 'ಇನ್ನೂರು': 200, 'ಇನ್ನೂರ': 200, 'ಮುನ್ನೂರು': 300, 'ಮುನ್ನೂರ': 300, 'ಐನೂರು': 500, 'ಐನೂರ': 500 },
   thousands: { 'ಸಾವಿರ': 1000 },

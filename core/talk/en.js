@@ -1,0 +1,12 @@
+// What Beram says.  {g} product  {p} price  {n} sum  {a} amount  {x} name
+export default {
+  price: ['{g} is {p} rupees a kilo.', '{p} rupees a kilo.'], priceEach: ['{g} is {p} rupees.'], out: ['No {g} today, I am sorry.'], counter: ['All right, {p} for you.', 'I can do {p}.'], firm: ['Not below {p}, sorry.', '{p} is my last price.'],
+  deal: ['Okay, {p} rupees. How much would you like?'], dealt: ['Okay, {p} rupees.'], much: ['How much would you like?'], added: ['{a} {g}, {n} rupees. Anything else?', 'That is {n} rupees. What else?'], sofar: ['{n} rupees so far. What else?'],
+  dropped: ['Okay, no {g}.'], total: ['{n} rupees in total.', 'That makes {n} rupees. Please scan the code.'], check: { cash: '{n} rupees, cash.', phone: '{n} rupees, by phone.', book: '{n} rupees, on the account of {x}.' }, sure: 'Is that right?', whose: ['Whose name shall I write?'],
+  thanks: ['Thank you, come again.'], stopped: ['All right, I stopped.'], fresh: ['{g}: new here, {p} rupees. Noted.'], howmuch: ['What does {g} cost?'], strange: ['We have no {x}, sorry.'],
+  which: ['Which one: {x}?'], stock: ['{a} {g} came in, noted.'], tag: ['{g} is {p} from now on.'], floor: ['I will not go below {p} for {g}.'], gone: ['No more {g}, noted.'],
+  undone: ['Taken back.'], person: ['{x} is in the account book.'], back: ['{x} paid {p}, {n} still open.'], clear: ['{x} owes nothing now.'], owes: ['{x} owes {n} rupees.'],
+  nothing: ['{x} owes nothing.'], opened: ['Welcome to {x}! Talk as you always do, and I write the bill.'], today: ['{a} bills today, {n} rupees.'], left: ['{a} {g} left.'], settled: ['{n} rupees have arrived. Thank you.'],
+  waiting: ['One moment, I am looking whether it has arrived.'], late: ['{n} rupees have not arrived yet.'], other: ['{p} rupees have arrived. The bill is {n}.'], arrived: ['{n} rupees have arrived.'], roundOk: ['Okay, make it {n}.'],
+  roundNo: ['Sorry, it is {n} rupees.'], and: 'or', half: { '1': 'one kilo of', '0.25': 'a quarter kilo of', '0.5': 'half a kilo of', '1.5': 'one and a half kilos of' }, units: { kg: 'kilos of', litre: 'litres of', bunch: 'bunches of', dozen: 'dozen', piece: '', packet: 'packets of' },
+};

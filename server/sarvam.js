@@ -1,4 +1,4 @@
-// The only file that knows Sarvam's addresses. Four things are used, each while it is still being made, and each has a
+// The only file that knows Sarvam's addresses. These are used, each while it is still being made, and each has a
 // spare that steps in by itself:
 //
 //   ear    Saaras writes down what is said, word by word, while somebody speaks. If its live line stays silent, the
@@ -6,6 +6,9 @@
 //   mind   Sarvam-105B (the one for conversations) says what an unusual sentence means. When it is busy or slow, a second
 //          model of Sarvam's Token Factory answers; it has a limit of its own
 //   names  Sarvam Translate checks what a new product is called in the other languages. Mayura is its spare
+//   judge  Sarvam Prism decides: was that said to the shop? A yes or no with its probability, in a tenth of a second
+//   paper  Document AI reads the photo of a supplier's bill
+//   list   Dictate makes a clean market list of what the owner says, without the "no, no, forty"
 //   voice  Bulbul speaks, and starts before the sentence is finished. If it does not, the older Bulbul does
 
 const HOST = 'api.sarvam.ai';
@@ -14,7 +17,7 @@ const MINDS = ['sarvam-105b-conversations', 'gemma4'];
 const EARS = ['saaras:v4', 'saaras:v3'], VOICES = [{ model: 'bulbul:v4-flash' }, { model: 'bulbul:v3', speaker: 'shubh' }];
 const PATIENCE = { spare: 2500, slow: 600, mind: 2500, voice: 2500, dial: 5000, write: 4000, rest: Infinity }; // milliseconds. spare: so long after the last word the live line is given up. slow: then the second mind is asked as well. rest: after so long without a word the ear hangs up, and calls again with the next one
 const STALE = 12_000; // what was said before a longer break is not a sale any more
-export const PRICE = { second: 0.49 / 60, letter: 2 / 1000, asked: 10 / 1e6, told: 25 / 1e6 }; // rupees, December 2026
+export const PRICE = { second: 0.49 / 60, letter: 2 / 1000, asked: 10 / 1e6, told: 25 / 1e6, judged: 4 / 1e6, page: 1, dictated: 0.5 / 60 }; // rupees, December 2026
 export const VOICE_RATE = 22_050;
 
 /** 16 kHz, 16 bit, mono, as a file. */
@@ -115,6 +118,30 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
         return { text: found.trim().replace(/[.।]+$/, ''), rupees: text.length * PRICE.letter };
       } catch (e) { last = e; }
       throw last;
+    },
+
+    /** Which of these is it? options: { name: what it means } -> { odds: { name: 0 … 1 }, rupees } */
+    async judge(state, instructions, options) {
+      const res = await request(`${http}/v2/systemone`, { method: 'POST', headers, signal: AbortSignal.timeout(wait.mind), body: JSON.stringify({ model: 'sarvam-prism', state, questions: { it: { type: 'choice', instructions, criteria: options } } }) });
+      if (!res.ok) throw new Error(`sarvam-prism answered ${res.status}`); const { answers, usage } = await res.json();
+      return { odds: answers.it.probabilities, rupees: (usage?.input_tokens ?? 0) * PRICE.judged };
+    },
+
+    /** A photo of a paper -> { found, rupees }, in the shape of the schema. It takes some seconds. */
+    async paper(photo, type, schema, language, { pause = 1200, most = 45_000 } = {}) {
+      const form = new FormData(), ask = async (path, how = {}) => { const res = await request(`${http}/doc-ai/v1/job/${path}`, { headers: { 'api-subscription-key': key }, signal: AbortSignal.timeout(20_000), ...how }); if (!res.ok) throw new Error(`Document AI answered ${res.status}`); return res.json(); };
+      form.append('file', new Blob([photo], { type }), `paper.${type.split('/')[1]}`); form.append('schema', JSON.stringify(schema)); form.append('auto_orient', 'true'); form.append('language', language);
+      const { job_id: job } = await ask('extract', { method: 'POST', body: form }), until = Date.now() + most; let state;
+      do { await new Promise((r) => { setTimeout(r, pause); }); ({ status: state } = await ask(`${job}/status`)); } while (!['completed', 'partially_completed', 'failed', 'rejected'].includes(state) && Date.now() < until);
+      if (!state.endsWith('completed')) throw new Error(`Document AI: ${state}`);
+      return { found: (await ask(`${job}/results`)).result, rupees: PRICE.page };
+    },
+
+    /** What somebody has said into their phone, as they would have written it. sound: 16 kHz, 16 bit, at most 30 seconds -> { text, rupees } */
+    async dictate(sound, language, rules, terms = []) {
+      const form = new FormData(); form.append('file', new Blob([wav(sound)], { type: 'audio/wav' }), 'list.wav'); form.append('language_code', language); form.append('style', JSON.stringify({ preset: 'clean', rules })); if (terms.length) form.append('vocabulary', JSON.stringify(terms.slice(0, 100).map((word) => ({ word }))));
+      const res = await request(`${http}/v2/dictate`, { method: 'POST', headers: { 'api-subscription-key': key }, signal: AbortSignal.timeout(20_000), body: form }); if (!res.ok) throw new Error(`Dictate answered ${res.status}`);
+      return { text: (await res.json()).text, rupees: (sound.length / 32_000) * PRICE.dictated };
     },
 
     /** The sound of a sentence, piece by piece: 16 bit, mono, VOICE_RATE. */

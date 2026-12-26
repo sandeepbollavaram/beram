@@ -39,7 +39,9 @@ npx wrangler deploy
 ![The way of a sentence. Somebody says "give me two kilos". Saaras writes it down word by word, the rules make "tomato, 2 kg" of it, the journal gets a new line, Bulbul answers 0.8 seconds after the last word. The owner's phone reports the money, and the bill comes out. In orange: what steps in when a part fails](docs/how.webp)
 
 - **Everything is live.** The bill changes while somebody is still speaking, in pencil. When the sentence is over it turns to ink.
-- **It talks like a shopkeeper.** "Good morning", "what goes into a sambar?", "do you remember me?" get an answer, in the language of the question; a mother who calls her child does not. Thirty new lines, written before the test: 30 of 30 at the first try; the list before it had taught it to be quiet, 22 of 30 ([sim/chat.js](sim/chat.js)). A chat can never touch the bill, and an answer with a number, a price or goods that are not on the shelf is thrown away ([server/chat.js](server/chat.js)).
+- **It talks like a shopkeeper, and knows when to be quiet.** "Good morning", "what goes into a sambar?" get an answer, in the language of the question; a mother who calls her child does not. Sarvam Prism judges in a tenth of a second to whom something was said, and only then Sarvam-105B is asked for an answer. 60 sentences in five languages: 57 right, and not one time it talked into somebody else's talk ([sim/chat.js](sim/chat.js)). A chat can never touch the bill, and an answer with a number, a price or goods that are not on the shelf is thrown away ([server/chat.js](server/chat.js)).
+- **A photo fills the shelf.** The owner takes a picture of the supplier's bill, Document AI reads it, and Beram finds its own goods in it: "ఉల్లిగడ్డ, 1 bag (50 kg)" are fifty kilos of onions. The owner sees every row and says yes; the price on that paper is what the owner has paid, so it never becomes the price of the shop ([server/paper.js](server/paper.js)).
+- **Tomorrow's market list is spoken.** "Two bags of onions, tomatoes thirty, no, forty kilos." Dictate writes the list as it was meant, with forty.
 - **Two opinions on every new name.** When the owner says "ten kilos of beetroot came", Sarvam-105B names it in all languages and Sarvam Translate checks it: the English word has to lead back to what the owner said (బీరకాయ is a ridge gourd, no cucumber), and every other name has to be confirmed. Of 54 names 4 were wrong before; now none is, and 11 are left out: there Beram writes the owner's own word in the other letters.
 - **One ear for five languages.** Telugu, Hindi, Tamil, Kannada and English, mixed as people mix them. The alphabets of India were built alike, and an ear that listens in Telugu writes Hindi words in Telugu letters. So a word gets one key, whatever letters it is written in ([core/letters.js](core/letters.js)). Beram answers in the language it was spoken to.
 - **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to ([core/shop.js](core/shop.js)). So "undo" crosses out a line, and every line of a bill knows the sentences it came from.
@@ -55,6 +57,9 @@ npx wrangler deploy
 | **Sarvam-105B** | understands what people mean when they do not talk in commands |
 | **Bulbul** | speaks, and starts before its sentence is finished |
 | **Sarvam Translate** (Mayura is its spare) | checks what a new product is called in the other languages, so that no wrong name gets onto a bill |
+| **Sarvam Prism** | judges whether something was said to the shop, to the family or into a phone |
+| **Document AI** | reads the photo of a supplier's bill, for the stock |
+| **Dictate** | writes the owner's market list, as it was meant |
 | **Token Factory** | Gemma, the second mind when the first one is slow or has overlooked something |
 
 ```

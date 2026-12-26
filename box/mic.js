@@ -127,3 +127,11 @@ export class Mic {
     this.reviving = false;
   }
 }
+/** Everything that is said until stop(), and no longer than `most` seconds: a spoken list. -> { stop(): the sound, 16 bit; over: a promise } */
+export async function record({ most = 28, level = () => {} } = {}) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }), context = new AudioContext({ sampleRate: RATE }), parts = []; let size = 0, end;
+  const over = new Promise((r) => { end = r; }), stop = () => { stream.getTracks().forEach((t) => t.stop()); context.close().catch(() => {}); const all = new Int16Array(size); let at = 0; for (const p of parts.splice(0)) for (const x of p) all[at++] = Math.max(-1, Math.min(1, x)) * 32767; end(all.buffer); };
+  await context.audioWorklet.addModule('/worklet.js'); context.resume(); const node = new AudioWorkletNode(context, 'sound', { numberOfOutputs: 0 });
+  node.port.onmessage = ({ data }) => { parts.push(data); size += data.length; level(Math.min(1, Math.max(0, (loudness(data.slice(0, FRAME).reduce((a, x) => a + x * x, 0)) + 55) / 40))); if (size > most * RATE) stop(); }; context.createMediaStreamSource(stream).connect(node);
+  return { stop, over };
+}

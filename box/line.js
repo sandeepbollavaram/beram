@@ -89,6 +89,8 @@ export class Line {
   }
   /** Samples from -1 to 1, sent as 16 bit. */
   sound(samples) { const out = new Int16Array(samples.length); for (let i = 0; i < samples.length; i++) out[i] = Math.max(-1, Math.min(1, samples[i])) * 32767; this.send(out.buffer); }
+  /** A photo or a recording, in pieces. -> false if nobody is on the line now */
+  bring(what, type, bytes) { const s = this.socket; if (!s) return false; s.send(JSON.stringify({ t: 'bring', what, type })); for (let i = 0; i < bytes.byteLength; i += 100_000) s.send(bytes.slice(i, i + 100_000)); s.send(JSON.stringify({ t: 'brought' })); return true; }
   /** Another language: a new sample shop. */
   anew(language) { this.language = language; this.shop = {}; this.name = null; this.kept = []; this.speaking = null; const old = [this.socket, this.next]; this.socket = this.next = null; for (const s of old) s?.close(); this.dial(); }
   close() { clearInterval(this.watch); for (const s of [this.socket, this.next]) if (s) { s.onclose = null; s.close(); } this.socket = this.next = null; }
