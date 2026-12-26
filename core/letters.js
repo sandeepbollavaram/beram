@@ -46,8 +46,8 @@ export const loose = (heard) => heard.toLowerCase()
   .replace(/ai(?=.)/g, 'e').replace(/au(?=.)/g, 'o').replace(/uv(?=[aeio])/g, 'u').replace(/([kgcjtdpbs])h/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/(?<=.)a$/, '');
 
 /** "దో కిలో ప్యాజ్" -> "दो किलो प्याज": the words of one language, back in its own letters. */
-export function rewrite(text, language) {
-  const to = BLOCKS[language];
+export function rewrite(text, wanted) {
+  const language = wanted === 'mr' ? 'hi' : wanted, to = BLOCKS[language]; // Marathi writes like Hindi
   if (!to) return text;
   const long = { 0x0e: 0x0f, 0x12: 0x13, 0x46: 0x47, 0x4a: 0x4b }; // Hindi writes no short e and o
   const hard = { 0x16: 0x15, 0x17: 0x15, 0x18: 0x15, 0x1b: 0x1a, 0x1d: 0x1c, 0x20: 0x1f, 0x21: 0x1f, 0x22: 0x1f, 0x25: 0x24, 0x26: 0x24, 0x27: 0x24, 0x2b: 0x2a, 0x2c: 0x2a, 0x2d: 0x2a, 0x0b: 0x07, 0x43: 0x3f, 0x03: null }; // Tamil writes one letter for k and g, for t and d, for p and b

@@ -7,6 +7,7 @@ import { first as firstSlip, Paper, printed } from './paper.js';
 import ALL from './words/all.js';
 
 const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show'), words = $('.words'), chalk = $('.chalk'), paper = new Paper($('.bill')), input = $('.type input'), phone = $('.phone');
+$('.tongues').append(...Object.entries(ALL).map(([l, w]) => { const b = document.createElement('button'); b.dataset.l = b.lang = l; b.textContent = w.letter; b.title = w.name; b.setAttribute('aria-label', w.name); return b; }));
 const say = (what, l = view?.language) => (ALL[l] ?? ALL.te).box[what];
 const el = (tag, className, ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.filter((x) => x !== null && x !== undefined && x !== false)); return e; };
 let deaf = false, slip = false, view = null, maybe = null, done = null, quiet = 0, saying = '', stood = ['', false], door = 0;
@@ -54,7 +55,7 @@ const line = new Line({
   ready: () => { if (mic.open) line.send({ t: 'listen' }); if (scene.classList.contains('lost')) { mark('lost', false); write(...stood); } },
   away: () => { mark('lost', true); mark('busy', false); tell('away'); },
   shop: () => { if (door) { clearTimeout(door); door = 0; } }, // the code on the screen has done its work
-  view: ({ view: next }) => { const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = say('hint', view.language)[1]; document.querySelectorAll('.tongues button').forEach((b) => b.classList.toggle('now', b.dataset.l === view.language)); $('.yours').textContent = say('mine', view.language); $('.movie').textContent = say('film', view.language); $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = !view.sample; draw(); print().catch(console.error); },
+  view: ({ view: next }) => { const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = say('hint', view.language)[1]; document.querySelectorAll('.tongues button').forEach((b) => { b.classList.toggle('now', b.dataset.l === view.language); if (b.dataset.l === view.language) b.parentNode.scrollTo({ left: b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + b.offsetWidth / 2 }); }); $('.yours').textContent = say('mine', view.language); $('.movie').textContent = say('film', view.language); $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = !view.sample; draw(); print().catch(console.error); },
   words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise

@@ -229,6 +229,7 @@ export function hear(text, now, shelf) {
   if (!goods.length && !amounts.size && (say.has('code') || say.has('phone') || say.has('total'))) return done([{ do: 'code', ...(say.has('phone') && { way: 'phone' }) }]);
 
   if (say.has('if') && amounts.size && say.has('ask')) return done([...amounts.keys()].map((id) => ({ do: 'cheaper', good: id })), false); // "and if I take five kilos?"
+  const again = list.findIndex((p) => p.is?.has('again')); if (again >= 0 && list[again + 1]?.k === 'amount' && list[again + 2]?.k !== 'good') say.add('more'); // ଆଉ is "and", and "one kilo more"
   const lower = say.has('less') && !list.some((p) => p.is?.has('ask') && !p.is.has('noun') && !p.is.has('less')); // "reduce the price" does not ask for it
   if (say.has('ask') && !lower && !amounts.size && !(prices.size && goods.length && !question && !say.has('offer'))) { // "tomatoes, price fifty" asks nothing
     const named = goods.length ? about : now.topic && !strange.length && share === 1 ? [now.topic] : [];

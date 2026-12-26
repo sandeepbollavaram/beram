@@ -48,7 +48,7 @@ export function counters({ rooms, state = null }) {
 
   /** A new product gets its names in the other languages, while the talk goes on. If nobody can say them now, then later. */
   async function christen(id, g, service, tries = 0) {
-    const [[own, said]] = Object.entries(g.names), found = await names(said, service).catch((e) => { if (tries < 4) setTimeout(() => christen(id, g, service, tries + 1).catch(console.error), 5000 * 6 ** tries).unref?.(); else console.error(e.message); return null; }); if (!found || !rooms.look(id)) return;
+    const [[own, said]] = Object.entries(g.names), found = await names(said, service, own).catch((e) => { if (tries < 4) setTimeout(() => christen(id, g, service, tries + 1).catch(console.error), 5000 * 6 ** tries).unref?.(); else console.error(e.message); return null; }); if (!found || !rooms.look(id)) return;
     const { names: all, also } = found;
     const { after, entry } = await rooms.write(id, (now) => { const it = now.goods.find((x) => x.id === g.id); return it && Object.keys(all).length ? { by: 'beram', facts: [{ do: 'good', value: { ...it, names: { ...all, [own]: said }, also: [...new Set([...(it.also ?? []), ...(all[own] && all[own] !== said ? [all[own]] : []), ...also])] } }] } : null; });
     if (entry) show(id, after);

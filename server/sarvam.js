@@ -62,7 +62,7 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
       /** Nobody has said anything for a while: hang up. What comes next is kept until the new line stands, so nothing is lost. */
       const rest = () => { clearTimeout(nap); if (wait.rest < Infinity) nap = setTimeout(() => { if (talk || open.length || !line) return; const s = line; clearInterval(beat); line = null; ready = false; sent = []; try { s.send('{"event":"end"}'); } catch { /* it was not open yet */ } s.close(); }, wait.rest); };
       const dial = () => {
-        const ask = new URLSearchParams({ model: EARS[0], stream_type: 'fast', endpointing: 'manual', sample_rate: '16000', encoding: 'linear16', language_code: language });
+        const ask = new URLSearchParams({ model: EARS[0], stream_type: 'fast', endpointing: 'manual', sample_rate: '16000', encoding: 'linear16', language_code: language === 'od-IN' ? 'or-IN' : language }); // the live ear knows Odia by another name
         if (hints.length) ask.set('keyterms', JSON.stringify(hints));
         const s = line = new Socket(`ws${secure ? 's' : ''}://${host}/speech-to-text-realtime/ws?${ask}`, { headers: { 'api-subscription-key': key } }), late = setTimeout(() => { if (!ready) s.close(); }, wait.dial);
         s.onmessage = ({ data }) => {

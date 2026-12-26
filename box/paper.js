@@ -3,7 +3,7 @@
 import { amountOf, nameOf } from '/core/say.js';
 import ALL from './words/all.js';
 
-const WIDE = 384, EDGE = 14, FONT = "'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', 'Anek Kannada', sans-serif";
+const WIDE = 384, EDGE = 14, FONT = "'Anek Latin', 'Anek Telugu', 'Anek Devanagari', 'Anek Tamil', 'Anek Kannada', 'Anek Malayalam', 'Anek Gujarati', 'Anek Bangla', 'Anek Gurmukhi', 'Anek Odia', sans-serif";
 const WORDS = Object.fromEntries(Object.entries(ALL).map(([l, w]) => [l, w.bill])), NUMBER = Object.fromEntries(Object.entries(ALL).map(([l, w]) => [l, w.number]));
 
 /** Rows of a slip: add(left, right, size, weight, more), rule(), gap(high). */

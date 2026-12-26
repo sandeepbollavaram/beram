@@ -185,7 +185,7 @@ function step(shop, f, entry) {
       const small = { g: 'kg', ml: 'litre' }[f.unit], unit = small ?? f.unit ?? 'kg', qty = small ? f.qty / 1000 : f.qty ?? 0;
       if (old) { if (qty) step(shop, { do: 'stock', good: old.id, qty, ...(f.rupees && { rupees: f.rupees }) }, entry); else if (f.rupees) step(shop, { do: 'tag', good: old.id, rupees: f.rupees }, entry); break; }
       let id = idOf(f.name); while (good(id) || id in {}) id += '-2';
-      shop.goods = [...shop.goods, { id, unit, price: f.rupees ?? 0, stock: qty, names: { [alphabet(f.name) ?? shop.language]: f.name }, also: [] }]; shop.topic = id; if (!f.rupees) shop.asked = 'price';
+      shop.goods = [...shop.goods, { id, unit, price: f.rupees ?? 0, stock: qty, names: { [LANGUAGES[shop.language].letters === alphabet(f.name) ? shop.language : alphabet(f.name) ?? shop.language]: f.name }, also: [] }]; shop.topic = id; if (!f.rupees) shop.asked = 'price';
       break;
     }
     // ---------- somebody has ordered by phone, see server/order.js ----------

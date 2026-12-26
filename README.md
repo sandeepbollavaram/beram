@@ -8,7 +8,7 @@
 
 [![A shop counter with tomatoes on a hanging scale, limes, a slate, and the box](film/poster.jpg)](https://beram.bollavaramsandeep.workers.dev/film)
 
-**Try it: [beram.bollavaramsandeep.workers.dev](https://beram.bollavaramsandeep.workers.dev).** Touch the box and bargain in Telugu, Hindi, Tamil, Kannada or English, or type.
+**Try it: [beram.bollavaramsandeep.workers.dev](https://beram.bollavaramsandeep.workers.dev).** Touch the box and bargain, or type. It understands and speaks eleven languages: Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Gujarati, Bengali, Punjabi, Odia and English.
 
 [The same with sound, 36 seconds](https://beram.bollavaramsandeep.workers.dev/talk.mp4), filmed on the public page. The voices of the customer and the owner are computer voices.
 
@@ -44,7 +44,7 @@ npx wrangler deploy
 - **Tomorrow's market list is spoken.** "Two bags of onions, tomatoes thirty, no, forty kilos." Dictate writes the list as it was meant, with forty.
 - **The phone answers itself.** A voice agent takes the order in the caller's language, and passes on the caller's own words. It knows no price: the rules of the shop read the words, as they do at the counter, and the agent reads out what comes back. Beram writes nothing down at a price that the caller has not heard. In the shop, one tap makes the order the bill ([server/order.js](server/order.js)).
 - **Two opinions on every new name.** When the owner says "ten kilos of beetroot came", Sarvam-105B names it in all languages and Sarvam Translate checks it: the English word has to lead back to what the owner said (బీరకాయ is a ridge gourd, no cucumber), and every other name has to be confirmed. Of 54 names 4 were wrong before; now none is, and 11 are left out: there Beram writes the owner's own word in the other letters.
-- **One ear for five languages.** Telugu, Hindi, Tamil, Kannada and English, mixed as people mix them. The alphabets of India were built alike, and an ear that listens in Telugu writes Hindi words in Telugu letters. So a word gets one key, whatever letters it is written in ([core/letters.js](core/letters.js)). Beram answers in the language it was spoken to.
+- **Eleven languages, and one ear for those that mix.** Telugu, Hindi, Tamil, Kannada and English are heard together, mixed as people mix them. The alphabets of India were built alike, and an ear that listens in Telugu writes Hindi words in Telugu letters. So a word gets one key, whatever letters it is written in ([core/letters.js](core/letters.js)). Malayalam, Gujarati, Bengali, Punjabi and Odia each stand behind their own letters: নুন is salt in Bengali and must never touch నూనె, the Telugu oil. Marathi and Hindi share theirs, so the shop's own language is asked first. A language is four files: what is heard, what is said, what stands on the box, and invented people who test it. Beram answers in the language it was spoken to.
 - **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to ([core/shop.js](core/shop.js)). So "undo" crosses out a line, and every line of a bill knows the sentences it came from.
 - **A model never makes a number.** The rules read every sentence first ([core/hear.js](core/hear.js)). What they do not know every word of goes to a language model, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
 - **"He gave the money"** closes the bill after three seconds in which anybody can say no. **"I have paid"** waits until the owner's phone has reported the sum ([docs/payments.md](docs/payments.md)).
@@ -112,7 +112,7 @@ A plate of 15 mm, a small foot with the printer in it, one plug. It is drawn, ch
 
 ## Is it right?
 
-Every number from 1 to 199 (Tamil and Kannada: to 99), in five languages and with everything that can hang on it ("for thirty-eight", "ముప్పై ఎనిమిదికి ఇస్తారా?"), is read in each test run.
+Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other eight languages, with everything that can hang on it ("for thirty-eight", "ముప్పై ఎనిమిదికి ఇస్తారా?"), is read in each test run.
 
 `node sim/play.js 1000` plays invented mornings: customers who bargain, take three things in one breath and change their minds, and an owner in between. Whoever invents a story knows its end, so every bill, price, stock and debt can be checked. On 25 December 2026: 10,000 mornings, 151,000 sentences, no mistake, with the rules alone. That only shows that the arithmetic of a talk is right. The sentences are ours, put together by chance; real people will find others.
 
@@ -129,7 +129,12 @@ Every number from 1 to 199 (Tamil and Kannada: to 99), in five languages and wit
 | 7, the same with new sentences, to see whether the repair was real | 24 | 23 (96 %) | 24 |
 | 8, "that's all, how much?", and what only sounds like it (rules alone) | 22 | 9 (41 %) | 22 |
 | 9, the same with new sentences (rules alone) | 16 | 15 (94 %) | 15 |
-| Kannada, begun on 26 December (rules alone) | 24 | 19 (79 %) | 23 |
+| Kannada, begun on 26 December (rules alone) | 24 | 19 (79 %) | 24 |
+| Malayalam, Gujarati | 24 each | 19 each (79 %) | 24 |
+| Bengali, Punjabi | 24 each | 21 each (88 %) | 24 |
+| Odia, Marathi | 24 each | 22 and 23 (94 %) | 24 |
+
+The six youngest lists were also spoken by Bulbul and written down by Saaras: 140 of 144 sentences keep their meaning on the way through voice and ear.
 
 The third list was also spoken, by forty computer voices in shops with echo, traffic, mixers and neighbours: 48 of 64 right at the first try, the whole way from sound to meaning, and 62 now ([sim/spoken.js](sim/spoken.js)). When a Telugu shop hears the Hindi, Tamil and English ones, its ear writes them down as they sound ("థైలీ దే దోగి క్యా"): 25 of 33 at first, 30 now.
 
@@ -149,4 +154,5 @@ The last line is the honest one: nobody had heard these sentences before. The bi
 - A private trial version was built on 23 and 24 December 2026, to learn how live speech recognition behaves at a counter. It is not public. All code here is written new from 25 December on.
 - The box on the page is a picture of our 3D model with a living screen in it. There is no device yet.
 - Nobody has sold anything with it yet. No real shop, no real payment, and the loud shops were made by a computer: all of that is still to come this week.
+- Seven of the eleven languages began on 26 December. Their words were written without a native speaker at the table, checked by voices, translations and invented customers. If something sounds odd in yours, please tell us.
 - The sample shop, its name and its prices are made up.
