@@ -61,7 +61,7 @@ export async function screen(view, { why = null } = {}) {
 export const pressed = (keys, x, y) => keys.find(([a, b, w, h]) => x >= a - 6 && x < a + w + 6 && y >= b - 6 && y < b + h + 6)?.[4] ?? null;
 
 /** The first slip of a new shop: whoever has lost the owner's phone comes in again with this number. */
-export async function numberSlip({ name, number }) { const to = new Picture(384, 300), logo = picture(FIGURES.logo); middle(to, logo, 4, INK); middle(to, set(inLatin(name ?? '').slice(0, 24)), 142, INK); middle(to, set(String(number).replace(/(\d{4})(?=\d)/g, '$1 '), 'big'), 180, INK); for (let i = 0; i < to.dots.length; i++) to.dots[i] = to.dots[i] > 1 ? 1 : 0; return to; }
+export async function numberSlip({ name, number, code }) { const to = new Picture(384, 300), logo = picture(FIGURES.logo); middle(to, logo, 4, INK); middle(to, set(inLatin(name ?? '').slice(0, 24)), 142, INK); middle(to, set(String(number).replace(/(\d{4})(?=\d)/g, '$1 '), 'big'), 180, INK); if (code) middle(to, set(code, 'small'), 262, INK); for (let i = 0; i < to.dots.length; i++) to.dots[i] = to.dots[i] > 1 ? 1 : 0; return to; }
 
 /** The bill for a printer with 384 dots. at: milliseconds. Only paper and ink. */
 export async function slip(view, { at = Date.now() } = {}) {

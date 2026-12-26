@@ -241,7 +241,7 @@ function step(shop, f, entry) {
     case 'out': change(f.good, { stock: 0 }); break;
     case 'good': shop.goods = shop.goods.some((g) => g.id === f.value.id) ? shop.goods.map((g) => (g.id === f.value.id ? { ...g, ...f.value } : g)) : [...shop.goods, f.value]; break;
     case 'gone': shop.goods = shop.goods.filter((g) => g.id !== f.id); shop.bill.lines = shop.bill.lines.filter((l) => l.good !== f.id); break;
-    case 'settings': { const { name, language, upi: id, ...rest } = f.value; Object.assign(shop, name && { name }, language && { language }, (id === '' || (id && isUpiId(id))) && { upi: id }); Object.assign(shop.settings, rest); break; }
+    case 'settings': { const { name, language, upi: id, ...rest } = f.value; Object.assign(shop, name && { name }, language && { language }, (id === '' || (id && isUpiId(id))) && { upi: id, ...(shop.upi && shop.upi !== id && { was: { upi: shop.upi, at: entry.at } }) }); Object.assign(shop.settings, rest); break; }
     default: break;
   }
 }

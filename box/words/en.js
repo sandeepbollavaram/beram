@@ -17,6 +17,7 @@ export default {
     book: 'Account book', back: 'Back of the box', cash: 'cash', phone: 'phone', owed: 'account', given: 'Given away in bargaining', price: 'Price', stock: 'Stock',
     cost: 'Bought at', margin: 'Margin %', intake: 'Stock-in at the box', floor: 'Never below', paid: 'Paid back', remind: 'Remind', gone: 'Remove', fresh: 'Something new', name: 'Name of the shop', speaks: 'Speaks', bargains: 'Bargains by itself',
     chats: 'Chats with customers', waits: 'Waits 3 seconds before a bill', tie: 'Connect the phone', counter: 'Put it on the counter', own: 'Open your own shop', open: 'Open', save: 'Done', hint: 'Say "tomato 45"',
+    id: 'Shop ID', pin: 'PIN', choose: 'Choose 4 digits. Only with them can the UPI ID be changed.', prove: 'Your PIN, or the number from the first slip', changed: 'The UPI ID has been changed', before: 'Before', simple: 'Please take other digits',
     parts: ['Ear', 'Mind', 'Voice', 'Memory'], letter: (n, shop, sum) => `Dear ${n}, your account at ${shop} stands at ₹${sum}. Please pay when you can. Thank you.`,
   },
   bill: ['Total', 'Less', 'Cash', 'Account', 'Thank you, come again'],

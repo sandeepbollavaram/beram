@@ -12,9 +12,9 @@ async function sheet(sample) {
   return { rows, add: (left, right, size, weight = 500, more = {}) => rows.push({ left, right, font: `${weight} ${size}px ${FONT}`, high: Math.round(size * (size > 30 ? 1.8 : 1.45)), base: size > 30 ? 0.62 : 0.74, ...more }), rule: () => rows.push({ rule: true, high: 16 }), gap: (high) => rows.push({ high }) };
 }
 /** The first slip of a new shop. It is a key: whoever has lost the phone comes in again with it. -> canvas */
-export async function first({ name, number, language }) {
+export async function first({ name, number, code, language }) {
   const [what, key, keep] = NUMBER[language] ?? NUMBER.en, { rows, add, rule, gap } = await sheet(what), middle = { middle: true };
-  gap(52); add(name, null, 33, 800, middle); rule(); gap(10); add(what, null, 23, 700, middle); add(`${number.slice(0, 4)} ${number.slice(4)}`, null, 62, 800, middle); add(key, null, 20, 500, middle); add(keep, null, 20, 700, middle); gap(12); rule(); add('బేరం', null, 34, 800, middle); gap(8); return drawn(rows);
+  gap(52); add(name, null, 33, 800, middle); rule(); gap(10); add(what, null, 23, 700, middle); add(`${number.slice(0, 4)} ${number.slice(4)}`, null, 62, 800, middle); add(key, null, 20, 500, middle); add(keep, null, 20, 700, middle); gap(12); rule(); if (code) add(code, null, 24, 700, middle); add('బేరం', null, 34, 800, middle); gap(8); return drawn(rows);
 }
 /** view: the counter with a closed bill. -> canvas */
 export async function printed(view) {

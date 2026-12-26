@@ -35,14 +35,22 @@ function settings() {
   const { settings: s, health } = books, field = (label, value, save) => { const i = el('input'); i.type = 'text'; i.value = value; i.addEventListener('change', () => save(i)); return el('label', '', el('span', '', label), i); };
   const set = (value) => press({ do: 'settings', value }), turn = (label, on, value) => tap(el('button', `switch ${on ? 'on' : ''}`, label, el('i')), (e) => { e.currentTarget.classList.toggle('on'); set(value); });
   return [
-    field(W.name, books.name, (i) => i.value.trim() && set({ name: i.value.trim() })), field('UPI', books.upi, (i) => (/^$|^[\w.-]{2,}@[a-z][\w.-]+$/i.test(i.value.trim()) ? set({ upi: i.value.trim() }) : i.focus())),
+    books.code && el('p', 'id', el('span', '', W.id), el('b', '', books.code)), field(W.name, books.name, (i) => i.value.trim() && set({ name: i.value.trim() })), field('UPI', books.upi, (i) => { const upi = i.value.trim(); if (upi !== '' && !UPI.test(upi)) i.focus(); else if (books.sample) set({ upi }); else if (upi !== books.upi) { i.value = books.upi; prove(el('p', 'all', el('span', '', 'UPI'), upi || '–'), (proof) => line.send({ t: 'press', by: 'owner', facts: [{ do: 'settings', value: { upi } }], proof })); } }),
+    books.was && Date.now() - books.was.at < 30 * 86_400_000 && el('p', 'was', `${W.before}: ${books.was.upi}`),
     field(W.margin, s.margin ?? '', (i) => (/^\d{0,3}$/.test(i.value.trim()) ? set({ margin: i.value.trim() ? Number(i.value) : null }) : i.focus())), turn(W.intake, s.intake ?? books.sample, { intake: !(s.intake ?? books.sample) }),
     turn(W.speaks, s.voice, { voice: !s.voice }), turn(W.bargains, s.answers === 'always', { answers: s.answers === 'always' ? 'never' : 'always' }), turn(W.chats, s.chat !== false, { chat: s.chat === false }), turn(W.waits, s.check === 'moment', { check: s.check === 'moment' ? 'none' : 'moment' }),
     el('div', 'tongues', ...LETTERS.map(([l, name]) => tap(el('button', l === books.language ? 'now' : '', name), () => set({ language: l })))),
     el('div', 'lights', ...['ear', 'mind', 'voice', 'disk'].map((p, i) => el('span', health[p] ?? 'off', el('i'), W.parts[i]))),
-    books.sample ? tap(el('button', 'do', W.own), () => { close(); scrollTo({ top: 0, behavior: 'smooth' }); board.focus(); }) : tap(el('button', 'do', W.counter), () => line.send({ t: 'door' })), tap(el('button', 'do quiet', W.tie), connect),
-  ];
+    books.sample ? tap(el('button', 'do', W.own), () => { close(); scrollTo({ top: 0, behavior: 'smooth' }); board.focus(); }) : tap(el('button', 'do', W.counter), () => line.send({ t: 'door' })), tap(el('button', 'do quiet', W.tie), connect), !books.sample && tap(el('button', 'do quiet', W.pin), () => choose(null)),
+  ].filter(Boolean);
 }
+
+/** Whoever wants to change where the money goes has to know the PIN, or the number from the first slip. */
+let proven = null; const digits = (more) => Object.assign(el('input'), { type: 'text', inputMode: 'numeric', autocomplete: 'off', ...more });
+function prove(what, send) { const i = digits({ maxLength: 9 }), go = () => { if (/^\d{4}$|^\d{8}$/.test(i.value.replace(/\D/g, ''))) send(i.value.replace(/\D/g, '')); else i.focus(); }; proven = i; show(el('h3', '', W.prove), what, i, tap(el('button', 'do', W.save), go)); i.focus(); }
+/** Four digits of one's own. number: known when the shop has just been opened. */
+function choose(number) { const i = digits({ maxLength: 4, placeholder: '0000' }), old = number ? null : digits({ maxLength: 9 }); proven = old ?? i; show(el('h3', '', W.pin), el('p', '', W.choose), i, old && el('label', '', el('span', '', W.prove), old), tap(el('button', 'do', W.save), () => { if (/^\d{4}$/.test(i.value)) line.send({ t: 'pin', proof: number ?? old.value.replace(/\D/g, ''), pin: i.value }); else i.focus(); })); i.focus(); }
+function refused(why) { sheet.querySelector('.away')?.remove(); sheet.append(el('p', 'away', W[why === 'simple' ? 'simple' : 'wrong'])); if (why !== 'simple' && proven) { proven.value = ''; proven.focus(); } }
 
 /** The shop on the phone. Customers go on calling the number they know, the owner's. When nobody can pick up there, the call goes on to Beram's number, where the agent of the shop answers; see phone/agent.md. */
 function connect() {
@@ -83,7 +91,7 @@ function planned({ note, lines }) {
 let written = () => {};
 
 // ---------- a sheet of paper for one thing ----------
-const show = (...all) => { sheet.replaceChildren(...all); if (!dialog.open) dialog.showModal(); }, done = (...facts) => { if (facts.length) press(...facts); dialog.close(); };
+const show = (...all) => { sheet.replaceChildren(...all.filter(Boolean)); if (!dialog.open) dialog.showModal(); }, done = (...facts) => { if (facts.length) press(...facts); dialog.close(); };
 const more = (label, value, by, save) => { const i = el('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = 0; i.value = value; const step = (d) => { i.value = Math.max(0, Math.round((Number(i.value) + d) * 100) / 100); save(Number(i.value)); }; i.addEventListener('input', () => save(Number(i.value) || 0)); return el('div', 'more', label, tap(el('button', '', '−'), () => step(-by)), i, tap(el('button', '', '+'), () => step(by))); };
 function slate(g) {
   const now = { ...g }, facts = () => [...(now.cost > 0 && now.cost !== g.cost ? [{ do: 'stock', good: g.id, qty: 0, cost: now.cost }] : []), ...(now.price !== g.price || now.cost !== g.cost ? [{ do: 'tag', good: g.id, rupees: now.price }] : []), ...(now.floor !== g.floor || now.cost !== g.cost ? [{ do: 'floor', good: g.id, rupees: now.floor }] : []), ...(now.stock !== g.stock ? [{ do: 'out', good: g.id }, { do: 'stock', good: g.id, qty: now.stock }] : [])];
@@ -121,7 +129,7 @@ async function look(into) {
   for (const track of stream.getTracks()) track.stop();
 }
 /** The shop is open under its own name. */
-function opened(number) { mark('opening', true); shutter.classList.add('up'); setTimeout(() => { mark('opening', false); close(false); show(el('h3', '', W.keep), el('p', 'number', `${number.slice(0, 4)} ${number.slice(4)}`), el('p', '', W.lost), tap(el('button', 'do', W.save), () => dialog.close())); }, 1500); }
+function opened(number) { mark('opening', true); shutter.classList.add('up'); setTimeout(() => { mark('opening', false); close(false); show(el('h3', '', W.keep), el('p', 'number', `${number.slice(0, 4)} ${number.slice(4)}`), el('p', '', W.lost), tap(el('button', 'do', W.save), () => choose(number))); }, 1500); }
 function knocked(pass) { show(el('h3', '', W.knock), tap(el('button', 'do', W.let), () => { line.send({ t: 'allow', pass, key: line.shop.key }); dialog.close(); }), tap(el('button', 'away', W.no), () => dialog.close())); }
 /** This phone stands in front of the door. */
 function outside(why) {
@@ -142,9 +150,10 @@ const line = new Line({
   say: ({ text, rate }) => { write(text, true); clearTimeout(told); told = setTimeout(() => { if (!mic.open) write(''); }, 6000); if (!rate) return; saying = text; mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: () => { clearTimeout(quiet); quiet = setTimeout(silent, voice.left + 200); },
   door: ({ url, key }) => { const { shop } = line, link = `${url}/#${shop.id}.${key ?? shop.key}`; show(el('h3', '', W.counter), code(link), el('code', '', link)); },
+  pin: () => dialog.close(), changed: ({ upi, before }) => show(el('h3', '', W.changed), el('p', 'all', el('span', '', 'UPI'), upi || '–'), before && el('p', '', `${W.before}: ${before}`), tap(el('button', 'do', W.save), () => dialog.close())),
   paper: ({ lines }) => read(lines), list: ({ lines }) => written(lines), plan: planned,
   paired: ({ key }) => show(el('h3', '', W.tie), el('code', '', 'POST /money   POST /order'), el('code', '', `Authorization: Bearer ${key}`)),
-  trouble: ({ why }) => { if (['ask_owner', 'wrong_number', 'shut'].includes(why)) outside(why); else if (why === 'not_here') show(el('h3', '', W.own), el('code', '', 'npm start')); else if (why === 'no_key') mark('mute', true); else if (why === 'unread' || why === 'enough') { written([]); if (sheet.querySelector('.dots')) unread(); } console.warn('Beram:', why); },
+  trouble: ({ why }) => { if (['ask_owner', 'wrong_number', 'shut'].includes(why)) outside(why); else if (why === 'not_here') show(el('h3', '', W.own), el('code', '', 'npm start')); else if (why === 'no_key') mark('mute', true); else if (['wrong_pin', 'simple'].includes(why)) refused(why); else if (why === 'unread' || why === 'enough') { written([]); if (sheet.querySelector('.dots')) unread(); } console.warn('Beram:', why); },
 }, { owner: true });
 line.language = (navigator.language ?? 'te').slice(0, 2); if (!books && WORDS[line.language]) { W = WORDS[line.language]; document.documentElement.lang = line.language; }
 const mic = new Mic({ start: (sound) => { line.send({ t: 'talk' }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over', by: 'owner' }), noise: () => line.send({ t: 'noise' }), gone: () => mark('on', false), away: () => mark('on', false), back: () => { mark('on', true); line.send({ t: 'listen' }); } });

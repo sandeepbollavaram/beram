@@ -8,6 +8,7 @@ import { apply, counter as view, shelfOf, strict, understand } from '../core/sho
 import { tongue } from '../core/tongue.js';
 import { paid } from '../core/money.js';
 import { names, think } from './mind.js';
+import { shopCode } from './shops.js';
 
 const MOMENT = 3000; // milliseconds to say "no" before a bill is closed
 /** Is there somebody's name in what Beram says? Then the sound of it does not leave the shop. */
@@ -24,7 +25,7 @@ export function counters({ rooms, state = null }) {
   function books(id) {
     const shop = rooms.look(id), said = rooms.said(id), goods = shelfOf(shop).goods, { name, language, upi, sample, settings, book, day } = shop;
     return {
-      name, kind: shop.kind, language, upi, sample, settings, book, goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, cost, margin, names }) => ({ id: g, unit, price, stock, floor, names, ...(cost && { cost }), ...(margin !== undefined && { margin }) })),
+      name, kind: shop.kind, language, upi, sample, settings, book, ...(!sample && { code: shopCode(id), pin: rooms.hasPin(id), was: shop.was }), goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, cost, margin, names }) => ({ id: g, unit, price, stock, floor, names, ...(cost && { cost }), ...(margin !== undefined && { margin }) })),
       day: { date: day.date, bills: day.bills.map((b) => ({ no: b.no, at: b.at, total: b.total, off: b.off, how: b.how, name: b.name, lines: b.lines.map((l) => ({ ...l, from: undefined, names: goods.get(l.good)?.names ?? { en: l.good }, said: l.from.map((n) => said.get(n)).filter(Boolean) })) })) },
       health: Object.fromEntries(Object.entries(state?.view.parts ?? {}).map(([part, p]) => [part, p.state])),
     };
@@ -69,8 +70,8 @@ export function counters({ rooms, state = null }) {
       return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, own: named(plan), did, saved };
     },
     /** A button, or the owner's page. */
-    async press(id, facts, { by = null, k = null, service = null } = {}) {
-      const had = new Set(rooms.look(id)?.goods.map((g) => g.id)), { after, plan, saved } = await write(id, () => ({ by, ...(k && { k }), facts }));
+    async press(id, facts, { by = null, k = null, service = null, proved = false } = {}) {
+      const had = new Set(rooms.look(id)?.goods.map((g) => g.id)), { after, plan, saved } = await write(id, () => ({ by, ...(k && { k }), facts, proved }));
       if (service && facts.some((f) => f.do === 'new')) (async () => { for (const g of after.goods.filter((x) => !had.has(x.id))) await christen(id, g, service); })().catch(console.error);
       return { text: plan && say(plan, after.language), language: after.language, own: named(plan), saved };
     },

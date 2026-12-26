@@ -8,7 +8,8 @@
 //                                            so many milliseconds ago, when there was no line
 //             {t:'late', k}                  sentence k is too old to be sent. Is it written down?
 //             {t:'quiet'}                    somebody interrupts Beram, or the device has finished speaking for itself
-//             {t:'text', k, text} {t:'press', k, facts}
+//             {t:'text', k, text} {t:'press', k, facts, proof}   proof: the PIN or the shop's number, when the UPI ID changes
+//             {t:'pin', proof, pin}   four new digits
 //             {t:'ping'}                     is anybody there? The answer is {t:'pong'}
 //             {t:'pay'}                      sample shops only: somebody pretends to pay the bill
 //             {t:'pair'}                     a key for the owner's phone, please
@@ -59,6 +60,7 @@ import { chat } from './chat.js';
 import { list, paper } from './paper.js';
 import { numberSlip, pressed, screen, slip } from './screen.js';
 import { plan } from './plan.js';
+import { shopCode } from './shops.js';
 import { VOICE_RATE } from './sarvam.js';
 
 const BY = new Set(['owner', 'customer']);
@@ -203,7 +205,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     const got = await claim(id, { name: name.trim(), language, upi, kind }); if (!got) { send({ t: 'trouble', why: 'not_here' }); return; }
     const text = say({ act: 'opened', name: name.trim() }, language), boxes = [...room.watchers].filter((w) => !room.owners.has(w));
     for (const w of room.owners) w({ t: 'shop', id, key: got.owner, owner: true, ...(w === send && { number: got.number }) }); for (const w of boxes) w({ t: 'shop', id, key: got.key });
-    counters.open(id); if (room.mouth) room.mouth(text, language, true); else for (const w of boxes) w({ t: 'say', text }); for (const w of boxes) w({ t: 'slip', name: name.trim(), number: got.number });
+    counters.open(id); if (room.mouth) room.mouth(text, language, true); else for (const w of boxes) w({ t: 'say', text }); for (const w of boxes) w({ t: 'slip', name: name.trim(), number: got.number, code: shopCode(id) });
   }
 
   const watch = (limits.idle || limits.life) && setInterval(() => {
@@ -229,7 +231,12 @@ export function session(line, { rooms, counters, service = null, sample, claim =
       case 'noise': end({ noise: true }); break;
       case 'quiet': cut = saying.again && clock() < saying.until ? { ...saying.again, at: clock() } : null; saying.stop(); saying.until = 0; break;
       case 'text': if (typeof m.text === 'string') { const at = clock(), t = { k, at, ended: at, typed: true, by }, text = m.text.slice(0, 300); does(() => take(text, t), () => take(text, t, null)); } break;
-      case 'press': if (Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && (may || !OWNER.has(f.do)) && tidy(f))) does(async () => { const r = await counters.press(id, m.facts.map(tidy), { by, k, service: mine }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
+      case 'press': if (Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && (may || !OWNER.has(f.do)) && tidy(f))) does(async () => {
+        // where the money goes needs a proof, and every phone of the owner hears of it
+        const { upi: old, sample } = room.shop, money = m.facts.find((f) => f.do === 'settings' && f.value.upi !== undefined && f.value.upi !== old)?.value.upi, proved = money !== undefined && !sample && Boolean(m.proof) && await rooms.proves(id, m.proof);
+        if (money !== undefined && !sample && !proved) { send({ t: 'trouble', why: m.proof ? 'wrong_pin' : 'pin', ...(k && { k }) }); return; }
+        const r = await counters.press(id, m.facts.map(tidy), { by, k, service: mine, proved }); if (proved) for (const w of room.owners) w({ t: 'changed', upi: money, before: old }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
+      case 'pin': if (office) does(async () => { const why = await rooms.pin(id, m.proof, String(m.pin ?? '')); if (why === 'done') { send({ t: 'pin' }); counters.open(id); } else send({ t: 'trouble', why }); }); break;
       case 'touch': if (thin && Number.isFinite(m.x) && Number.isFinite(m.y)) does(async () => { const facts = pressed((await screen(counters.view(room.shop))).keys, m.x, m.y); if (facts) { const r = await counters.press(id, facts, { k, service: mine }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); } if (k) send({ t: 'done', k }); }); break;
       case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;
       case 'plan': if (office) planned().catch((e) => { console.error(e.message); send({ t: 'trouble', why: 'unread' }); }); break;

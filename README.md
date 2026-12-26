@@ -91,6 +91,8 @@ Hold the brass knob for a second, scan the code with your phone, and the shop is
 
 **A box finds its owner.** A new box belongs to nobody. Read the code on its screen with your phone: there is a closed shutter with an empty board above it. Paint the name of your shop on the board, say what you sell and where the money goes, press *Open*, and the shutter rolls up. From then on the box works for you, and for nobody else: the counter and the owner have different keys, a second phone has to knock, and the first slip that the box prints is the way back in when the phone is lost ([test/claim.test.js](test/claim.test.js)).
 
+**Nobody turns the money aside.** A helper who was let in may sell and change prices, but where the money goes changes only with four digits that the owner has chosen, or with the number from the first slip. Five wrong ones, and it is locked for an hour. Every phone of the owner hears of a change and sees the UPI ID from before. And every shop has an ID that people can read to each other on the phone, "BR K7MQ 4T2X", which opens nothing ([test/pin.test.js](test/pin.test.js)).
+
 ## It takes care of itself
 
 A shop cannot wait for somebody who understands computers. So every part has a spare that steps in without being asked:

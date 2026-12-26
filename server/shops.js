@@ -13,15 +13,19 @@ const hash = (key) => createHash('sha256').update(String(key)).digest(), same = 
 export const SAFE = /^[\w-]{8,40}$/;
 const PASS = 180_000, TRIES = 5, LOCK = 3_600_000; // milliseconds: how long a code on the screen lets somebody in; after so many wrong shop numbers nobody gets in for so long
 const AGAIN = 2000, IDLE = 30 * 60_000; // milliseconds: until the disk is tried again; until a shop nobody looks at is put away
+/** The name of a shop that people can read to each other on the phone, "BR K7MQ 4T2X": no I, L, O, 0 or 1. It opens nothing. */
+const SIGNS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export function shopCode(id) { let n = createHash('sha256').update(`shop ${id}`).digest().readBigUInt64BE(), out = ''; for (let i = 0; i < 8; i++) { out += SIGNS[Number(n % 31n)]; n /= 31n; } return `BR ${out.slice(0, 4)} ${out.slice(4)}`; }
+const PLAIN_PIN = /^(\d)\1{3}$|^1234$|^4321$/, purse = (f) => f.do === 'settings' && f.value.upi !== undefined; // purse: this fact says where the money goes
 export const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
 
 /** store: where shops are kept (disk.js, cloud/cellar.js); without one they live in memory only. report: see health.js. idle: shops nobody looks at are put away after so long */
 export function shops({ store = null, clock = () => new Date(), report = () => {}, again = AGAIN, idle = IDLE } = {}) {
   const open = new Map(), coming = new Map(); // id -> { shop, opening, journal, key, owner, phone, watchers, owners, queue, unsaved }
-  const room = (more) => ({ journal: [], owner: null, phone: null, number: null, counter: null, pass: null, tries: 0, locked: 0, knocks: new Map(), watchers: new Set(), owners: new Set(), queue: Promise.resolve(), unsaved: [], used: Date.now(), ...more });
+  const room = (more) => ({ journal: [], owner: null, phone: null, number: null, pin: null, counter: null, pass: null, tries: 0, locked: 0, knocks: new Map(), watchers: new Set(), owners: new Set(), queue: Promise.resolve(), unsaved: [], used: Date.now(), ...more });
 
   // ---------- where it is kept ----------
-  const HASHES = ['key', 'owner', 'phone', 'number'], PLAIN = ['counter', 'pass', 'tries', 'locked'], hex = (it) => Object.fromEntries(HASHES.filter((h) => it[h]).map((h) => [h, it[h].toString('hex')]));
+  const HASHES = ['key', 'owner', 'phone', 'number', 'pin'], PLAIN = ['counter', 'pass', 'tries', 'locked'], hex = (it) => Object.fromEntries(HASHES.filter((h) => it[h]).map((h) => [h, it[h].toString('hex')]));
   const keep = (id, it) => { const text = JSON.stringify({ ...hex(it), ...Object.fromEntries(PLAIN.filter((p) => it[p]).map((p) => [p, it[p]])), opening: it.opening }); return () => store.keep(id, text); };
   const add = (id, date, entries) => { const all = entries.map((e) => ({ n: e.n, text: JSON.stringify(e) })); return () => store.add(id, date, all); };
   /** Does these jobs after all that are still waiting. -> is everything written down? */
@@ -64,12 +68,18 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     if (it.opening.sample) tell(id, { t: 'opening', opening: seed(it.opening) });
     return [keep(id, it)];
   }
+  /** Is this the owner's PIN, or the number from the first slip? After five wrong ones not even the right one, for an hour. */
+  async function guess(id, it, secret, which) {
+    const now = clock().getTime(), digits = String(secret ?? '').replace(/\D/g, ''); if (it.locked > now) return false;
+    if (which.some((w) => same(it[w], w === 'pin' ? `${id} ${digits}` : digits))) { if (it.tries) { it.tries = 0; await save(id, it, keep(id, it)); } return true; }
+    if (++it.tries >= TRIES) Object.assign(it, { tries: 0, locked: now + LOCK }); await save(id, it, keep(id, it)); return false;
+  }
   /** One after the other: nobody else writes into this shop meanwhile. */
   function alone(id, what) { const it = open.get(id), next = it.queue.then(() => what(it)); it.queue = next.catch(() => {}); return next; }
   function enterOne(id, it, made) {
     const before = it.shop, entry = { n: last(it) + 1, at: clock().getTime(), ...made };
     if (entry.facts.at(-1)?.do === 'undo') { // cross out the last thing somebody did, together with what Beram said about it
-      const from = it.journal.findLastIndex((e) => !e.crossed && !e.off && !['beram', 'phone'].includes(e.by) && !['confirm', 'stop'].includes(e.facts[0]?.do) && changes(e));
+      const from = it.journal.findLastIndex((e) => !e.crossed && !e.off && !['beram', 'phone'].includes(e.by) && !['confirm', 'stop'].includes(e.facts[0]?.do) && changes(e) && (it.opening.sample || !e.facts.some((f) => f.do === 'settings'))); // what the owner has set is not taken back at the counter
       if (from >= 0) { entry.off = it.journal.slice(from).filter((e) => !e.crossed && !e.off && !['order', 'quote'].includes(e.facts[0]?.do)).map((e) => e.n); // an order by phone stays
       cross([...it.journal, entry]); }
     }
@@ -99,7 +109,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
      */
     claim: (id, options) => alone(id, async (it) => {
       if (!it.opening.sample) return null; const key = secret(), owner = secret(), number = String(randomInt(10_000_000, 100_000_000));
-      it.opening = { ...openShop({ ...options, sample: false, date: today(clock()) }), n: last(it) }; it.journal = []; it.shop = it.opening; Object.assign(it, { key: hash(key), counter: key, owner: hash(owner), number: hash(number), pass: null });
+      it.opening = { ...openShop({ ...options, sample: false, date: today(clock()) }), n: last(it) }; it.journal = []; it.shop = it.opening; Object.assign(it, { key: hash(key), counter: key, owner: hash(owner), number: hash(number), pin: null, pass: null });
       await save(id, it, keep(id, it)); return { key, owner, number };
     }),
     /** The code on the screen of a box that has an owner: for a few minutes it lets a phone knock. */
@@ -107,10 +117,17 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     async passes(id, pass) { const it = await load(String(id)); return Boolean(it?.pass && pass && it.pass.until > clock().getTime() && timingSafeEqual(Buffer.from(it.pass.hash, 'hex'), hash(pass))); },
     /** The phone is lost, but the shop's number is there. The old phone is shut out. -> a new key for the owner, or null */
     recover: (id, number) => alone(id, async (it) => {
-      const now = clock().getTime(); if (!it.number || it.locked > now) return null; const right = same(it.number, String(number).replace(/\D/g, ''));
-      if (!right) { if (++it.tries >= TRIES) Object.assign(it, { tries: 0, locked: now + LOCK }); await save(id, it, keep(id, it)); return null; }
-      const owner = secret(); Object.assign(it, { owner: hash(owner), pass: null, tries: 0 }); await save(id, it, keep(id, it)); return owner;
+      if (!it.number || !(await guess(id, it, number, ['number']))) return null; const owner = secret(); Object.assign(it, { owner: hash(owner), pass: null, tries: 0 }); await save(id, it, keep(id, it)); return owner;
     }),
+
+    /** Where the money goes is changed only by somebody who knows the PIN or the number of the first slip: a phone that was let in to help is not enough. */
+    proves: (id, secret) => alone(id, (it) => guess(id, it, secret, ['pin', 'number'])),
+    /** A new PIN. `secret`: the one before, or the number. -> 'done', 'simple' (1111, 1234) or 'wrong_pin' */
+    pin: (id, secret, pin) => alone(id, async (it) => {
+      if (!/^\d{4}$/.test(pin) || PLAIN_PIN.test(pin)) return 'simple'; if (it.opening.sample || !(await guess(id, it, secret, ['pin', 'number']))) return 'wrong_pin';
+      it.pin = hash(`${id} ${pin}`); await save(id, it, keep(id, it)); return 'done';
+    }),
+    hasPin: (id) => Boolean(open.get(id)?.pin),
 
     /** A key for the owner's phone, so that it can report payments. The one before stops working. -> what the phone has to send */
     pair: (id) => alone(id, async (it) => { const key = secret(); it.phone = hash(key); await save(id, it, keep(id, it)); return `${id}.${key}`; }),
@@ -147,7 +164,8 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
      */
     write: (id, make, reply = null) => alone(id, async (it) => {
       it.used = Date.now();
-      const jobs = turn(id, it), before = it.shop, made = await make(before);
+      const jobs = turn(id, it), before = it.shop, asked = await make(before), made = asked ? { ...asked } : null, proved = made?.proved; delete made?.proved;
+      if (made && !proved && !it.opening.sample && made.facts.some(purse)) made.facts = made.facts.map((f) => { if (!purse(f)) return f; const { upi, ...value } = f.value; return { do: 'settings', value }; }); // whichever way it has come
       if (!made || (made.k && (it.gone?.has(made.k) || it.journal.some((e) => e.k === made.k)))) return { before, after: before, entry: null, reply: null, saved: await save(id, it, ...jobs) };
       const entry = enterOne(id, it, made), answer = reply?.(before, it.shop, entry, entry) ?? null, all = [entry];
       if (answer?.facts.length) all.push(enterOne(id, it, { by: 'beram', facts: answer.facts }));
