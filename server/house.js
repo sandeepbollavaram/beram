@@ -10,7 +10,7 @@ import { health } from './health.js';
 import { boxOf, order } from './order.js';
 import { session } from './line.js';
 import { purse } from './purse.js';
-import { SAFE as SAFE_ID, shops } from './shops.js';
+import { SAFE as SAFE_ID, shops, today } from './shops.js';
 
 const KINDS = { vegetables, kirana, empty: { kind: 'empty', goods: [] } };
 
@@ -44,7 +44,7 @@ export function house({ service = null, phone = null, store = null, spoken, limi
     /** Somebody lifts the receiver on the page /call, and may say which box they came from: { shop } -> { url } for one call, or null: the phone is resting */
     async call(_, body, id) {
       if (!phone || !bag || !SAFE_ID.test(id ?? '')) return null; if (!await rooms.load(id)) await sample('te', id); if (!rooms.at(id)?.opening.sample) return null;
-      try { const cost = await phone.spent(); if (cost + CALL > (limits.day ?? Infinity) / 2 || !bag(rooms.at(id)).take(MINUTE)) { report('phone', 'spare', `₹${cost} today`); return null; } let box = null; try { box = JSON.parse(body)?.shop; } catch { /* from nowhere */ } return { url: await phone.line(SAFE_ID.test(box ?? '') ? `box-${box}` : `caller-${crypto.randomUUID().slice(0, 8)}`) }; } catch (e) { console.error(e.message); report('phone', 'failed', e.message); return null; }
+      try { const cost = await phone.spent(), day = typeof limits.day === 'function' ? limits.day(today()) : limits.day ?? Infinity; if (!(cost + CALL <= day / 2) || !bag(rooms.at(id)).take(MINUTE)) { report('phone', 'spare', `₹${cost} today`); return null; } let box = null; try { box = JSON.parse(body)?.shop; } catch { /* from nowhere */ } return { url: await phone.line(SAFE_ID.test(box ?? '') ? `box-${box}` : `caller-${crypto.randomUUID().slice(0, 8)}`) }; } catch (e) { console.error(e.message); report('phone', 'failed', e.message); return null; }
     },
     async money(authorization, body) {
       const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1], id = key && await rooms.byPhone(key); if (!id) return null;

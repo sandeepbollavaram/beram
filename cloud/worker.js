@@ -14,6 +14,7 @@ import { house, SAFE as HEADERS } from '../server/house.js';
 import { phone } from '../server/call.js';
 import { boxOf } from '../server/order.js';
 import { sarvam } from '../server/sarvam.js';
+import { daily } from '../server/purse.js';
 import { SAFE, today } from '../server/shops.js';
 import { cellar, common, ledger, phrases } from './cellar.js';
 import { piece } from './film.js';
@@ -27,10 +28,10 @@ const answer = (status, body = null) => new Response(body && JSON.stringify(body
 
 export class Shop extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); const { sql } = ctx.storage, { SARVAM_API_KEY: key, SARVAM_HOST: host, VOICE_AGENTS_KEY: line, RUPEES_A_DAY: day = '40', RUPEES_A_GUEST: guest = '5', RUPEES_A_NETWORK: network = '10' } = env, state = health(); this.lines = new Map(); this.from = null;
+    super(ctx, env); const { sql } = ctx.storage, { SARVAM_API_KEY: key, SARVAM_HOST: host, VOICE_AGENTS_KEY: line, RUPEES_A_DAY: day = '40', RUPEES_THESE_DAYS: more = '', RUPEES_A_GUEST: guest = '5', RUPEES_A_NETWORK: network = '10' } = env, state = health(); this.lines = new Map(); this.from = null;
     this.home = house({
       phone: line ? phone({ key: line.trim() }) : null,
-      state, store: cellar(sql), idle: 0, spoken: common(phrases(sql), (key) => env.VOICE.getByName(`voice ${createHash('sha1').update(key).digest()[0] % 8}`)), limits: { day: Number(day), guest: Number(guest), network: Number(network), ledger: ledger(sql), store: () => env.PURSE.getByName('all'), visitor: () => (this.from ? { add: (date, rupees) => env.PURSE.getByName(`from ${this.from}`).visit(date, rupees) } : null) },
+      state, store: cellar(sql), idle: 0, spoken: common(phrases(sql), (key) => env.VOICE.getByName(`voice ${createHash('sha1').update(key).digest()[0] % 8}`)), limits: { day: daily(day, more), guest: Number(guest), network: Number(network), ledger: ledger(sql), store: () => env.PURSE.getByName('all'), visitor: () => (this.from ? { add: (date, rupees) => env.PURSE.getByName(`from ${this.from}`).visit(date, rupees) } : null) },
       service: key ? sarvam({ key: key.trim(), Socket, report: state.report, patience: { rest: REST }, ...(host && { host, secure: false }) }) : null,
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}')); // "is anybody there?" wakes nobody up

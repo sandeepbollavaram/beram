@@ -1,7 +1,7 @@
 // What strangers may spend: every server counts, and all of them count together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { purse } from '../server/purse.js';
+import { daily, purse } from '../server/purse.js';
 
 const shelf = () => { const all = new Map(); return { all, async add(date, rupees) { await null; if (rupees) all.set(date, (all.get(date) ?? 0) + rupees); return all.get(date) ?? 0; } }; }; // what cloud/worker.js calls Purse
 const three = { mind: async () => ({ text: '', rupees: 3 }) }, wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -24,6 +24,10 @@ test('a server that cannot reach the others spends a quarter, not a whole day', 
   for (const store of [() => null, () => ({ add: async () => { throw new Error('away'); } })]) {
     const error = console.error; console.error = () => {}; const a = purse(three, { day: 20, store, every: 5 }); await a.meet(); const g = a({}); await g.mind(); assert.equal(g.empty(), false); await g.mind(); assert.equal(g.empty(), true, '6 of 20 rupees'); console.error = error;
   }
+});
+test('some days may cost more, and then the usual comes back by itself', async () => {
+  let now = new Date('2026-12-29T12:00:00Z'); const place = shelf(), a = purse(three, { day: daily('4', '10 until 2026-12-29'), store: () => place, every: 5, clock: () => now }), g = a({}); await a.meet(); for (let i = 0; i < 3; i++) await g.mind(); assert.equal(g.empty(), false); await g.mind(); assert.equal(g.empty(), true);
+  now = new Date('2026-12-29T18:31:00Z'); assert.equal(g.empty(), false); await g.mind(); assert.equal(g.empty(), false); await g.mind(); assert.equal(g.empty(), true, '6 of 4'); assert.equal(daily('40')('2026-12-27'), 40); assert.equal(daily('40', 'nonsense')('2026-12-27'), 40);
 });
 test('a new day has a new purse', async () => {
   let now = new Date('2026-12-26T18:00:00Z'); const place = shelf(), a = purse(three, { day: 5, store: () => place, every: 5, clock: () => now }), g = a({}); await a.meet(); await g.mind(); await g.mind(); assert.equal(g.empty(), true); await wait(20);
