@@ -2,7 +2,8 @@
 
     blender -b --factory-startup -P box.py -- <view> <out> [width]
 
-Views: front, back, side, inside, apart, place and page (the layers of the web page), print (STL files and a check of them).
+Views: front, back, side, inside, apart, place and page (the layers of the web page), print (STL files, each part lying as it
+should be printed, and a check of them), bed (a picture of these).
 Millimetres. x to the right, y to the back, z up. The plate has its own axes, turned back by LEAN.
 Sizes of bought parts come from their makers' drawings; what is only assumed is marked in README.md.
 """
@@ -210,10 +211,11 @@ def board():
 
 def dome(ob, at, y, r, high):
     """The flat end of a knob becomes a little round."""
-    bm = bmesh.new(); bm.from_mesh(ob.data); tip = bm.verts.new((at[0], y - high, at[1])); rings = [[bm.verts.new((at[0] + r * s * cos(2 * pi * i / 48), y - high * (1 - s * s) - .01, at[1] + r * s * sin(2 * pi * i / 48))) for i in range(48)] for s in (.25, .5, .75, 1)]
+    bm = bmesh.new(); bm.from_mesh(ob.data); tip = bm.verts.new((at[0], y - high, at[1])); rings = [[bm.verts.new((at[0] + r * s * cos(2 * pi * i / 48), y - high * (1 - s * s) + (.06 if s == 1 else -.01), at[1] + r * s * sin(2 * pi * i / 48))) for i in range(48)] for s in (.25, .5, .75, 1)]
     for i in range(48):
         j = (i + 1) % 48; bm.faces.new((tip, rings[0][j], rings[0][i]))
         for a, b in zip(rings, rings[1:]): bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(rings[-1]) # closed, so that it can be printed
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free(); smooth(ob)
 
 
@@ -223,7 +225,7 @@ def insides():
     for s in (-1, 1): rod(f'ear{s}', 6.3, (s * EAR, 3.6, 129), (s * EAR, 5.2, 129), VIOLET, plate); brick(f'ear can{s}', (s * EAR - 2.4, s * EAR + 2.4), (2.5, 3.6), (127, 131), GOLD, plate)
     brick('strip', (-25, 25), (8.6, 9.4), (124, 134), PALE, plate)
     for i in range(5): brick(f'led{i}', (i * 10 - 22.5, i * 10 - 17.5), (7.1, 8.6), (126.5, 131.5), LED, plate)
-    knob = soft(rod('knob', 6.4, (KNOB[0], -4.2, KNOB[1]), (KNOB[0], 3, KNOB[1]), BRASS, plate, 64), 1.1, 4); smooth(knob); dome(knob, KNOB, -4.2, 5.1, .9); rod('knob ring', 8, (KNOB[0], -.9, KNOB[1]), (KNOB[0], .3, KNOB[1]), BRASS, plate, 64, 6.7); brick('knob switch', (KNOB[0] - 6, KNOB[0] + 6), (4, 10), (KNOB[1] - 6, KNOB[1] + 6), DARK, plate)
+    knob = soft(rod('knob', 6.4, (KNOB[0], -4.2, KNOB[1]), (KNOB[0], 3, KNOB[1]), BRASS, plate, 64), 1.1, 4); smooth(knob); dome(knob, KNOB, -4.2, 5.1, .9); smooth(join(knob, 'UNION', rod('rim', 7.9, (KNOB[0], WALL + .25, KNOB[1]), (KNOB[0], 3.45, KNOB[1]), BRASS, plate, 64))); rod('knob ring', 8, (KNOB[0], -.9, KNOB[1]), (KNOB[0], .3, KNOB[1]), BRASS, plate, 64, 6.7); brick('knob switch', (KNOB[0] - 6, KNOB[0] + 6), (4, 10), (KNOB[1] - 6, KNOB[1] + 6), DARK, plate)
     join(soft(sheet('mute', 8.8, 7.6, -2.4, -.15, 2.4, DARK, plate, MUTE[1] - .6, MUTE[0]), .7, 3), 'UNION', brick('mute stem', (MUTE[0] - 2.5, MUTE[0] + 2.5), (-1, 1.4), (MUTE[1] + .7, MUTE[1] + 5.7), DARK, plate)); brick('mute mark', (MUTE[0] - 3.9, MUTE[0] + 3.9), (2.25, 2.7), (MUTE[1], MUTE[1] + 7), paint('off', (.6, .03, .015), .5), plate); brick('mute mark on', (MUTE[0] - 3.9, MUTE[0] + 3.9), (2.25, 2.7), (MUTE[1] - 7, MUTE[1]), paint('listens', (.03, .38, .1), .5), plate); brick('mute switch', (MUTE[0] - 4.5, MUTE[0] + 4.5), (4, 11), (MUTE[1] - 7, MUTE[1] + 7), STEEL, plate)
     rod('lamp', 1.5, (LAMP[0], -.35, LAMP[1]), (LAMP[0], 4, LAMP[1]), ON, plate, 24)
     # in the foot
@@ -410,15 +412,17 @@ def apart():
 def build(): case(); sign(); board(); insides(); paper(); screws()
 
 
-PRINTED = ('front', 'back', 'foot case', 'lid', 'floor plate', 'sign', 'mute')
+PRINTED = ('front', 'back', 'foot case', 'lid', 'floor plate', 'sign', 'knob', 'mute')
 TOUCH = {('sign', 'word'), ('knob', 'knob switch'), ('knob', 'knob ring'), ('mute', 'mute switch'), ('mute', 'mute mark'), ('front', 'knob ring'), ('front', 'mute mark'), ('back', 'screw'), ('front', 'screw'), ('sign', 'strip'), ('head', 'roller'), ('head', 'motor'), ('head', 'gear'), ('gear', 'gear'), ('floor plate', 'pad'), ('speaker', 'cone'), ('cone', 'cap')}  # these belong together
 
 
 def mesh_of(name):
     """A part in the axes of the whole box, in millimetres."""
-    bpy.context.view_layer.update(); ob = part[name]; bm = bmesh.new(); bm.from_mesh(ob.data); bm.transform(root.matrix_world.inverted() @ ob.matrix_world)
-    if name in PRINTED: bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.003); bmesh.ops.dissolve_degenerate(bm, dist=.003, edges=bm.edges); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if len(e.link_faces) == 1], sides=8)
-    return bm
+    bpy.context.view_layer.update(); ob = part[name]; bm = bmesh.new(); bm.from_mesh(ob.data if ob.type == 'MESH' else bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))); bm.transform(root.matrix_world.inverted() @ ob.matrix_world)
+    return tidy(bm) if name in PRINTED else bm
+
+
+def tidy(bm): bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.003); bmesh.ops.dissolve_degenerate(bm, dist=.003, edges=bm.edges); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if len(e.link_faces) == 1], sides=8); return bm
 
 
 def check():
@@ -439,13 +443,56 @@ def check():
     print('check: everything fits' if not bad else f'check: {bad} things to repair'); return not bad
 
 
+SIDES = {'face down': (radians(90), 0, 0), 'face up': (radians(-90), 0, 0), 'upright': (0, 0, 0), 'upside down': (pi, 0, 0), 'left side down': (0, radians(-90), 0), 'right side down': (0, radians(90), 0)}
+
+
+def lay(name):
+    """A part as it lies on the bed of the printer, in the middle of it: the side that needs the least support (counted down to the bed, in cm3). The sign has its letters on top, for a second colour."""
+    bm = mesh_of(name)
+    if name == 'sign':
+        a, b = (bpy.data.objects.new(n, bpy.data.meshes.new(n)) for n in ('sign alone', 'letters')); bm.to_mesh(a.data); bm.free(); w = mesh_of('word'); bmesh.ops.remove_doubles(w, verts=w.verts, dist=.003); bmesh.ops.recalc_face_normals(w, faces=w.faces); w.to_mesh(b.data); w.free()
+        for o in (a, b): scene.collection.objects.link(o)
+        m = a.modifiers.new('letters', 'BOOLEAN'); m.operation, m.solver, m.object = 'UNION', 'EXACT', b; bpy.context.view_layer.update(); bm = bmesh.new(); bm.from_mesh(bpy.data.meshes.new_from_object(a.evaluated_get(bpy.context.evaluated_depsgraph_get()))); tidy(bm); [bpy.data.objects.remove(o) for o in (a, b)]
+    if part[name].parent == plate: bm.transform(Matrix.Rotation(LEAN, 4, 'X') @ Matrix.Translation(-Vector(START))) # the plate stands straight again
+    bmesh.ops.triangulate(bm, faces=bm.faces); found = []
+    for side, turn in SIDES.items():
+        if name == 'sign' and side != 'face up': continue
+        m = Matrix.Rotation(turn[0], 4, 'X') @ Matrix.Rotation(turn[1], 4, 'Y'); low = min((m @ v.co).z for v in bm.verts); hangs = flat = 0; n3 = m.to_3x3()
+        for f in bm.faces:
+            down, z = (n3 @ f.normal).z, (m @ f.calc_center_median()).z - low
+            if down < -.72 and z > .3: hangs += f.calc_area() * -down * z / 1000
+            elif down < -.99: flat += f.calc_area()
+        found.append((hangs - .01 * flat, hangs, flat, side, m))
+    _, hangs, flat, side, m = min(found, key=lambda f: f[0]); bm.transform(m); box = [(min(v.co[i] for v in bm.verts), max(v.co[i] for v in bm.verts)) for i in range(3)]
+    bm.transform(Matrix.Translation((-(box[0][0] + box[0][1]) / 2, -(box[1][0] + box[1][1]) / 2, -box[2][0]))); bm.normal_update(); return bm, side, hangs, flat
+
+
+def write(path, bm):
+    out = bytearray(80) + struct.pack('<I', len(bm.faces))
+    for f in bm.faces: out += struct.pack('<12fH', *f.normal, *(c for v in f.verts for c in v.co), 0)
+    path.write_bytes(out)
+
+
 def stl(folder):
-    """What has to be printed, each part by itself."""
+    """What has to be printed, each part by itself. And the first three millimetres of the front: do screen, sign, knob and switch fit?"""
     folder = Path(folder); folder.mkdir(parents=True, exist_ok=True)
     for n in PRINTED:
-        bm = mesh_of(n); bmesh.ops.triangulate(bm, faces=bm.faces); out = bytearray(80) + struct.pack('<I', len(bm.faces))
-        for f in bm.faces: out += struct.pack('<12fH', *f.normal, *(c for v in f.verts for c in v.co), 0)
-        (folder / f"{n.replace(' ', '-')}.stl").write_bytes(out)
+        bm, side, hangs, flat = lay(n); size = [max(v.co[i] for v in bm.verts) - min(v.co[i] for v in bm.verts) for i in range(3)]; loose = sum(len(e.link_faces) != 2 for e in bm.edges)
+        print(f"print {n:12} {side:12} {' x '.join(f'{s:.1f}' for s in size)} mm, {bm.calc_volume() * .00127:.0f} g, on the bed {flat / 100:.1f} cm2, support {hangs:.0f} cm3{f', open edges: {loose}' if loose else ''}"); write(folder / f"{n.replace(' ', '-')}.stl", bm)
+        if n == 'front': bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=(0, 0, 3), plane_no=(0, 0, 1), clear_outer=True); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if len(e.link_faces) == 1]); bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); print('test-front: open edges', sum(len(e.link_faces) != 2 for e in bm.edges)); write(folder / 'test-front.stl', bm)
+
+
+BED = {'front': (-92, 26, 0), 'back': (0, 26, 0), 'foot case': (91, 48, 0), 'lid': (91, -30, 0), 'floor plate': (-99, -98, 90), 'sign': (-10, -72, 0), 'knob': (-26, -102, 0), 'mute': (8, -102, 0)}
+
+
+def bed():
+    """All that is printed, lying as it is printed. The letters of the sign get their own colour."""
+    paints = {'front': CREAM, 'sign': SUN, 'knob': BRASS, 'mute': DARK, 'floor plate': DARK}; laid = {n: lay(n)[0] for n in PRINTED}
+    for ob in part.values(): ob.hide_render = True
+    for n, (x, y, turn) in BED.items():
+        bm = laid[n]; ob = body(f'printed {n}', bpy.data.meshes.new(n), paints.get(n, TEAL), root, (x, y, 0), (0, 0, radians(turn))); bm.to_mesh(ob.data); bm.free()
+        if n == 'sign': ob.data.materials.append(RED); [setattr(p, 'material_index', 1) for p in ob.data.polygons if p.center.z > 2.2]
+        smooth(ob, 30)
 
 
 if __name__ == '__main__':
@@ -460,3 +507,4 @@ if __name__ == '__main__':
     elif VIEW == 'apart': apart(); studio((.86, .78, .62), -52, -52); eye((-900, -640, 470), (-6, -10, 88), 80); render(OUT, w, w * .8); marks([n for n in part if n != 'ground'], OUT, w, w * .8)
     elif VIEW in ('place', 'page'): page(OUT, w)
     elif VIEW == 'print': check(); stl(OUT)
+    elif VIEW == 'bed': bed(); studio((.86, .78, .62), 0); eye((0, -470, 560), (0, -18, 0), 62); render(OUT, w, w * .72); marks([f'printed {n}' for n in PRINTED], OUT, w, w * .72)

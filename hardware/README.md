@@ -18,8 +18,8 @@ One plug and Wi-Fi. No keys, no computer next to it. The plate is 15 mm thin, an
 | Printer board | drives the mechanism, listens to a serial line | – |
 | Battery | 18650, 2600 mAh | [₹224](https://hubtronics.in/18650-2600mAh?tag=India) |
 | Power | USB-C, 5 V 3 A, a fuse and a capacitor for the moments when the printer pulls hard | – |
-| Speaker, five lights, knob, switch, paper 57 × 40 mm | from any shop for such things | – |
-| Case | seven printed parts, 105 cm³ of plastic | – |
+| Speaker, five lights, push button, switch, paper 57 × 40 mm | from any shop for such things | – |
+| Case | eight printed parts, 106 cm³ of plastic, see [Print](#print) | – |
 
 Prices from 25 December 2026. "–": not looked up yet.
 
@@ -50,13 +50,36 @@ When the power goes, the battery keeps ears, screen and code alive, for about ei
 4. Plug the wires in through the window between plate and foot, close the plate with four screws from behind.
 5. Battery and paper from above. The lid clicks on.
 
-## Draw it, print it
+## Print
+
+![The eight printed parts, each lying as it should be printed](pictures/print.webp)
+
+The files are in [print/](print/). Every part already lies the right way round, and the largest is 142 mm long. **Begin with `test-front.stl`**, the first three millimetres of the front: screen, sign, knob and switch have to fit into it before the rest is printed.
+
+| File | Colour | Size, mm | Grams | Support |
+|---|---|---|---|---|
+| `front.stl` | cream | 86 × 142 × 13 | 28 | a little, under the edge of the screen |
+| `back.stl` | green | 86 × 142 × 2 | 28 | none |
+| `foot-case.stl` | green | 78 × 97 × 52 | 34 | yes, from the bed |
+| `lid.stl` | green | 78 × 46 × 37 | 23 | a little |
+| `floor-plate.stl` | black | 71 × 90 × 2 | 18 | none |
+| `sign.stl` | amber, red from 2.1 mm on | 56 × 16 × 3 | 2 | none |
+| `knob.stl` | brass | 16 × 16 × 9 | 1 | a little, under the rim |
+| `mute.stl` | black | 9 × 8 × 4 | 1 | none |
+
+PLA or PETG, layers of 0.2 mm, three walls, 20 % filling. The sign changes its colour where the letters begin; its amber should let light through.
+
+Screws, all with countersunk heads: 4 × M2.5 × 10 (back to front), 4 × M3 × 6 with 4 brass inserts for a 4 mm hole (plate to foot), 4 × M3 × 8 (floor).
+
+Nobody has printed this box yet. The program that draws it checks that every part is closed and that no two are in the same place; what a real printer makes of the gaps of 0.15 to 0.25 mm, the test piece will show.
+
+## Draw it
 
 The whole box is one file, [box.py](box.py), for Blender 5.
 
 ```
 blender -b --factory-startup -P box.py -- front front.png 1600     # or side, back, inside, apart
-blender -b --factory-startup -P box.py -- print stl                # checks the box, then writes seven STL files
+blender -b --factory-startup -P box.py -- print stl                # checks the box, then writes the STL files
 ```
 
 The check is strict: every printed part must be closed, and no part may stand where another one is. The first drawing had 24 such places. Now there are none.
