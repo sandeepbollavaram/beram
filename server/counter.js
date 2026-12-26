@@ -19,18 +19,20 @@ export function counters({ rooms, state = null }) {
   const turns = new Map(); // how often Beram has spoken in a shop: it does not always use the same words
   const tongues = new Map(); // the language of the last customer
   const watched = new Set(); // bills that are about to close
-  const show = (id, shop) => { rooms.tell(id, { t: 'view', view: view(shop) }); const owners = rooms.owners(id); if (owners.size) { const all = { t: 'books', books: books(id) }; for (const send of owners) send(all); } };
+  const show = (id, shop) => { rooms.tell(id, { t: 'view', view: view(shop) }); const owners = rooms.owners(id); if (owners.size) { const all = { t: 'books', books: books(id) }; for (const send of owners) send(all); } const helpers = rooms.helpers(id); if (helpers.size) { const all = { t: 'books', books: shelf(id) }; for (const send of helpers) send(all); } };
 
   /** What the owner may see: the shelf, the day with the sentences behind every line, the account book, how the parts are doing. */
   function books(id) {
     const shop = rooms.look(id), said = rooms.said(id), goods = shelfOf(shop).goods, { name, language, upi, sample, settings, book, day } = shop;
     return {
-      name, kind: shop.kind, language, upi, sample, settings, book, ...(!sample && { code: shopCode(id), pin: rooms.hasPin(id), was: shop.was }), goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, cost, margin, names }) => ({ id: g, unit, price, stock, floor, names, ...(cost && { cost }), ...(margin !== undefined && { margin }) })),
+      name, kind: shop.kind, language, upi, sample, settings, book, ...(!sample && { code: shopCode(id), pin: rooms.hasPin(id), was: shop.was, helpers: rooms.aides(id) }), goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, cost, margin, names }) => ({ id: g, unit, price, stock, floor, names, ...(cost && { cost }), ...(margin !== undefined && { margin }) })),
       day: { date: day.date, bills: day.bills.map((b) => ({ no: b.no, at: b.at, total: b.total, off: b.off, how: b.how, name: b.name, lines: b.lines.map((l) => ({ ...l, from: undefined, names: goods.get(l.good)?.names ?? { en: l.good }, said: l.from.map((n) => said.get(n)).filter(Boolean) })) })) },
       health: Object.fromEntries(Object.entries(state?.view.parts ?? {}).map(([part, p]) => [part, p.state])),
     };
   }
 
+  /** What somebody who helps may see: the goods with their prices. No sales, no accounts, and not what the owner has paid. */
+  function shelf(id) { const { name, kind, language, settings, goods, day } = rooms.look(id); return { helper: true, name, kind, language, code: shopCode(id), sample: false, settings: { trust: Boolean(settings.trust) }, goods: goods.map(({ id: g, unit, price, stock, names }) => ({ id: g, unit, price, stock, names })), day: { date: day.date, bills: [] }, book: {}, health: {} }; }
   const aloud = (id, shop, plan) => { const l = tongues.get(id) ?? shop.language; rooms.speak(id, say(plan, l), l, named(plan)); };
   /** After "he gave the money": if nobody objects, the bill is closed. The server watches the clock, so it also works when the page is gone. */
   function watch(id, shop) {
@@ -55,7 +57,7 @@ export function counters({ rooms, state = null }) {
   }
 
   return {
-    view, books,
+    view, books, shelf,
     /** A sentence. office: it was said on the owner's page, far from the customers. -> { text, language, own } to be spoken, or null. own: a name is in it */
     async sentence(id, text, { by = null, k = null, before = [], shop, service = null, office = false }) {
       const meant = await think(text, shop, { service, by, before }); if (office) meant.facts = meant.facts.filter((f) => !(f.do === 'price' && meant.facts.some((w) => ['want', 'more'].includes(w.do) && w.good === f.good))).map((f) => { // nobody buys here: "thirty kilos of potatoes, eighteen a kilo" has come, even if the noise has swallowed that word

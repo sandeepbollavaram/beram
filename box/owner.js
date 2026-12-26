@@ -17,9 +17,10 @@ let books = null, W = WORDS.te, prices = new Map(), told = null, saying = '', qu
 
 // ---------- the four places ----------
 function draw() {
-  const { day: { bills }, goods, book, language } = books, first = !prices.size; W = WORDS[language]; document.documentElement.lang = language; $('.sign h1').textContent = books.name; if (!books.sample && !shutter.classList.contains('up')) mark('closed', false); input.placeholder = W.hint;
+  const { day: { bills }, goods, book, language } = books, first = !prices.size; W = WORDS[language]; document.documentElement.lang = language; $('.sign h1').textContent = books.name; if (!books.sample && !shutter.classList.contains('up')) mark('closed', false); input.placeholder = books.helper ? ALL[language].box.hint[1] : W.hint;
   for (const [s, k] of [['.day', 'day'], ['.goods', 'goods'], ['.book', 'book'], ['.back', 'back']]) $(`${s} h2`).textContent = W[k];
 
+  mark('helper', Boolean(books.helper));
   const sum = (list) => list.reduce((a, b) => a + b.total, 0), most = Math.max(100, ...bills.map((b) => b.total)), given = Math.round(bills.flatMap((b) => b.lines).reduce((a, l) => a + Math.max(0, l.first - l.price) * l.qty, 0) + bills.reduce((a, b) => a + b.off, 0));
   $('.day .sum').replaceChildren(...small(sum(bills))); $('.ways').replaceChildren(...['cash', 'phone', 'book'].map((how) => { const e = el('span', '', `${{ cash: W.cash, phone: W.phone, book: W.owed }[how]} ${rupees(sum(bills.filter((b) => b.how === how)))}`); e.dataset.how = how; return e; }));
   const wire = $('.wire'), old = wire.children.length; for (const b of bills.slice(old)) { const s = tap(el('button', 'slip', rupees(b.total)), () => bill(b)); s.dataset.how = b.how; s.style.setProperty('--h', 40 + 130 * Math.sqrt(b.total / most)); s.style.setProperty('--turn', `${steady(`${b.no}${b.total}`) * 5}deg`); wire.append(s); } if (bills.length < old) wire.replaceChildren(); if (bills.length !== old) wire.scrollLeft = 1e6; wire.hidden = !bills.length;
@@ -34,6 +35,7 @@ function draw() {
 function settings() {
   const { settings: s, health } = books, field = (label, value, save) => { const i = el('input'); i.type = 'text'; i.value = value; i.addEventListener('change', () => save(i)); return el('label', '', el('span', '', label), i); };
   const set = (value) => press({ do: 'settings', value }), turn = (label, on, value) => tap(el('button', `switch ${on ? 'on' : ''}`, label, el('i')), (e) => { e.currentTarget.classList.toggle('on'); set(value); });
+  if (books.helper) return [el('p', 'id', el('span', '', W.id), el('b', '', books.code)), el('p', 'was', W.helper)];
   return [
     books.code && el('p', 'id', el('span', '', W.id), el('b', '', books.code)), field(W.name, books.name, (i) => i.value.trim() && set({ name: i.value.trim() })), field('UPI', books.upi, (i) => { const upi = i.value.trim(); if (upi !== '' && !UPI.test(upi)) i.focus(); else if (books.sample) set({ upi }); else if (upi !== books.upi) { i.value = books.upi; prove(el('p', 'all', el('span', '', 'UPI'), upi || '–'), (proof) => line.send({ t: 'press', by: 'owner', facts: [{ do: 'settings', value: { upi } }], proof })); } }),
     books.was && Date.now() - books.was.at < 30 * 86_400_000 && el('p', 'was', `${W.before}: ${books.was.upi}`),
@@ -42,6 +44,7 @@ function settings() {
     el('div', 'tongues', ...LETTERS.map(([l, name]) => tap(el('button', l === books.language ? 'now' : '', name), () => set({ language: l })))),
     el('div', 'lights', ...['ear', 'mind', 'voice', 'disk'].map((p, i) => el('span', health[p] ?? 'off', el('i'), W.parts[i]))),
     books.sample ? tap(el('button', 'do', W.own), () => { close(); scrollTo({ top: 0, behavior: 'smooth' }); board.focus(); }) : tap(el('button', 'do', W.counter), () => line.send({ t: 'door' })), tap(el('button', 'do quiet', W.tie), connect), !books.sample && tap(el('button', 'do quiet', W.pin), () => choose(null)),
+    ...(books.helpers ? [turn(W.trust, s.trust, { trust: !s.trust }), tap(el('button', 'do quiet', `${W.helpers}: ${books.helpers} · ${W.dismiss}`), () => line.send({ t: 'dismiss' }))] : []),
   ].filter(Boolean);
 }
 
@@ -56,7 +59,7 @@ function refused(why) { sheet.querySelector('.away')?.remove(); sheet.append(el(
 function connect() {
   const { tel = '', line: own = '' } = books.settings, field = (label, value) => { const i = el('input'); Object.assign(i, { type: 'tel', value, autocomplete: 'off', placeholder: '98… …' }); return [el('label', '', el('span', '', label), i), i]; }, [a, mine] = field(W.tel, tel), [b, beram] = field(W.line, own);
   const save = tap(el('button', 'do', W.save), () => { const all = [mine, beram].map((i) => (i.value.trim() ? telOf(i.value) : '')), bad = all.indexOf(null); if (bad >= 0) { [mine, beram][bad].focus(); return; } done({ do: 'settings', value: { tel: all[0], line: all[1] } }); });
-  show(el('h3', '', W.tie), a, b, el('p', '', W.divert), save, tap(el('button', 'do quiet', 'Sarvam Voice Agents'), () => line.send({ t: 'pair' })));
+  show(el('h3', '', W.tie), a, b, el('p', '', W.divert), save, tap(el('button', 'do quiet', 'Sarvam Voice Agents'), () => (books.sample ? line.send({ t: 'pair' }) : prove(el('p', '', 'Sarvam Voice Agents'), (proof) => line.send({ t: 'pair', proof })))));
 }
 
 // ---------- what the owner brings ----------
@@ -94,6 +97,7 @@ let written = () => {};
 const show = (...all) => { sheet.replaceChildren(...all.filter(Boolean)); if (!dialog.open) dialog.showModal(); }, done = (...facts) => { if (facts.length) press(...facts); dialog.close(); };
 const more = (label, value, by, save) => { const i = el('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = 0; i.value = value; const step = (d) => { i.value = Math.max(0, Math.round((Number(i.value) + d) * 100) / 100); save(Number(i.value)); }; i.addEventListener('input', () => save(Number(i.value) || 0)); return el('div', 'more', label, tap(el('button', '', '−'), () => step(-by)), i, tap(el('button', '', '+'), () => step(by))); };
 function slate(g) {
+  if (books.helper) { const now = { ...g }, own = [...(books.settings.trust ? [more(W.price, g.price, 1, (n) => { now.price = n; }), more(W.stock, g.stock, g.unit === 'kg' ? 1 : 6, (n) => { now.stock = n; })] : [el('p', 'all', el('span', '', W.price), `₹${rupees(g.price)}`)])]; show(el('h3', '', nameOf(g, books.language)), ...own, tap(el('button', 'do', W.save), () => done(...(now.price !== g.price ? [{ do: 'tag', good: g.id, rupees: now.price }] : []), ...(now.stock !== g.stock ? [{ do: 'out', good: g.id }, { do: 'stock', good: g.id, qty: now.stock }] : [])))); return; }
   const now = { ...g }, facts = () => [...(now.cost > 0 && now.cost !== g.cost ? [{ do: 'stock', good: g.id, qty: 0, cost: now.cost }] : []), ...(now.price !== g.price || now.cost !== g.cost ? [{ do: 'tag', good: g.id, rupees: now.price }] : []), ...(now.floor !== g.floor || now.cost !== g.cost ? [{ do: 'floor', good: g.id, rupees: now.floor }] : []), ...(now.stock !== g.stock ? [{ do: 'out', good: g.id }, { do: 'stock', good: g.id, qty: now.stock }] : [])];
   const price = more(W.price, g.price, 1, (n) => { now.price = n; }), cost = more(W.cost, g.cost ?? 0, 1, (n) => { now.cost = n; if (n > 0) { const p = shelfPrice(n, { good: g, shop: books }); now.price = p.price; now.floor = p.floor; price.querySelector('input').value = p.price; floor.querySelector('input').value = p.floor; } }), floor = more(W.floor, g.floor, 1, (n) => { now.floor = n; }); // what was paid makes the price, and the owner may still change it
   show(el('h3', '', nameOf(g, books.language)), cost, price, more(W.stock, g.stock, g.unit === 'kg' ? 1 : 6, (n) => { now.stock = n; }), floor, tap(el('button', 'do', W.save), () => done(...facts())), tap(el('button', 'away', W.gone), () => done({ do: 'gone', id: g.id })));
@@ -130,7 +134,7 @@ async function look(into) {
 }
 /** The shop is open under its own name. */
 function opened(number) { mark('opening', true); shutter.classList.add('up'); setTimeout(() => { mark('opening', false); close(false); show(el('h3', '', W.keep), el('p', 'number', `${number.slice(0, 4)} ${number.slice(4)}`), el('p', '', W.lost), tap(el('button', 'do', W.save), () => choose(number))); }, 1500); }
-function knocked(pass) { show(el('h3', '', W.knock), tap(el('button', 'do', W.let), () => { line.send({ t: 'allow', pass, key: line.shop.key }); dialog.close(); }), tap(el('button', 'away', W.no), () => dialog.close())); }
+function knocked(pass) { const allow = (as) => () => { line.send({ t: 'allow', pass, key: line.shop.key, as }); dialog.close(); }; show(el('h3', '', W.knock), el('p', '', W.helps), tap(el('button', 'do', W.helper), allow('helper')), tap(el('button', 'do quiet', W.boss), allow('owner')), tap(el('button', 'away', W.no), () => dialog.close())); }
 /** This phone stands in front of the door. */
 function outside(why) {
   mark('outside', true); if (why === 'shut') { show(el('h3', '', W.shut)); return; } const number = el('input'); Object.assign(number, { type: 'text', inputMode: 'numeric', maxLength: 9, placeholder: '0000 0000' });

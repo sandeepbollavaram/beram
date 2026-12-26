@@ -12,6 +12,7 @@ import { apply, openShop, product, replay, tidy } from '../core/shop.js';
 const hash = (key) => createHash('sha256').update(String(key)).digest(), same = (kept, key) => Boolean(kept && key) && timingSafeEqual(kept, hash(key)), secret = (bytes = 18) => randomBytes(bytes).toString('base64url');
 export const SAFE = /^[\w-]{8,40}$/;
 const PASS = 180_000, TRIES = 5, LOCK = 3_600_000; // milliseconds: how long a code on the screen lets somebody in; after so many wrong shop numbers nobody gets in for so long
+const AIDES = 10; // so many helpers have a key; the next one takes the place of the first
 const AGAIN = 2000, IDLE = 30 * 60_000; // milliseconds: until the disk is tried again; until a shop nobody looks at is put away
 /** The name of a shop that people can read to each other on the phone, "BR K7MQ 4T2X": no I, L, O, 0 or 1. It opens nothing. */
 const SIGNS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -22,10 +23,10 @@ export const today = (now = new Date()) => new Intl.DateTimeFormat('en-CA', { ti
 /** store: where shops are kept (disk.js, cloud/cellar.js); without one they live in memory only. report: see health.js. idle: shops nobody looks at are put away after so long */
 export function shops({ store = null, clock = () => new Date(), report = () => {}, again = AGAIN, idle = IDLE } = {}) {
   const open = new Map(), coming = new Map(); // id -> { shop, opening, journal, key, owner, phone, watchers, owners, queue, unsaved }
-  const room = (more) => ({ journal: [], owner: null, phone: null, number: null, pin: null, counter: null, pass: null, tries: 0, locked: 0, knocks: new Map(), watchers: new Set(), owners: new Set(), queue: Promise.resolve(), unsaved: [], used: Date.now(), ...more });
+  const room = (more) => ({ journal: [], owner: null, phone: null, number: null, pin: null, counter: null, pass: null, tries: 0, locked: 0, aides: [], knocks: new Map(), watchers: new Set(), owners: new Set(), helpers: new Set(), queue: Promise.resolve(), unsaved: [], used: Date.now(), ...more });
 
   // ---------- where it is kept ----------
-  const HASHES = ['key', 'owner', 'phone', 'number', 'pin'], PLAIN = ['counter', 'pass', 'tries', 'locked'], hex = (it) => Object.fromEntries(HASHES.filter((h) => it[h]).map((h) => [h, it[h].toString('hex')]));
+  const HASHES = ['key', 'owner', 'phone', 'number', 'pin'], PLAIN = ['counter', 'pass', 'tries', 'locked', 'aides'], hex = (it) => Object.fromEntries(HASHES.filter((h) => it[h]).map((h) => [h, it[h].toString('hex')]));
   const keep = (id, it) => { const text = JSON.stringify({ ...hex(it), ...Object.fromEntries(PLAIN.filter((p) => it[p]).map((p) => [p, it[p]])), opening: it.opening }); return () => store.keep(id, text); };
   const add = (id, date, entries) => { const all = entries.map((e) => ({ n: e.n, text: JSON.stringify(e) })); return () => store.add(id, date, all); };
   /** Does these jobs after all that are still waiting. -> is everything written down? */
@@ -68,6 +69,8 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     if (it.opening.sample) tell(id, { t: 'opening', opening: seed(it.opening) });
     return [keep(id, it)];
   }
+  /** Is this the key of somebody who helps in this shop? */
+  const aide = (it, key) => it.aides.some((h) => same(Buffer.from(h, 'hex'), key));
   /** Is this the owner's PIN, or the number from the first slip? After five wrong ones not even the right one, for an hour. */
   async function guess(id, it, secret, which) {
     const now = clock().getTime(), digits = String(secret ?? '').replace(/\D/g, ''); if (it.locked > now) return false;
@@ -97,7 +100,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
       return { id, key, ...(opening.sample && { opening: seed(opening) }) };
     },
     /** The room of a shop, if the key fits. */
-    async enter(id, key) { const it = await load(String(id)); if (it) it.used = Date.now(); return it && (same(it.key, key) || same(it.owner, key)) ? it : null; },
+    async enter(id, key) { const it = await load(String(id)); if (it) it.used = Date.now(); return it && (same(it.key, key) || same(it.owner, key) || aide(it, key)) ? it : null; },
     load, at: (id) => open.get(id) ?? null,
     /** Whoever has the key of a sample shop may do everything in it. A real shop has a key for its counter and another one for its owner. */
     owns: (id, key) => { const it = open.get(id); return Boolean(it) && (it.owner ? same(it.owner, key) : same(it.key, key)); },
@@ -109,7 +112,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
      */
     claim: (id, options) => alone(id, async (it) => {
       if (!it.opening.sample) return null; const key = secret(), owner = secret(), number = String(randomInt(10_000_000, 100_000_000));
-      it.opening = { ...openShop({ ...options, sample: false, date: today(clock()) }), n: last(it) }; it.journal = []; it.shop = it.opening; Object.assign(it, { key: hash(key), counter: key, owner: hash(owner), number: hash(number), pin: null, pass: null });
+      it.opening = { ...openShop({ ...options, sample: false, date: today(clock()) }), n: last(it) }; it.journal = []; it.shop = it.opening; Object.assign(it, { key: hash(key), counter: key, owner: hash(owner), number: hash(number), pin: null, pass: null, aides: [] });
       await save(id, it, keep(id, it)); return { key, owner, number };
     }),
     /** The code on the screen of a box that has an owner: for a few minutes it lets a phone knock. */
@@ -117,7 +120,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     async passes(id, pass) { const it = await load(String(id)); return Boolean(it?.pass && pass && it.pass.until > clock().getTime() && timingSafeEqual(Buffer.from(it.pass.hash, 'hex'), hash(pass))); },
     /** The phone is lost, but the shop's number is there. The old phone is shut out. -> a new key for the owner, or null */
     recover: (id, number) => alone(id, async (it) => {
-      if (!it.number || !(await guess(id, it, number, ['number']))) return null; const owner = secret(); Object.assign(it, { owner: hash(owner), pass: null, tries: 0 }); await save(id, it, keep(id, it)); return owner;
+      if (!it.number || !(await guess(id, it, number, ['number']))) return null; const owner = secret(); Object.assign(it, { owner: hash(owner), pass: null, tries: 0, aides: [] }); await save(id, it, keep(id, it)); return owner;
     }),
 
     /** Where the money goes is changed only by somebody who knows the PIN or the number of the first slip: a phone that was let in to help is not enough. */
@@ -127,6 +130,12 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
       if (!/^\d{4}$/.test(pin) || PLAIN_PIN.test(pin)) return 'simple'; if (it.opening.sample || !(await guess(id, it, secret, ['pin', 'number']))) return 'wrong_pin';
       it.pin = hash(`${id} ${pin}`); await save(id, it, keep(id, it)); return 'done';
     }),
+    /** A key for somebody who helps: it opens what the counter opens, and no books. -> the key, or null for a sample shop */
+    help: (id) => alone(id, async (it) => { if (it.opening.sample) return null; const key = secret(); it.aides = [...it.aides, hash(key).toString('hex')].slice(-AIDES); await save(id, it, keep(id, it)); return key; }),
+    helps: (id, key) => { const it = open.get(id); return Boolean(it) && aide(it, key); },
+    /** All helpers give their keys back. */
+    dismiss: (id) => alone(id, async (it) => { it.aides = []; await save(id, it, keep(id, it)); }),
+    helpers: (id) => open.get(id)?.helpers ?? new Set(), aides: (id) => open.get(id)?.aides.length ?? 0,
     hasPin: (id) => Boolean(open.get(id)?.pin),
 
     /** A key for the owner's phone, so that it can report payments. The one before stops working. -> what the phone has to send */
