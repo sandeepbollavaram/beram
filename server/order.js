@@ -5,7 +5,8 @@
 //   POST /order  Authorization: Bearer <key of the shop>  { said, name, sure }
 //   -> { lines: [{ name, amount, rupees }], total, missing: ["…"], short: ["…"], say: "2 kilos tomato 80, … 115 rupees in total.", noted }
 //   A sample shop takes orders without a key: POST /order?shop=<its name>
-//   sure: false   only asks what it would cost.  true: write it down
+//   sure: false   only asks what it would cost.  true: write it down. That only happens if the caller has been told exactly
+//   this price before: an agent that forgets to read out the new total gets noted: false, and the price to read out.
 
 import { amount, sum } from '../core/bill.js';
 import { amountOf, nameOf, say } from '../core/say.js';
@@ -13,16 +14,20 @@ import { apply, buying, quiet, shelfOf } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
 import { think } from './mind.js';
 
+const HEARD = 15 * 60_000; // so long a price that was read out on the phone stands
+const yes = (x) => x === true || /^(true|yes|1)$/i.test(String(x).trim()); // some send the word
 const TAKES = new Set(['want', 'more', 'only', 'worth', 'drop']);
 
-export async function order(id, { said, name = null, sure = false } = {}, { rooms, desk, service = null }) {
+export async function order(id, { said, name = null, sure = false } = {}, { rooms, desk, service = null, told = new Map(), now = Date.now }) {
   const shop = rooms.look(id), text = typeof said === 'string' ? said.trim().slice(0, 400) : ''; if (!shop || !text) return { trouble: 'What does the caller want? { said: "two kilos of tomatoes" }' };
   const empty = quiet(shop), { facts, strange } = await think(text, empty, { service, by: 'customer' }), language = tongue(text, shelfOf(shop)) ?? shop.language;
   const { bill } = apply(empty, { n: empty.n + 1, at: 0, facts: facts.filter((f) => TAKES.has(f.do)) }), goods = shelfOf(shop).goods, called = (l) => nameOf(goods.get(l.good), language);
   const lines = bill.lines.filter((l) => l.qty > 0 && l.price > 0), total = sum({ lines }), who = typeof name === 'string' && name.trim() ? name.trim().slice(0, 40) : null;
-  if (sure === true && lines.length) { const { text: aloud, language: l } = await desk.press(id, [{ do: 'order', ...(who && { name: who }), lines: lines.map(({ good, qty, price }) => ({ good, qty, price })) }], { by: 'phone' }); if (aloud && !buying(shop)) rooms.speak(id, aloud, l, true); } // nobody is interrupted by it
+  const mark = JSON.stringify(lines.map((l) => [l.good, l.qty, l.price]).sort()), prices = new Map([...told.get(id) ?? []].filter(([, at]) => now() - at < HEARD).slice(-50)), noted = yes(sure) && lines.length > 0 && prices.has(mark);
+  if (noted) prices.delete(mark); else if (lines.length) prices.set(mark, now()); told.set(id, prices); // the same order twice needs a second yes
+  if (noted) { const { text: aloud, language: l } = await desk.press(id, [{ do: 'order', ...(who && { name: who }), lines: lines.map(({ good, qty, price }) => ({ good, qty, price })) }], { by: 'phone' }); if (aloud && !buying(shop)) rooms.speak(id, aloud, l, true); } // nobody is interrupted by it
   return {
     lines: lines.map((l) => ({ name: called(l), amount: amountOf(l.qty, goods.get(l.good).unit, language), rupees: amount(l) })), total, missing: strange.slice(0, 5), short: lines.filter((l) => goods.get(l.good).stock < l.qty).map(called),
-    say: lines.length ? `${lines.map((l) => `${amountOf(l.qty, goods.get(l.good).unit, language)} ${called(l)} ${amount(l)}`).join(', ')}. ${say({ act: 'total', sum: total }, language, 0)}` : '', noted: sure === true && lines.length > 0,
+    say: lines.length ? `${lines.map((l) => `${amountOf(l.qty, goods.get(l.good).unit, language)} ${called(l)} ${amount(l)}`).join(', ')}. ${say({ act: 'total', sum: total }, language, 0)}` : '', noted,
   };
 }
