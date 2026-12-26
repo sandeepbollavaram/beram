@@ -18,6 +18,7 @@ function spoken(qty, unit, language) {
 /** plan: { act, good, unit, price, sum, qty, name, how }. `turn` chooses among the ways to say it. */
 export function say(plan, language, turn = 0) {
   const w = own(WORDS, language), { act, good } = plan;
+  if (act === 'priced') return `${say({ ...plan, act: 'stock' }, language, turn)} ${say({ ...plan, act: 'tag' }, language, turn)}`; // so much has come, and that is the price now
   if (act === 'howmany') return `${say({ ...plan, act: 'price' }, language, turn)} ${say({ act: 'much' }, language, turn)}`; // what it costs, and how much of it
   const list = act === 'check' ? [`${w.check[plan.how]}${plan.ask ? ` ${w.sure}` : ''}`] : act === 'price' && !['kg', 'litre'].includes(good?.unit) ? w.priceEach : act === 'sacks' && good?.unit !== 'kg' ? w.sacksEach : w[act];
   const fill = { g: good && nameOf(good, language), p: plan.price, n: plan.sum, a: typeof plan.qty === 'number' && good ? spoken(plan.qty, good.unit, language) : plan.qty, x: Array.isArray(plan.name) ? plan.name.join(` ${w.and} `) : plan.name };

@@ -128,6 +128,7 @@ export async function think(text, shop, { service = null, by = null, before = []
   const known = Object.keys(shop.book).find((p) => letters(p).length > 1 && letters(text).includes(letters(p)));
   const money = !known && paid(text, shop); if (money) return { facts: [money], strange: [], by: 'rules', lang: null, rupees: 0 };
   const rules = understand(shop, text), simple = rules.facts.length > 0 && rules.facts.every((f) => BUYING.has(f.do)), own = (facts) => ({ facts, strange: rules.strange, by: facts.length ? 'rules' : 'nobody', lang: null, rupees: 0 });
+  if (rules.intake) return own(rules.facts); // every number has found its place: amount, cost, margin
   if (rules.nothing || rules.facts[0]?.nod) return own(rules.facts); // "oh", "aa": nobody has to think about that
   if (shop.asked !== 'name' && rules.sure && rules.share === 1 && (simple || (rules.facts.length > 0 && rules.facts.every((f) => ['floor', 'tag', 'out', 'stock', 'tell', 'fetch'].includes(f.do))))) return own(rules.facts); // every word is known
   if (shop.asked === 'name') { // Beram has asked for a name: what is left without "madam" and "my mother's name is"

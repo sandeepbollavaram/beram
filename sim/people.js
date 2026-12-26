@@ -4,6 +4,7 @@
 
 import { rewrite } from '../core/letters.js';
 import { idOf } from '../core/shop.js';
+import { shelfPrice } from '../core/trade.js';
 import ml from './talk/ml.js';
 import gu from './talk/gu.js';
 import bn from './talk/bn.js';
@@ -89,7 +90,7 @@ export function morning(seed, shelf, { customers = 2, only = null } = {}) {
       if (what === 'arrive') { const q = pick([5, 10, 15, 20]); say(fill(pick(t.arrive), { g: name(g), a: amount(g, q) }), 'owner'); stock[g.id] = round(stock[g.id] + q); } else if (what === 'tag') { const p = pick([30, 35, 40, 45, 50, 55]); say(fill(pick(t.tag), { g: name(g), p: n(p) }), 'owner'); price[g.id] = p; } else if (what === 'fresh') {
         const called = t.new ? pick(t.new) : pick(FRESH)[['te', 'hi', 'ta', 'en', 'kn'].indexOf(code)], id = idOf(other ? rewrite(called, 'te') : called); if (goods.some((x) => x.id === id)) continue;
         const it = { id, unit: 'kg', names: { [code]: called } }, q = pick([5, 10, 20]), p = pick([60, 80, 90, 120]), line = pick(t.fresh); say(fill(line, { g: called, a: amount(it, q), p: n(p) }), 'owner'); if (!line.includes('{p}')) say(fill(pick(t.cost), { p: n(p) }), 'owner');
-        goods.push(it); stock[id] = q; price[id] = p;
+        goods.push(it); stock[id] = q; price[id] = line.includes('{p}') ? shelfPrice(p, { unit: 'kg' }).price : p; // what was paid gets a margin; an answer to "what does it cost?" is the price itself
       } else { say(fill(pick(t.out), { g: name(g) }), 'owner'); stock[g.id] = 0; }
       truth();
     }

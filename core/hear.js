@@ -15,6 +15,7 @@
 // Every number in a fact was said. The rules guess what a number is for, never how big it is.
 
 import { alphabet, loose, sound } from './letters.js';
+import { intake } from './intake.js';
 import { apart, goodAt, isEnding, isEnglish, LANGUAGES, meanings, oneWordPair, plainEnglish, together } from './lexicon.js';
 
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
@@ -70,7 +71,7 @@ export function pieces(words, index) {
     const kinds = new Set(mean[i].map((m) => m.k)), guess = mean[i].length > 0 && mean[i].every((m) => m.guess);
     i = put(i, 1, is.size ? { k: 'sign', is, kinds, guess } : { k: kinds.size ? 'known' : 'unknown', is, kinds, guess });
   }
-  for (const [i, p] of out.entries()) if (p.k === 'number' && /^(నోటు|నోట్|नोट|நோட்டு|note)/i.test(texts[out[i + 1]?.at] ?? '')) Object.assign(p, silent, { v: undefined }); // "change for a five-hundred note?" That is no price
+  for (const [i, p] of out.entries()) if (p.k === 'number' && /^(నోటు|నోట్(?!\u200c?బు)|नोट(?!बु)|நோட்டு|notes?(?![a-z]))/i.test(texts[out[i + 1]?.at] ?? '')) Object.assign(p, silent, { v: undefined }); // "change for a five-hundred note?" That is no price
   return out;
 
   /** 45, "forty five", "two hundred and fifty", "three and a half", with its unit or its rupees. */
@@ -86,6 +87,7 @@ export function pieces(words, index) {
         const next = i + 1 < words.length && ['unit', 'number', 'hundred', 'part'].some((k) => has(i + 1, k)) || (i + 1 < words.length && (sign(i + 1, 'want') || sign(i + 1, 'rupee') || sign(i + 1, 'sack') || goodAt(texts, i + 1, index)));
         if (v !== null || (!next && (out.length > 1 || i > 0) && out.some((p) => p.k !== 'good'))) break;
       }
+      if (n?.guess && v !== null && sign(i + 1, 'came')) break; // পঞ্চাশ ছাতা এসেছে: fifty umbrellas, not fifty-six
       if (n) {
         if (v === null || (v === 1 && ARTICLE.test(texts[i - 1]) && n.v > 1)) v = n.v;
         else if (digits || n.digits) break;
@@ -162,7 +164,7 @@ function whose(text) {
 }
 const COUNTS = new Set(['good', 'number', 'price', 'amount', 'each', 'loose']), IDLE = new Set(['want', 'give', 'offer', 'ask', 'and', 'but', 'nod', 'sigh', 'mine', 'do', 'past', 'more']); // what may stand beside a bag without a word about the goods
 export function hear(text, now, shelf, joined = false) {
-  const { words, question } = split(text), list = pieces(words, shelf.index), good = (id) => shelf.goods.get(id);
+  const { words, plain: written, question } = split(text), list = pieces(words, shelf.index), good = (id) => shelf.goods.get(id);
   let some = false; // "some tomatoes": the word stands before the product, or right behind it, and is no "less" and no "nothing else"
   for (const [i, p] of list.entries()) if (SOME.test(words[p.at].text)) {
     const next = list.slice(i + 1).find((x) => !(x.k === 'known' || x.k === 'unknown' || x.is?.has('want'))), before = list[i - 1];
@@ -182,6 +184,11 @@ export function hear(text, now, shelf, joined = false) {
   const share = content.length ? 1 - of('unknown').length / content.length : 0;
   const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say, complete: goods.length > 0 && say.has('want') && found.every((f) => f.qty > 0) });
 
+  const arrives = list.findIndex((p) => p.is?.has('came') && !p.guess), before = list.findIndex((p) => ['number', 'amount'].includes(p.k) && !p.guess); // "twenty towels came": what stands between the amount and "came" is a name, whatever it sounds like
+  if (now.empty && before >= 0 && arrives > before + 1 && !list.slice(before + 1, arrives).some((p) => (p.k === 'good' && !p.guess) || p.cut || (p.is?.has('sack') && !p.guess))) { const row = list.slice(before + 1, arrives).filter((p) => p.k !== 'each' && !(p.k === 'known' && kindsOnly(p, 'fill')) && !(['number', 'amount', 'price'].includes(p.k) && !p.guess)); for (const p of row) { const was = p.is ?? new Set(); Object.assign(p, { k: 'unknown', is: new Set(), v: undefined, qty: undefined, unit: undefined }); for (const s of was) if (!list.some((x) => x.is?.has(s))) say.delete(s); } }
+  if (now.empty && !question && !['want', 'set', 'noun', 'cannot', 'no', 'khata', 'undo'].some((s) => say.has(s)) && (say.has('came') || (say.has('add') && list.some((p) => /^sa?t[ao]c?k/.test(loose(sound(words[p.at].text))))))) { // the owner tells what has come, and what was paid for it
+    const paid = intake(list, words, { good, plain: written, name: (p) => perhapsName(p) && !p.is?.has('came') && !p.is?.has('add') && !p.is?.has('sack'), price: (id) => now.price(id) }); if (paid) return { ...done(paid), intake: true, sure: true, strange: [], share: 1 };
+  }
   // "two sacks of potatoes came": how much is in a sack nobody has said, so two is no weight. Beram asks, and the next number is the answer
   const counted = list.map((p, i) => (p.is?.has('sack') ? [list[i - 1], list[i + 1]].find((x) => x && (x.k === 'number' || (x.k === 'amount' && !x.unit)) && !(x === list[i + 1] ? x.cut : p.cut)) : null)).find(Boolean), sacks = counted && (counted.v ?? counted.qty);
   if (now.sacks && !question && goods.every((g) => g.id === now.sacks.good) && !of('price').length && !['want', 'offer', 'ask', 'give', 'less', 'undo', 'khata'].some((s) => say.has(s))) {

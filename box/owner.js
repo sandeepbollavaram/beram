@@ -2,6 +2,7 @@
 // the same line as the box, so a sale appears here while it is made. Whatever can be tapped here can also be said.
 import { telOf } from '/core/bill.js';
 import { amountOf, inLetters, nameOf } from '/core/say.js';
+import { shelfPrice } from '/core/trade.js';
 import { qr, qrPath } from '/core/qr.js';
 import { adopt, Line, Voice } from './line.js';
 import { Mic, record } from './mic.js';
@@ -35,6 +36,7 @@ function settings() {
   const set = (value) => press({ do: 'settings', value }), turn = (label, on, value) => tap(el('button', `switch ${on ? 'on' : ''}`, label, el('i')), (e) => { e.currentTarget.classList.toggle('on'); set(value); });
   return [
     field(W.name, books.name, (i) => i.value.trim() && set({ name: i.value.trim() })), field('UPI', books.upi, (i) => (/^$|^[\w.-]{2,}@[a-z][\w.-]+$/i.test(i.value.trim()) ? set({ upi: i.value.trim() }) : i.focus())),
+    field(W.margin, s.margin ?? '', (i) => (/^\d{0,3}$/.test(i.value.trim()) ? set({ margin: i.value.trim() ? Number(i.value) : null }) : i.focus())), turn(W.intake, s.intake ?? books.sample, { intake: !(s.intake ?? books.sample) }),
     turn(W.speaks, s.voice, { voice: !s.voice }), turn(W.bargains, s.answers === 'always', { answers: s.answers === 'always' ? 'never' : 'always' }), turn(W.chats, s.chat !== false, { chat: s.chat === false }), turn(W.waits, s.check === 'moment', { check: s.check === 'moment' ? 'none' : 'moment' }),
     el('div', 'tongues', ...LETTERS.map(([l, name]) => tap(el('button', l === books.language ? 'now' : '', name), () => set({ language: l })))),
     el('div', 'lights', ...['ear', 'mind', 'voice', 'disk'].map((p, i) => el('span', health[p] ?? 'off', el('i'), W.parts[i]))),
@@ -58,11 +60,11 @@ async function photo(file) {
     const small = await new Promise((r) => { c.toBlob(r, 'image/jpeg', 0.82); }); if (!line.bring('paper', 'image/jpeg', await small.arrayBuffer())) unread();
   } catch { unread(); }
 }
-/** What was read. Nothing is in the stock before the owner says so. The price on this paper is what the owner has paid, so it never becomes the price of the shop. */
+/** What was read. Nothing is in the stock before the owner says so. The price on this paper is what the owner has paid: a margin comes on top, and the price that is proposed can be changed. */
 function read(lines) {
-  clearTimeout(reading); if (!lines.length) { unread(); return; } const l = books.language, all = lines.map((x) => ({ ...x, qty: x.qty ?? 0, price: 0 }));
-  show(el('h3', '', W.paper), ...all.flatMap((x) => { const g = x.good && books.goods.find((y) => y.id === x.good), label = el('span', g ? '' : 'fresh', el('b', '', g ? nameOf(g, l) : x.said), el('small', '', `${amountOf(1, x.unit, l).replace(/^1 ?/, '')}${x.cost ? ` · ₹${rupees(x.cost)}` : ''}`)); return [more(label, x.qty, x.unit === 'kg' ? 1 : 6, (n) => { x.qty = n; }), !g && more(W.price, 0, 5, (n) => { x.price = n; })]; }).filter(Boolean),
-    tap(el('button', 'do', W.into), () => done(...all.filter((x) => x.qty > 0).map((x) => (x.good ? { do: 'stock', good: x.good, qty: x.qty } : { do: 'new', name: x.said, qty: x.qty, unit: x.unit, ...(x.price && { rupees: x.price }) })))));
+  clearTimeout(reading); if (!lines.length) { unread(); return; } const l = books.language, all = lines.map((x) => { const g = books.goods.find((y) => y.id === x.good), each = x.cost && x.qty > 0 ? Math.round((x.cost / x.qty) * 100) / 100 : 0; return { ...x, qty: x.qty ?? 0, each, price: each ? shelfPrice(each, { good: g ?? {}, unit: x.unit, shop: books }).price : g?.price ?? 0 }; });
+  show(el('h3', '', W.paper), ...all.flatMap((x) => { const g = x.good && books.goods.find((y) => y.id === x.good), label = el('span', g ? '' : 'fresh', el('b', '', g ? nameOf(g, l) : x.said), el('small', '', `${amountOf(1, x.unit, l).replace(/^1 ?/, '')}${x.cost ? ` · ₹${rupees(x.cost)}` : ''}`)); return [more(label, x.qty, x.unit === 'kg' ? 1 : 6, (n) => { x.qty = n; }), (!g || x.each > 0) && more(W.price, x.price, x.price > 100 ? 5 : 1, (n) => { x.price = n; })]; }).filter(Boolean),
+    tap(el('button', 'do', W.into), () => done(...all.filter((x) => x.qty > 0).map((x) => (x.good ? { do: 'stock', good: x.good, qty: x.qty, ...(x.each && { cost: x.each, ...(x.price && { rupees: x.price }) }) } : { do: 'new', name: x.said, qty: x.qty, unit: x.unit, ...(x.each && { cost: x.each }), ...(x.price && { rupees: x.price }) })))));
 }
 /** Tomorrow's list for the market: what is running low stands on it already, the rest is said. */
 function market() {
@@ -84,10 +86,11 @@ let written = () => {};
 const show = (...all) => { sheet.replaceChildren(...all); if (!dialog.open) dialog.showModal(); }, done = (...facts) => { if (facts.length) press(...facts); dialog.close(); };
 const more = (label, value, by, save) => { const i = el('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = 0; i.value = value; const step = (d) => { i.value = Math.max(0, Math.round((Number(i.value) + d) * 100) / 100); save(Number(i.value)); }; i.addEventListener('input', () => save(Number(i.value) || 0)); return el('div', 'more', label, tap(el('button', '', '−'), () => step(-by)), i, tap(el('button', '', '+'), () => step(by))); };
 function slate(g) {
-  const now = { ...g }, facts = () => [...(now.price !== g.price ? [{ do: 'tag', good: g.id, rupees: now.price }] : []), ...(now.floor !== g.floor ? [{ do: 'floor', good: g.id, rupees: now.floor }] : []), ...(now.stock !== g.stock ? [{ do: 'out', good: g.id }, { do: 'stock', good: g.id, qty: now.stock }] : [])];
-  show(el('h3', '', nameOf(g, books.language)), more(W.price, g.price, 1, (n) => { now.price = n; }), more(W.stock, g.stock, g.unit === 'kg' ? 1 : 6, (n) => { now.stock = n; }), more(W.floor, g.floor, 1, (n) => { now.floor = n; }), tap(el('button', 'do', W.save), () => done(...facts())), tap(el('button', 'away', W.gone), () => done({ do: 'gone', id: g.id })));
+  const now = { ...g }, facts = () => [...(now.cost > 0 && now.cost !== g.cost ? [{ do: 'stock', good: g.id, qty: 0, cost: now.cost }] : []), ...(now.price !== g.price || now.cost !== g.cost ? [{ do: 'tag', good: g.id, rupees: now.price }] : []), ...(now.floor !== g.floor || now.cost !== g.cost ? [{ do: 'floor', good: g.id, rupees: now.floor }] : []), ...(now.stock !== g.stock ? [{ do: 'out', good: g.id }, { do: 'stock', good: g.id, qty: now.stock }] : [])];
+  const price = more(W.price, g.price, 1, (n) => { now.price = n; }), cost = more(W.cost, g.cost ?? 0, 1, (n) => { now.cost = n; if (n > 0) { const p = shelfPrice(n, { good: g, shop: books }); now.price = p.price; now.floor = p.floor; price.querySelector('input').value = p.price; floor.querySelector('input').value = p.floor; } }), floor = more(W.floor, g.floor, 1, (n) => { now.floor = n; }); // what was paid makes the price, and the owner may still change it
+  show(el('h3', '', nameOf(g, books.language)), cost, price, more(W.stock, g.stock, g.unit === 'kg' ? 1 : 6, (n) => { now.stock = n; }), floor, tap(el('button', 'do', W.save), () => done(...facts())), tap(el('button', 'away', W.gone), () => done({ do: 'gone', id: g.id })));
 }
-function fresh() { const name = el('input'); name.type = 'text'; let price = 0, qty = 0; show(el('h3', '', W.fresh), name, more(W.price, 0, 5, (n) => { price = n; }), more(W.stock, 0, 5, (n) => { qty = n; }), tap(el('button', 'do', W.save), () => (name.value.trim() ? done({ do: 'new', name: name.value.trim(), qty, unit: 'kg', ...(price && { rupees: price }) }) : name.focus()))); name.focus(); }
+function fresh() { const name = el('input'); name.type = 'text'; let price = 0, qty = 0, cost = 0; const tagged = more(W.price, 0, 5, (n) => { price = n; }); show(el('h3', '', W.fresh), name, more(W.cost, 0, 5, (n) => { cost = n; price = n > 0 ? shelfPrice(n, { unit: 'kg', shop: books }).price : 0; tagged.querySelector('input').value = price; }), tagged, more(W.stock, 0, 5, (n) => { qty = n; }), tap(el('button', 'do', W.save), () => (name.value.trim() ? done({ do: 'new', name: name.value.trim(), qty, unit: 'kg', ...(price && { rupees: price }), ...(cost && { cost }) }) : name.focus()))); name.focus(); }
 function person(name, owes) {
   const called = inLetters(name, books.language); let back = owes; const letter = `https://wa.me/?text=${encodeURIComponent(W.letter(called, books.name, rupees(owes)) + (books.upi ? ` UPI: ${books.upi}` : ''))}`, a = el('a', 'do quiet', W.remind); Object.assign(a, { href: letter, target: '_blank', rel: 'noreferrer' }); a.style.background = '#13213b12'; // opens WhatsApp with the words; the owner chooses who gets them, and sends them
   show(el('h3', '', called), el('p', 'all', el('span', '', ''), `₹${rupees(owes)}`), more(W.paid, owes, 10, (n) => { back = n; }), tap(el('button', 'do', W.save), () => (back > 0 ? done({ do: 'back', name, rupees: Math.min(back, owes) }) : done())), a);
