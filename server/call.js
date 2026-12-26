@@ -25,7 +25,7 @@ export function phone({ key, agent = AGENT, request = fetch, clock = () => new D
       const now = clock(), from = new Date(`${today(now)}T00:00:00+05:30`), ask = new URLSearchParams({ start_datetime: from.toISOString(), end_datetime: now.toISOString(), limit: '1000', offset: '0' }), all = await get(`analytics/v1/${agent.org}/${agent.workspace}/${agent.app}/interactions?${ask}`);
       const rows = [all, all.data, all.items, all.interactions, all.results].find(Array.isArray); if (!rows) throw new Error(`Voice Agents: ${Object.keys(all).join(' ')}`);
       const long = (row) => Number(row.duration ?? row.duration_seconds ?? row.duration_in_seconds ?? row.call_duration ?? 60) || 0; while (begun.length && now - begun[0] > FRESH) begun.shift();
-      return rows.reduce((sum, row) => sum + Math.max(1, Math.ceil(long(row) / 60)) * MINUTE, 0) + begun.length * CALL; // every minute that has begun is paid
+      return rows.filter((row) => Number(row.is_debug_call) !== 1).reduce((sum, row) => sum + Math.max(1, Math.ceil(long(row) / 60)) * MINUTE, 0) + begun.length * CALL; // every minute that has begun is paid. Tries from Sarvam's own page are no visitors
     },
   };
 }

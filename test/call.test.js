@@ -11,7 +11,7 @@ test('the page gets an address for one call, never the key', async () => {
   await assert.rejects(phone({ key: 'k', request: async () => json({}, 401) }).line('x'), /401/); await assert.rejects(phone({ key: 'k', request: async () => json({ url: 'https://evil.example' }) }).line('x'), /no address/);
 });
 test('calls cost what they really lasted, every minute that has begun', async () => {
-  let now = new Date(at); const seen = [], p = phone({ key: 'k', clock: () => now, request: async (url) => { seen.push(url); return url.includes('/url?') ? json({ url: 'wss://x' }) : json({ data: [{ duration: 30.9 }, { duration: 0.5 }, { duration: 75 }] }); } });
+  let now = new Date(at); const seen = [], p = phone({ key: 'k', clock: () => now, request: async (url) => { seen.push(url); return url.includes('/url?') ? json({ url: 'wss://x' }) : json({ data: [{ duration: 30.9 }, { duration: 0.5 }, { duration: 75 }, { duration: 600, is_debug_call: 1 }] }); } });
   assert.equal(await p.spent(), 14); assert.match(decodeURIComponent(seen[0]), /start_datetime=2026-12-25T18:30:00\.000Z/); // midnight in India
   await p.line('a'); assert.equal(await p.spent(), 21); now = new Date(now.getTime() + 200_000); assert.equal(await p.spent(), 14); // a call that has just begun may still become two minutes long
   await assert.rejects(phone({ key: 'k', request: async () => json({ strange: 1 }) }).spent(), /strange/);
