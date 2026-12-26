@@ -47,6 +47,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 footer { position: fixed; inset: auto auto 0 0; padding: 2vh 6vw; display: flex; gap: 28px; align-items: center; color: var(--chalk); font-size: clamp(15px, 2.2vh, 24px); } .on ~ footer .type { visibility: hidden; }
 .type input { font: inherit; width: min(34vw, 420px); color: var(--chalk); background: #0003; border: 0; border-bottom: 2px solid #ffffff55; padding: .5em .6em .3em; outline: 0; } .type input:focus { border-color: var(--sun); } .type input::placeholder { color: #fff9; }
+.lift { flex: none; display: grid; place-items: center; width: 48px; height: 44px; } .lift[hidden] { display: none; } .lift svg { width: 38px; fill: var(--sun); }
 .yours, .movie { white-space: nowrap; font-weight: 700; color: var(--sun); padding: .45em 0 .25em; text-decoration: none; } .tongues { display: flex; gap: .3em; } .tongues button { min-width: 2.4em; padding: .45em .5em .25em; opacity: .65; } .tongues .now { opacity: 1; border-bottom: 2px solid var(--sun); }
 
 /* a phone is the box itself, with a longer screen */
