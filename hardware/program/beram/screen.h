@@ -30,7 +30,7 @@ class Runs {
 class Screen {
  public:
   void begin() {
-    more(0x03, 0xfd); reset(true); delay(10); reset(false); delay(10); reset(true); delay(200); // pin 1 of the expander is the reset of the picture
+    more(0x03, 0x7d); reset(true); delay(10); reset(false); delay(10); reset(true); delay(200); // pin 1 of the expander is the reset of the picture, pin 7 switches the loudspeaker on
     pinMode(LCD_DC, OUTPUT); bus.begin(LCD_SCLK, LCD_MISO, LCD_MOSI, -1);
     order(0x01); delay(120); order(0x11); delay(120);
     order(0xf0, {0xc3}); order(0xf0, {0x96}); order(0x36, {0x48}); order(0x3a, {0x55}); order(0xb4, {0x01}); order(0xb6, {0x80, 0x02, 0x3b});

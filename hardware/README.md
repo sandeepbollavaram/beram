@@ -26,13 +26,32 @@ One plug and Wi-Fi. No keys, no computer next to it. The plate holds the screen,
 
 The computer is bought: an ESP32-S3 with Wi-Fi sits on the screen already. What was missing is everything around it, and that is our board. The upper half plugs straight onto the socket behind the screen; the lower half sits in the foot, so that the big current of the printer never comes near the computer. Eight thin wires join them. Every hole has its name printed beside it, and there are only parts with legs: a steady hand and a simple iron are enough.
 
-[circuit/board.py](circuit/board.py) is the whole drawing: parts, connections, and a small program that finds the way for every wire. It writes the files for the factory, then reads them back, paints them and follows the copper: 29 connections, each one whole, none touching another.
+[circuit/board.py](circuit/board.py) is the whole drawing: parts, connections, and a small program that finds the way for every wire. It writes the files for the factory, then reads them back, paints them and follows the copper: 35 connections, each one whole, none touching another.
 
 ```
-python circuit/board.py        # needs numpy and Pillow for the check and the picture
+python circuit/board.py        # needs numpy, Pillow, scipy and shapely
 ```
 
-To order: send [circuit/files/beram-board.zip](circuit/files/beram-board.zip) to any board factory. Two layers, 1.6 mm, copper 35 µm, the thinnest wire 0.45 mm, the smallest gap 0.3 mm, the smallest hole 0.5 mm. The two halves break apart by hand.
+Every one of these was asked, one at a time, with the finished files in front of it: [circuit/checks.md](circuit/checks.md), written by [circuit/test.py](circuit/test.py). The questions come from the makers' plans, from the rules of two factories, and from what went wrong for other people.
+
+| On the board | What | Why |
+|---|---|---|
+| F1 | RUEF300, a fuse of 3 A that heals itself | between the plug and everything |
+| F2 | RUEF110, the same for 1.1 A | a battery without a fuse can burn |
+| D1, D4 | 1N5822 | D1 keeps a laptop from feeding the printer; D4 takes the blow when the battery is soldered the wrong way round |
+| D2 | 1N4007 | the lights get 4.3 V, so that 3.3 V counts as "on" |
+| D3 | P6KE6.8A | a plug with 12 V, or with plus and minus changed, meets this one first |
+| C1 | 1000 µF, 25 V | for the moments when the printer pulls hard |
+| R1, R2, R9, R10 | 330 Ω | lights, green light, clock of the ears |
+| R3, R5, R7 | 3.3 k | ear switch, printer |
+| R4, R6 | 1.8 k | printer |
+| R8 | 1 k | the computer must not feed a printer that has no current |
+| L1, L2 | two bridges of wire, **left open at first** | the maker numbers pins 1 and 2 differently in version 1 and version 2 of the screen. Measure, then close |
+| J1 | pin strip 2 × 16 | onto the socket of the screen |
+
+**Measure before you close L1 and L2.** Plug the head board onto the screen, connect only the USB cable. The left hole of L1 must have 5 V against GND, the left hole of L2 less than 4.3 V. If it is the other way round, take the board off and close nothing. **Measure the printer too**, at the hole TX while it rests: 5 V is right; with 3.3 V leave out R5 and R7; below zero it is set to RS232 and must not be connected.
+
+To order: send [circuit/files/beram-board.zip](circuit/files/beram-board.zip) to any board factory. Two layers, 1.6 mm, copper 35 µm, 60 × 76.4 mm, the thinnest wire 0.45 mm, the smallest gap 0.3 mm, the smallest hole 0.5 mm. It is one plain rectangle; a line of holes lets the two halves break apart by hand.
 
 ## Wires
 

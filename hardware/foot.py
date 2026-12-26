@@ -18,14 +18,14 @@ import box as b
 from box import DARK, OUT, T, TEAL, VIEW, W, WALL, H, R, brick, cone, extrude, inset, join, minus, part, plate, rod, sheet, smooth, soft
 from box import foot as stand
 
-b.FOOT, b.DEEP, b.BACK, b.LIP = FOOT, DEEP, BACK, LIP = 43, 90, 118, 86  # as wide as the plate; the printer stands in front, the plate above it
+b.FOOT, b.DEEP, b.BACK, b.LIP = FOOT, DEEP, BACK, LIP = 43, 90, 117, 86  # as wide as the plate; the printer stands in front, the plate above it
 b.START = (0, 9, LIP); b.plate.location = b.START
 FACE, BODY, MIDDLE = (76.8, 77.4, 2), (72.8, 73.3, 48), 40.6             # the printer, and how high its middle sits
 b.UNDER = UNDER = [(s * 34.5, y) for s in (-1, 1) for y in (54, 80)]      # screws from below, all behind the printer
 JACK = (14, 12.4, 5.6)                                                    # a round 5 V socket: x, z, half the hole
-HUMP, ROOM = (66, 78, 41.6, 22.8), (62, 74, 43.6, 20.8)                   # behind the screen: outside and inside (width, height, how high, how deep)
-BOARD = (60, 26, 60, 24)                                                  # our board in the foot: width, depth, where it begins, how high it lies
-POSTS = [(33.4 - 30, 60 + 7.2), (57 - 30, 60 + 11.6)]                     # and its two screws, see circuit/board.py
+HUMP, ROOM = (66, 79.6, 40, 22.8), (62, 75.6, 42, 20.8)                   # behind the screen: outside and inside (width, height, how high, how deep)
+BOARD = (60, 27.4, 59.2, 24)                                                  # our board in the foot: width, depth, where it begins, how high it lies
+POSTS = [(33.4 - 30, BOARD[2] + 7.2), (57 - 30, BOARD[2] + 11.6)]                     # and its two screws, see circuit/board.py
 old_case = b.plate_case
 
 
@@ -55,7 +55,7 @@ def in_the_foot():
     w, h, t = FACE; half = BODY[0] / 2, BODY[1] / 2; soft(brick('printer face', (-w / 2, w / 2), (-t, 0), (MIDDLE - h / 2, MIDDLE + h / 2), DARK, stand), .7, 3); brick('printer body', (-half[0], half[0]), (0, BODY[2]), (MIDDLE - half[1], MIDDLE + half[1]), b.RUBBER, stand)
     soft(brick('printer door', (-34, 34), (-t - 6, -t), (MIDDLE - 32, MIDDLE + 24), b.RUBBER, stand), 4.5, 5); brick('printer tear', (-30, 30), (-t - 1.1, -t), (MIDDLE + 25.4, MIDDLE + 26.6), b.STEEL, stand); rod('printer button', 2.2, (32, -t - .6, MIDDLE + 32), (32, -t, MIDDLE + 32), b.STEEL, stand, 28)
     wide, deep, y0, z0 = BOARD; X, Y = (lambda x: x - wide / 2), (lambda y: y0 + y); brick('foot board', (X(0), X(wide)), (y0, y0 + deep), (z0, z0 + 1.6), b.GREEN, stand); top = z0 + 1.6
-    rod('store', 5, (X(39), Y(20.1), top + 5.2), (X(59), Y(20.1), top + 5.2), DARK, stand, 32); rod('store valve', 2.65, (X(37.4), Y(11.6), top + 2.8), (X(46.6), Y(11.6), top + 2.8), DARK, stand, 24); brick('fuse', (X(37.8), X(48.1)), (Y(5.4), Y(8.4)), (top, top + 11), b.GOLD, stand)
+    rod('store', 5, (X(39), Y(20.1), top + 5.2), (X(59), Y(20.1), top + 5.2), DARK, stand, 32); rod('store valve', 2.65, (X(37.4), Y(11.6), top + 2.8), (X(46.6), Y(11.6), top + 2.8), DARK, stand, 24); brick('fuse', (X(37.25), X(48.65)), (Y(5.4), Y(8.4)), (top, top + 17.5), b.GOLD, stand); brick('battery fuse', (X(26.25), X(33.65)), (Y(14.9), Y(17.9)), (top, top + 15), b.GOLD, stand); rod('guard', 1.8, (X(37.2), Y(2.9), top + 2), (X(44.8), Y(2.9), top + 2), DARK, stand, 24)
     for i, (x, y) in enumerate(((3.4, 9.4), (3.4, 12.6), (16.6, 9.4), (16.6, 12.6))): rod(f'foot resistor{i}', 1.2, (X(x + 2), Y(y), top + 1.3), (X(x + 8.2), Y(y), top + 1.3), b.PALE, stand, 18)
     brick('battery', (-30, 30), (DEEP - WALL - 4.4, DEEP - WALL - .4), (42, 92), b.BATTERY, stand)
     rod('jack', 5.2, (JACK[0], DEEP - 14, JACK[1]), (JACK[0], DEEP + .4, JACK[1]), DARK, stand, 32); rod('jack ring', 7, (JACK[0], DEEP, JACK[1]), (JACK[0], DEEP + 2, JACK[1]), b.STEEL, stand, 6, 5.3)
@@ -63,7 +63,7 @@ def in_the_foot():
 
 def our_board():
     """The other half stands behind the screen, its parts look at it."""
-    old_board(); y = 16.2; X, Z = (lambda x: x - 30), (lambda v: v + 44); sheet('head board', 60, 48, y, y + 1.6, 2.5, b.GREEN, plate, 44); brick('head strip', (-26, -21), (13.6, y), (46, 87), DARK, plate)
+    old_board(); y = 16.2; X, Z = (lambda x: x - 30), (lambda v: v + 44); sheet('head board', 60, 49, y, y + 1.6, 2.5, b.GREEN, plate, 43); brick('head strip', (-26, -21), (13.6, y), (46, 87), DARK, plate)
     for i, (x, z) in enumerate(((30, 28), (44, 19), (44, 23.4))): rod(f'head resistor{i}', 1.2, (X(x + 2), y - 1.3, Z(z)), (X(x + 8.2), y - 1.3, Z(z)), b.PALE, plate, 18)
     rod('head valve', 1.35, (X(18.5), y - 1.5, Z(23.4)), (X(23.7), y - 1.5, Z(23.4)), DARK, plate, 18)
 
