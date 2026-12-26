@@ -30,13 +30,13 @@ function file(url, res, range) {
 /** service, state: see house.js. folder: where shops are kept, or null for memory only. -> http.Server */
 export function app({ service = null, folder = null, limits = {}, state = health() } = {}) {
   const home = house({ service, state, limits, store: folder && disk(folder), spoken: phrases({ folder: folder && join(folder, 'voice') }) });
-  async function money(req, res) {
+  async function post(req, res, what) {
     const parts = []; let size = 0; for await (const part of req) { size += part.length; if (size > 8000) { res.writeHead(413, SAFE).end(); return; } parts.push(part); }
-    const got = await home.money(req.headers.authorization, Buffer.concat(parts).toString()); if (got) res.writeHead(200, { ...SAFE, 'content-type': 'application/json' }).end(JSON.stringify(got)); else res.writeHead(401, SAFE).end();
+    const got = await what(req.headers.authorization, Buffer.concat(parts).toString()); if (got) res.writeHead(200, { ...SAFE, 'content-type': 'application/json' }).end(JSON.stringify(got)); else res.writeHead(401, SAFE).end();
   }
   const server = createServer((req, res) => {
     try {
-      if (req.method === 'GET' && req.url === '/health') res.writeHead(200, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(state.view)); else if (req.method === 'GET') file(req.url, res, req.headers.range); else if (req.method === 'POST' && req.url === '/money') money(req, res).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); }); else res.writeHead(405).end();
+      if (req.method === 'GET' && req.url === '/health') res.writeHead(200, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(state.view)); else if (req.method === 'GET') file(req.url, res, req.headers.range); else if (req.method === 'POST' && ['/money', '/order'].includes(req.url)) post(req, res, home[req.url.slice(1)]).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); }); else res.writeHead(405).end();
     } catch { res.writeHead(400).end(); }
   });
   server.on('upgrade', (req, socket, head) => { if (new URL(req.url, 'http://beram').pathname !== '/line') { socket.destroy(); return; } const line = upgrade(req, socket, head); if (line) home.answer(line, { door: door(req) }); });

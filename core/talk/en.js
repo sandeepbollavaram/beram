@@ -1,5 +1,6 @@
 // What Beram says.  {g} product  {p} price  {n} sum  {a} amount  {x} name
 export default {
+  ordered: ['{x} has ordered by phone, {n} rupees.'],
   sample: 'Sri Lakshmi Vegetables',
   price: ['{g} is {p} rupees a kilo.', '{p} rupees a kilo.'], priceEach: ['{g} is {p} rupees.'], out: ['No {g} today, I am sorry.'], counter: ['All right, {p} for you.', 'I can do {p}.'], firm: ['Not below {p}, sorry.', '{p} is my last price.'],
   deal: ['Okay, {p} rupees. How much would you like?'], dealt: ['Okay, {p} rupees.'], much: ['How much would you like?'], added: ['{a} {g}, {n} rupees. Anything else?', 'That is {n} rupees. What else?'], sofar: ['{n} rupees so far. What else?'],

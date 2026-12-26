@@ -31,6 +31,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
     case 'undo': return tell('undone');
     case 'which': return tell('which', { name: last.goods.map((id) => good(id).names[after.language] ?? good(id).names.en) });
     case 'stock': if (before.goods !== after.goods) return tell('stock', { good: good(last.good), qty: last.qty }); break;
+    case 'order': return last.name ? tell('ordered', { name: last.name, sum: sum({ lines: last.lines }) }) : null;
     case 'new': { const g = after.goods.at(-1), known = before.goods.length === after.goods.length; if (known) return null; return after.asked === 'price' ? tell('howmuch', { good: g }) : tell('fresh', { good: g, price: g.price }); }
     case 'tag': return tell('tag', { good: good(last.good), price: last.rupees });
     case 'floor': return tell('floor', { good: good(last.good), price: last.rupees });

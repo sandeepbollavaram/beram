@@ -6,6 +6,7 @@ import { arrived } from '../core/notice.js';
 import TALK from '../core/talk/all.js';
 import { counters } from './counter.js';
 import { health } from './health.js';
+import { order } from './order.js';
 import { session } from './line.js';
 import { purse } from './purse.js';
 import { shops } from './shops.js';
@@ -32,6 +33,11 @@ export function house({ service = null, store = null, spoken, limits = {}, state
     /** A device is on the line. more: { door, resume, remember }, see line.js */
     answer: (line, more = {}) => session(line, { rooms, counters: desk, service: bag, sample, claim, limits, spoken, report, ...more }),
     /** The owner's phone passes on what the bank or the payment app says. Nothing but the sum is kept. -> { rupees } or null: whose phone is this? */
+    /** A voice agent on the phone passes on what somebody wants to have. See order.js -> what it costs, or null: whose shop is this? */
+    async order(authorization, body) {
+      const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1], id = key && await rooms.byPhone(key); if (!id) return null;
+      let all; try { all = JSON.parse(body); } catch { return { trouble: 'JSON please: { said, name, sure }' }; } return order(id, all, { rooms, desk, service: bag?.(rooms.at(id)) ?? null });
+    },
     async money(authorization, body) {
       const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1], id = key && await rooms.byPhone(key); if (!id) return null;
       let text = body; try { const all = JSON.parse(body); if (all && typeof all === 'object') text = Object.values(all).filter((x) => typeof x === 'string').join(' '); } catch { /* it was plain text */ }

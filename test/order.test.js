@@ -1,0 +1,24 @@
+// Somebody orders by phone, and later stands at the counter.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { house } from '../server/house.js';
+
+async function shop() {
+  const home = house({ service: null }), { id } = await home.rooms.create({ kind: 'vegetables', name: 'Test', language: 'en', upi: 'a@upi', goods: (await import('../shops/vegetables.json', { with: { type: 'json' } })).default.goods }), key = await home.rooms.pair(id);
+  return { home, id, look: () => home.rooms.look(id), ask: async (body, k = key) => home.order(`Bearer ${k}`, typeof body === 'string' ? body : JSON.stringify(body)) };
+}
+test('the caller hears the prices of the shop, and nothing is written down before "yes"', async () => {
+  const s = await shop(), r = await s.ask({ said: 'two kilos of tomatoes and one kilo of onions', name: 'Ramesh' });
+  assert.equal(r.total, 115); assert.deepEqual(r.lines.map((l) => l.rupees), [80, 35]); assert.match(r.say, /115 rupees/); assert.equal(r.noted, false); assert.equal(s.look().orders.length, 0); assert.equal(s.look().bill.lines.length, 0);
+});
+test('an order waits for its customer, and becomes the bill at the price that was named', async () => {
+  const s = await shop(), r = await s.ask({ said: 'two kilos of tomatoes', name: 'Ramesh', sure: true }); assert.ok(r.noted); const [o] = s.look().orders; assert.equal(o.name, 'Ramesh');
+  await s.home.desk.press(s.id, [{ do: 'tag', good: 'tomato', rupees: 60 }]); await s.home.desk.press(s.id, [{ do: 'fetch', n: o.n }]);
+  assert.deepEqual(s.look().bill.lines.map((l) => [l.good, l.qty, l.price]), [['tomato', 2, 40]]); assert.equal(s.look().orders.length, 0);
+});
+test('a customer at the counter is not pushed aside by an order', async () => {
+  const s = await shop(); await s.home.desk.press(s.id, [{ do: 'want', good: 'onion', qty: 1 }]); await s.ask({ said: 'two kilos of tomatoes', name: 'Ramesh', sure: true }); const [o] = s.look().orders;
+  await s.home.desk.press(s.id, [{ do: 'fetch', n: o.n }]); assert.deepEqual(s.look().bill.lines.map((l) => l.good), ['onion']); assert.equal(s.look().orders.length, 1);
+});
+test('more than there is, and what the shop does not have, is said openly', async () => { const s = await shop(), r = await s.ask({ said: 'fifty kilos of brinjal' }); assert.deepEqual(r.short, ['brinjal']); const none = await s.ask({ said: 'hello, is anybody there?' }); assert.equal(none.total, 0); assert.equal(none.noted, false); });
+test('only with the key of the shop', async () => { const s = await shop(); assert.equal(await s.ask({ said: 'two kilos of tomatoes' }, 'nobody.nothing'), null); assert.equal(await s.home.order('', '{}'), null); assert.ok((await s.ask('no json')).trouble); });

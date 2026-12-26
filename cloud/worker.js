@@ -17,6 +17,7 @@ import { cellar, common, ledger, phrases } from './cellar.js';
 import { piece } from './film.js';
 import { Socket, wire } from './socket.js';
 
+const POSTS = new Set(['/money', '/order']); // what other programs may tell a shop
 const MOST = 256_000; // bytes in one message
 const REST = 45_000; // milliseconds without a word: then the line to Sarvam is hung up, so that the room can sleep
 const LOOK = 2 * 86_400_000; // a sample shop that nobody has looked at for two days is cleared away
@@ -37,7 +38,7 @@ export class Shop extends DurableObject {
 
   async fetch(request) {
     const url = new URL(request.url), id = url.searchParams.get('shop');
-    if (url.pathname === '/money') { const got = await this.home.money(request.headers.get('authorization'), (await request.text()).slice(0, 8000)); return got ? answer(200, got) : answer(401); }
+    if (POSTS.has(url.pathname)) { const got = await this.home[url.pathname.slice(1)](request.headers.get('authorization'), (await request.text()).slice(0, 8000)); return got ? answer(200, got) : answer(401); }
     const [there, here] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(here); this.take(here, id, url.origin); this.ctx.storage.setAlarm(Date.now() + LOOK);
     return new Response(null, { status: 101, webSocket: there });
   }
@@ -69,7 +70,7 @@ export default {
       if (env.CALM && !(await env.CALM.limit({ key: request.headers.get('cf-connecting-ip') ?? 'somebody' })).success) return answer(429);
       return env.SHOP.getByName(id, { locationHint: 'apac' }).fetch(request);
     }
-    if (pathname === '/money' && request.method === 'POST') { const [, id] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? []; return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
+    if (POSTS.has(pathname) && request.method === 'POST') { const [, id] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? []; return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
     if (/\.(mp4|m4a)$/.test(pathname)) return piece(await env.ASSETS.fetch(new Request(request.url, { method: request.method })), request.headers.get('range'));
     return env.ASSETS.fetch(request);
   },

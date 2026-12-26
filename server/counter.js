@@ -25,6 +25,7 @@ export function counters({ rooms, state = null }) {
     const shop = rooms.look(id), said = rooms.said(id), goods = shelfOf(shop).goods, { name, language, upi, sample, settings, book, day } = shop;
     return {
       name, language, upi, sample, settings, book, goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, names }) => ({ id: g, unit, price, stock, floor, names })),
+      orders: (shop.orders ?? []).map((o) => ({ ...o, lines: o.lines.map((l) => ({ ...l, names: goods.get(l.good)?.names ?? { en: l.good }, unit: goods.get(l.good)?.unit })) })),
       day: { date: day.date, bills: day.bills.map((b) => ({ no: b.no, at: b.at, total: b.total, off: b.off, how: b.how, name: b.name, lines: b.lines.map((l) => ({ ...l, from: undefined, names: goods.get(l.good)?.names ?? { en: l.good }, said: l.from.map((n) => said.get(n)).filter(Boolean) })) })) },
       health: Object.fromEntries(Object.entries(state?.view.parts ?? {}).map(([part, p]) => [part, p.state])),
     };

@@ -20,6 +20,7 @@ function draw() {
 
   const sum = (list) => list.reduce((a, b) => a + b.total, 0), most = Math.max(100, ...bills.map((b) => b.total)), given = Math.round(bills.flatMap((b) => b.lines).reduce((a, l) => a + Math.max(0, l.first - l.price) * l.qty, 0) + bills.reduce((a, b) => a + b.off, 0));
   $('.day .sum').replaceChildren(...small(sum(bills))); $('.ways').replaceChildren(...['cash', 'phone', 'book'].map((how) => { const e = el('span', '', `${{ cash: W.cash, phone: W.phone, book: W.owed }[how]} ${rupees(sum(bills.filter((b) => b.how === how)))}`); e.dataset.how = how; return e; }));
+  $('.orders').replaceChildren(...(books.orders ?? []).map((o) => el('li', '', tap(el('button', '', el('span', '', o.name ? inLetters(o.name, language) : W.orders), el('b', '', `₹${rupees(cost(o))}`)), () => ordered(o))))); $('.orders').dataset.title = W.orders;
   const wire = $('.wire'), old = wire.children.length; for (const b of bills.slice(old)) { const s = tap(el('button', 'slip', rupees(b.total)), () => bill(b)); s.dataset.how = b.how; s.style.setProperty('--h', 40 + 130 * Math.sqrt(b.total / most)); s.style.setProperty('--turn', `${steady(`${b.no}${b.total}`) * 5}deg`); wire.append(s); } if (bills.length < old) wire.replaceChildren(); if (bills.length !== old) wire.scrollLeft = 1e6; wire.hidden = !bills.length;
   $('.given').hidden = !given; $('.given').replaceChildren(W.given, ' ', el('b', '', `₹${rupees(given)}`));
 
@@ -77,6 +78,9 @@ function person(name, owes) {
   const called = inLetters(name, books.language); let back = owes; const letter = `https://wa.me/?text=${encodeURIComponent(W.letter(called, books.name, rupees(owes)) + (books.upi ? ` UPI: ${books.upi}` : ''))}`, a = el('a', 'do quiet', W.remind); Object.assign(a, { href: letter, target: '_blank', rel: 'noreferrer' }); a.style.background = '#13213b12'; // opens WhatsApp with the words; the owner chooses who gets them, and sends them
   show(el('h3', '', called), el('p', 'all', el('span', '', ''), `₹${rupees(owes)}`), more(W.paid, owes, 10, (n) => { back = n; }), tap(el('button', 'do', W.save), () => (back > 0 ? done({ do: 'back', name, rupees: Math.min(back, owes) }) : done())), a);
 }
+const cost = (o) => Math.round(o.lines.reduce((a, l) => a + l.qty * l.price, 0));
+/** Somebody has ordered by phone. When they stand at the counter, it becomes the bill. */
+function ordered(o) { const l = books.language; show(el('h3', '', o.name ? inLetters(o.name, l) : W.orders), ...o.lines.map((x) => el('div', 'line', el('b', '', nameOf(x, l)), el('b', '', `₹${rupees(Math.round(x.qty * x.price))}`), el('em', '', `${amountOf(x.qty, x.unit, l)} × ${x.price}`))), el('p', 'all', el('span'), `₹${rupees(cost(o))}`), tap(el('button', 'do', W.fetch), () => done({ do: 'fetch', n: o.n })), tap(el('button', 'away', W.gone), () => done({ do: 'unorder', n: o.n }))); }
 function bill(b) {
   const l = books.language; show(el('h3', '', new Date(b.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })), ...b.lines.map((x, i) => el('div', 'line', el('b', '', nameOf(x, l)), el('b', '', `₹${rupees(x.amount)}`), el('em', '', `${amountOf(x.qty, x.unit, l)} × `, x.first !== x.price && el('s', '', String(x.first)), String(x.price)), el('span'), ...x.said.filter((t) => !b.lines[i + 1]?.said.includes(t)).map((t) => el('q', '', t)))), // one sentence, three things: it stands under the last of them
     el('p', 'all', el('span', '', b.how === 'book' ? inLetters(b.name, l) : { cash: W.cash, phone: W.phone }[b.how]), `₹${rupees(b.total)}`));
@@ -125,7 +129,7 @@ const line = new Line({
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: () => { clearTimeout(quiet); quiet = setTimeout(silent, voice.left + 200); },
   door: ({ url, key }) => { const { shop } = line, link = `${url}/#${shop.id}.${key ?? shop.key}`; show(el('h3', '', W.counter), code(link), el('code', '', link)); },
   paper: ({ lines }) => read(lines), list: ({ lines }) => written(lines),
-  paired: ({ key }) => show(el('h3', '', W.tie), el('code', '', 'POST /money'), el('code', '', `Authorization: Bearer ${key}`)),
+  paired: ({ key }) => show(el('h3', '', W.tie), el('code', '', 'POST /money   POST /order'), el('code', '', `Authorization: Bearer ${key}`)),
   trouble: ({ why }) => { if (['ask_owner', 'wrong_number', 'shut'].includes(why)) outside(why); else if (why === 'not_here') show(el('h3', '', W.own), el('code', '', 'npm start')); else if (why === 'no_key') mark('mute', true); else if (why === 'unread' || why === 'enough') { written([]); if (sheet.querySelector('.dots')) unread(); } console.warn('Beram:', why); },
 }, { owner: true });
 line.language = (navigator.language ?? 'te').slice(0, 2); if (!books && WORDS[line.language]) { W = WORDS[line.language]; document.documentElement.lang = line.language; }

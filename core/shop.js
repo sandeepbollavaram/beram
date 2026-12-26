@@ -15,7 +15,7 @@ const newBill = (no) => ({ no, lines: [], off: 0, ask: null, status: 'open', way
 export function openShop({ kind, name, language, upi: id = '', goods, date, sample = false, settings = {} }) {
   return {
     n: 0, kind, name, language, upi: id, sample, settings: { check: 'moment', print: true, answers: 'always', voice: true, phone: false, chat: true, ...settings },
-    goods: structuredClone(goods), bill: newBill(1), talk: {}, topic: null, asked: null, closing: null, arrived: [], book: {}, day: { date, bills: [] }, last: null,
+    goods: structuredClone(goods), bill: newBill(1), talk: {}, topic: null, asked: null, closing: null, arrived: [], orders: [], book: {}, day: { date, bills: [] }, last: null,
   };
 }
 
@@ -47,6 +47,8 @@ export function understand(shop, text) {
   const join = (key) => all.flatMap((r) => [...r[key]]), words = parts.map((p) => p.split(/\s+/).length), sum = words.reduce((a, b) => a + b, 0);
   return { ...whole, facts, sure: true, share: all.reduce((a, r, i) => a + r.share * words[i], 0) / sum, numbers: join('numbers'), goods: join('goods'), strange: join('strange'), kinds: new Set(join('kinds')), say: new Set(join('say')), complete: whole.complete && did('want'), nothing: all.every((r) => r.nothing), parts: parts.length };
 }
+/** The same shop as somebody finds it who has just come in, or calls. */
+export const quiet = (shop) => ({ ...shop, bill: newBill(shop.bill.no + 1), talk: {}, topic: null, asked: null, closing: null });
 export const buying = (shop) => shop.bill.lines.length > 0 && shop.bill.status !== 'paid';
 /** Is a price being talked over that nobody has agreed to yet? */
 export const bargaining = (shop) => Object.values(shop.talk).some((t) => t.open) || Boolean(shop.bill.ask);
@@ -62,7 +64,7 @@ export function product(g) {
   return { id, unit, price, stock, ...(floor > 0 && { floor }), names: own, also: also.filter(word).slice(0, 20) };
 }
 const SETTINGS = { name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo, phone: yesNo, chat: yesNo };
-const FIELDS = { do: word, good: word, id: word, name: word, unit: one(...UNITS), qty: number, rupees: number, how: one('cash', 'phone', 'book'), way: one('cash', 'phone'), by: one('shop', 'customer', 'both'), about: one('today', 'stock', 'book'), sure: yesNo, landed: yesNo, ref: (x) => typeof x === 'string' && /^\d{4,22}$/.test(x), nod: yesNo, perhaps: yesNo, goods: (x) => Array.isArray(x) && x.length < 9 && x.every(word) };
+const FIELDS = { do: word, good: word, id: word, name: word, unit: one(...UNITS), qty: number, rupees: number, how: one('cash', 'phone', 'book'), way: one('cash', 'phone'), by: one('shop', 'customer', 'both'), about: one('today', 'stock', 'book'), sure: yesNo, landed: yesNo, ref: (x) => typeof x === 'string' && /^\d{4,22}$/.test(x), nod: yesNo, perhaps: yesNo, goods: (x) => Array.isArray(x) && x.length < 9 && x.every(word), n: number, lines: (x) => Array.isArray(x) && x.length < 61 && x.every((l) => word(l?.good) && number(l.qty) && number(l.price)) };
 /** A fact from outside (a button, the journal a phone has kept): every field is known and of its own kind. -> fact or null */
 export function tidy(fact) {
   const { value, ...rest } = fact ?? {}; if (!word(rest.do) || !Object.entries(rest).every(([k, v]) => Object.hasOwn(FIELDS, k) && FIELDS[k](v))) return null;
@@ -186,6 +188,10 @@ function step(shop, f, entry) {
       shop.goods = [...shop.goods, { id, unit, price: f.rupees ?? 0, stock: qty, names: { [alphabet(f.name) ?? shop.language]: f.name }, also: [] }]; shop.topic = id; if (!f.rupees) shop.asked = 'price';
       break;
     }
+    // ---------- somebody has ordered by phone, see server/order.js ----------
+    case 'order': shop.orders = [...(shop.orders ?? []), { n: entry.n, at: entry.at, name: f.name ?? null, lines: f.lines.filter((l) => good(l.good)) }].slice(-40); break;
+    case 'fetch': { const o = shop.orders?.find((x) => x.n === f.n); if (!o || buying(shop)) break; next(); for (const l of o.lines) if (good(l.good)) write(l.good, { qty: l.qty, price: l.price }); shop.orders = shop.orders.filter((x) => x !== o); break; } // whoever has ordered stands at the counter
+    case 'unorder': shop.orders = shop.orders?.filter((x) => x.n !== f.n); break;
     case 'wonder': shop.asked = 'price'; break; // nobody has said yet what it costs
     case 'tag': if (line(f.good)?.price === 0) write(f.good, { price: f.rupees }); change(f.good, { price: f.rupees, ...(good(f.good).floor > f.rupees && { floor: f.rupees }) }); break;
     case 'floor': change(f.good, { floor: f.rupees }); break;

@@ -62,7 +62,7 @@ const TALK = 300_000; // so long a talk is remembered
 const CUT = 5000; // so long after it was interrupted an answer may be said again
 const STALE = 8000; // who asked something so long ago does not wait for the answer any more
 const BRING = { paper: 3_000_000, list: 1_000_000 }; // bytes: a photo, or 30 seconds of speech
-const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book', 'fix', 'settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'out', 'back', 'person']), OWNER = new Set(['settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'back', 'person']); // the second: not for the counter of a shop that has an owner
+const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book', 'fix', 'settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'out', 'back', 'person', 'fetch', 'unorder']), OWNER = new Set(['settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'back', 'person', 'fetch', 'unorder']); // the second: not for the counter of a shop that has an owner
 
 /**
  * service: (room) => what Sarvam may do for this room, or null; service.meet(): see purse.js. spoken: see phrases.js.
