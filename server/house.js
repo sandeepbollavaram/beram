@@ -5,7 +5,7 @@ import vegetables from '../shops/vegetables.json' with { type: 'json' };
 import { arrived } from '../core/notice.js';
 import TALK from '../core/talk/all.js';
 import { counters } from './counter.js';
-import { CALL } from './call.js';
+import { CALL, MINUTE } from './call.js';
 import { health } from './health.js';
 import { order } from './order.js';
 import { session } from './line.js';
@@ -44,8 +44,8 @@ export function house({ service = null, phone = null, store = null, spoken, limi
     },
     /** Somebody lifts the receiver on the page /call -> { url } for one call, or null: the phone is resting */
     async call(_, body, id) {
-      if (!phone || !bag || !SAFE_ID.test(id ?? '')) return null; if (!await rooms.load(id)) await sample('te', id); if (!rooms.at(id)?.opening.sample || !bag(rooms.at(id)).take(CALL)) return null;
-      try { return { url: await phone(`caller-${crypto.randomUUID().slice(0, 8)}`) }; } catch (e) { report('phone', 'failed', e.message); return null; }
+      if (!phone || !bag || !SAFE_ID.test(id ?? '')) return null; if (!await rooms.load(id)) await sample('te', id); if (!rooms.at(id)?.opening.sample) return null;
+      try { const cost = await phone.spent(); if (cost + CALL > (limits.day ?? Infinity) / 2 || !bag(rooms.at(id)).take(MINUTE)) { report('phone', 'spare', `₹${cost} today`); return null; } return { url: await phone.line(`caller-${crypto.randomUUID().slice(0, 8)}`) }; } catch (e) { console.error(e.message); report('phone', 'failed', e.message); return null; }
     },
     async money(authorization, body) {
       const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1], id = key && await rooms.byPhone(key); if (!id) return null;
