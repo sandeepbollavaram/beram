@@ -1,6 +1,6 @@
-# The board, asked 662 questions
+# The board, asked 668 questions
 
-Written by [test.py](test.py), which reads the files for the factory. 662 answers are right, 0 wrong. This is paper: nobody has built the board yet.
+Written by [test.py](test.py), which reads the files for the factory. 668 answers are right, 0 wrong. This is paper: nobody has built the board yet.
 
 ## Plug behind the screen
 
@@ -271,8 +271,8 @@ Written by [test.py](test.py), which reads the files for the factory. 662 answer
 | D1: its longest body fits the printed box | yes |  | right |
 | F2 (RUEF110): hole for its thickest leg | 1.2 mm | at least 1.05 mm | right |
 | F2: distance of the legs, 5.0 to 5.1 by the maker | 5.10 mm |  | right |
-| D3 (P6KE6.8A): hole for its thickest leg | 1.1 mm | at least 1.01 mm | right |
-| D3: room to bend both legs | 1.28 mm | at least 1.2 mm | right |
+| D3 (1N5342B): hole for its thickest leg | 1.35 mm | at least 1.22 mm | right |
+| D3: room to bend both legs | 1.9 mm | at least 1.2 mm | right |
 | D3: its longest body fits the printed box | yes |  | right |
 | F1 (RUEF300): hole for its thickest leg | 1.2 mm | at least 1.05 mm | right |
 | F1: distance of the legs, 5.0 to 5.1 by the maker | 5.10 mm |  | right |
@@ -380,12 +380,12 @@ Written by [test.py](test.py), which reads the files for the factory. 662 answer
 | BATP: wire of 1.4 mm warms up by less than 10 degrees (IPC-2221), carries | 1.1 A | at most 3.05236 A | right |
 | LEDS: wire of 1.0 mm warms up by less than 10 degrees (IPC-2221), carries | 0.3 A | at most 2.39162 A | right |
 | EARS: wire of 0.6 mm warms up by less than 10 degrees (IPC-2221), carries | 0.02 A | at most 1.6514 A | right |
-| from the plug to the fuse: lost at 3 A, calculated through the real copper | 2.22 mV | at most 25 mV | right |
-| from the plug to the fuse: narrowest squeeze, at 1.5 A for a long time | 0.772 A/mm | at most 2.9 A/mm | right |
+| from the plug to the fuse: lost at 3 A, calculated through the real copper | 2.16 mV | at most 25 mV | right |
+| from the plug to the fuse: narrowest squeeze, at 1.5 A for a long time | 0.756 A/mm | at most 2.9 A/mm | right |
 | plus of the printer, from the fuse: lost at 3 A, calculated through the real copper | 12.8 mV | at most 25 mV | right |
 | plus of the printer, from the fuse: narrowest squeeze, at 1.5 A for a long time | 2.15 A/mm | at most 2.9 A/mm | right |
-| minus of the printer, back to the plug: lost at 3 A, calculated through the real copper | 3.71 mV | at most 25 mV | right |
-| minus of the printer, back to the plug: narrowest squeeze, at 1.5 A for a long time | 0.521 A/mm | at most 2.9 A/mm | right |
+| minus of the printer, back to the plug: lost at 3 A, calculated through the real copper | 3.82 mV | at most 25 mV | right |
+| minus of the printer, back to the plug: narrowest squeeze, at 1.5 A for a long time | 0.736 A/mm | at most 2.9 A/mm | right |
 | D1 to the cable: lost at 1 A, calculated through the real copper | 13.3 mV | at most 25 mV | right |
 | D1 to the cable: narrowest squeeze, at 1 A for a long time | 1.13 A/mm | at most 2.9 A/mm | right |
 | cable to L1: lost at 1 A, calculated through the real copper | 3.32 mV | at most 25 mV | right |
@@ -394,8 +394,8 @@ Written by [test.py](test.py), which reads the files for the factory. 662 answer
 | L1 to the screen: narrowest squeeze, at 1 A for a long time | 1.07 A/mm | at most 2.9 A/mm | right |
 | minus of the screen, to the cable: lost at 1 A, calculated through the real copper | 9.21 mV | at most 25 mV | right |
 | minus of the screen, to the cable: narrowest squeeze, at 1 A for a long time | 1.69 A/mm | at most 2.9 A/mm | right |
-| minus from the cable to the plug: lost at 1 A, calculated through the real copper | 2.59 mV | at most 25 mV | right |
-| minus from the cable to the plug: narrowest squeeze, at 1 A for a long time | 0.827 A/mm | at most 2.9 A/mm | right |
+| minus from the cable to the plug: lost at 1 A, calculated through the real copper | 2.61 mV | at most 25 mV | right |
+| minus from the cable to the plug: narrowest squeeze, at 1 A for a long time | 0.832 A/mm | at most 2.9 A/mm | right |
 | battery fuse to the cable: lost at 1.1 A, calculated through the real copper | 13.6 mV | at most 25 mV | right |
 | battery fuse to the cable: narrowest squeeze, at 0.6 A for a long time | 0.841 A/mm | at most 2.9 A/mm | right |
 | cable to L2: lost at 1.1 A, calculated through the real copper | 6.75 mV | at most 25 mV | right |
@@ -431,8 +431,9 @@ Written by [test.py](test.py), which reads the files for the factory. 662 answer
 | Question | Answer | Should be | |
 |---|---|---|---|
 | plus and minus of the plug are changed: D3 lies across, F1 gets hot; the computer sees | 0 V | 0 V, D1 blocks | right |
-| a plug with 12 V: D3 holds the line at about 7.5 V, the charger of the screen (12 V at most) sees | 7.1 V | at most 12 V | right |
-| and the printer (9 V at most) sees | 7.5 V | at most 9 V | right |
+| a plug with 12 V: D3 holds the line at about 8.5 V (6.8 V, 5 %, 1 ohm, 1.3 A), the charger of the screen (12 V at most) sees | 8.04 V | at most 12 V | right |
+| and the printer (9 V at most) sees | 8.44 V | at most 9 V | right |
+| D3 stays out of the way at 5.25 V: its lowest voltage | 6.46 V | at least 5.75 V | right |
 | battery soldered the wrong way: F2 and D4 take it, before the links | yes |  | right |
 | and the screen sees, if the links were already closed | 0.6 V below zero | at most 0.7 V below zero | right |
 | the two pins 1 and 2 are the other way round on version 2: nothing flows before somebody measures | links open |  | right |
@@ -484,12 +485,17 @@ Written by [test.py](test.py), which reads the files for the factory. 662 answer
 | BUSY5 and PTX5 | fuse or nothing |  | right |
 | BUSY5 and GND | fuse or nothing |  | right |
 | CELL and GND | fuse or nothing |  | right |
-| 5V and IN | fuse or nothing |  | right |
 
 ## Letters
 
 | Question | Answer | Should be | |
 |---|---|---|---|
+| on the back, "L1 5V": room to the next hole or solder | 1.09 mm | at least 0.1 mm | right |
+| on the back, "L1 5V": can be read from behind, and is on the board | yes |  | right |
+| on the back, "L2 BAT": room to the next hole or solder | 1.06 mm | at least 0.1 mm | right |
+| on the back, "L2 BAT": can be read from behind, and is on the board | yes |  | right |
+| on the back, "PIN 1": room to the next hole or solder | 0.72 mm | at least 0.1 mm | right |
+| on the back, "PIN 1": can be read from behind, and is on the board | yes |  | right |
 | "SCK" (1 of 2): room to the next hole or solder | 0.496 mm | at least 0.1 mm | right |
 | "SCK" (1 of 2): on no other word, and on the board | free |  | right |
 | "WS" (1 of 2): room to the next hole or solder | 0.429 mm | at least 0.1 mm | right |
@@ -624,8 +630,8 @@ Written by [test.py](test.py), which reads the files for the factory. 662 answer
 | "D1 5822": on no other word, and on the board | free |  | right |
 | "F2 1.1A": room to the next hole or solder | 0.722 mm | at least 0.1 mm | right |
 | "F2 1.1A": on no other word, and on the board | free |  | right |
-| "D3 6V8": room to the next hole or solder | 0.783 mm | at least 0.1 mm | right |
-| "D3 6V8": on no other word, and on the board | free |  | right |
+| "D3 5342": room to the next hole or solder | 1.44 mm | at least 0.1 mm | right |
+| "D3 5342": on no other word, and on the board | free |  | right |
 | "F1 3A": room to the next hole or solder | 1.67 mm | at least 0.1 mm | right |
 | "F1 3A": on no other word, and on the board | free |  | right |
 | "C1 1000UF": room to the next hole or solder | 5.02 mm | at least 0.1 mm | right |
@@ -727,7 +733,7 @@ Written by [test.py](test.py), which reads the files for the factory. 662 answer
 | F2: RUEF110 | there |  | right |
 | D1 and D4: 1N5822 | there |  | right |
 | D2: 1N4007 | there |  | right |
-| D3: P6KE6.8A | there |  | right |
+| D3: 1N5342B | there |  | right |
 | C1: 1000 | there |  | right |
 | R1, R2, R9, R10: 330 | there |  | right |
 | R3, R5, R7: 3.3 k | there |  | right |

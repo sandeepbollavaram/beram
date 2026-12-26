@@ -22,7 +22,7 @@ WIDE, HEAD, FOOT, SLOT = 60, 48, 26, 2.4                    # both boards are 60
 LOW = -(SLOT + FOOT)                                        # the lower edge of the panel
 GAP, STEP = .3, .25                                        # copper keeps this distance; the wires run on this grid
 WIDTH = {'5V': 2.2, '5VB': 1.6, '5VP': 1.6, 'IN': 2.6, 'CELL': 1.4, 'BAT': 1.4, 'BATP': 1.4, 'LEDS': 1.0, 'EARS': .6}   # the others .45; ground is the whole rest
-HOLE = {'pin': (1.1, 1.8), 'leg': (.9, 1.9), 'fat': (1.1, 2.0), 'thick': (1.8, 3.2), 'diode': (1.6, 3.0), 'big': (1.0, 2.2), 'fuse': (1.2, 2.3)}   # at least 0.2 more than the thickest leg in the maker's drawing
+HOLE = {'pin': (1.1, 1.8), 'leg': (.9, 1.9), 'fat': (1.1, 2.0), 'five': (1.35, 2.3), 'thick': (1.8, 3.2), 'diode': (1.6, 3.0), 'big': (1.0, 2.2), 'fuse': (1.2, 2.3)}   # at least 0.2 more than the thickest leg in the maker's drawing
 
 
 # ---------- parts and nets ----------
@@ -73,13 +73,14 @@ for name, v, dy, a, b in (('R4', '1K8', 9.4, 'PTX5', 'PTX'), ('R5', '3K3', 12.6,
 for name, v, dy, a, b in (('R6', '1K8', 9.4, 'BUSY5', 'BUSY'), ('R7', '3K3', 12.6, 'GND', 'BUSY')): lying(name, v, 16.6, y + dy, 10.16, a, b)
 lying('D1', '5822', 34.4, y + 11.6, 15.24, '5V', '5VB', kind='diode', body=(9.5, 5.3), band=True)
 pad(27.4, y + 16.4, 'CELL', 'fuse'); pad(32.5, y + 16.4, 'BAT', 'fuse'); parts.append(dict(name='F2', what='fuse', at=(29.95, y + 16.4), body=(7.4, 3.0))); words.append(('F2 1.1A', 29.95, y + 18.4, 1.0, 0, 'c'))   # the battery has its own fuse, before anything else
-lying('D3', '6V8', 35.9, y + 2.9, 10.16, 'GND', '5V', kind='fat', body=(7.6, 3.6), band=True)   # 12 volts, or plus and minus changed: this one takes it (P6KE6.8A)
+lying('D3', '5342', 32.9, y + 2.9, 12.7, 'GND', '5V', kind='five', body=(8.9, 3.7), band=True)   # 12 volts, or plus and minus changed: this one takes it (1N5342B, 6.8 V, 5 W)
 pad(40.4, y + 6.9, '5V', 'fuse'); pad(45.5, y + 6.9, 'IN', 'fuse'); parts.append(dict(name='F1', what='fuse', at=(42.95, y + 6.9), body=(11.4, 3.0))); words.append(('F1 3A', 49.2, y + 7.3, 1.0, 0, 'l'))
 pad(37, y + 17.6, '5V', 'big'); pad(37, y + 22.6, 'GND', 'big'); parts.append(dict(name='C1', what='1000 uF', at=(49, y + 20.1), body=(20, 10), plus=True)); words += [('C1 1000UF', 48.6, y + 20.6, 1.2, 0, 'c'), ('+ SIDE: THIS ROW', 48.6, y + 17.2, .95, 0, 'c')]
 screws += [(33.4, y + 7.2), (57, y + 11.6)]
 words += [('HEAD V2', 40, 12.4, 1.2, 0, 'c'), ('PARTS ON THIS SIDE, TOWARDS THE SCREEN', 40, 14.8, .95, 0, 'c'), ('FOOT V2', 13.6, y + 14.9, 1.1, 0, 'c'),
           ('LEFT EAR', 18.35, 38.4, 1.1, 0, 'c'), ('LIGHTS', 32.1, 38.4, 1.1, 0, 'c'), ('RIGHT EAR', 45.95, 38.4, 1.1, 0, 'c'), ('CABLE', 20.9, 10.0, 1.1, 0, 'c'), ('SWITCH', 38.2, 10.0, 1.1, 0, 'c'), ('GREEN', 47.3, 7.4, 1.1, 0, 'c'), ('KNOB', 54.3, 7.4, 1.1, 0, 'c'),
           ('CABLE', 13.9, y + 24.6, 1.0, 0, 'c'), ('BATTERY', 30.3, y + 24.6, 1.0, 0, 'c'), ('PRINTER', 10.1, y + 1.15, 1.0, 0, 'c'), ('PRINTER 5V', 26.5, y + .62, .9, 0, 'c'), ('PLUG 5V', 52, y + .62, .9, 0, 'c'), ('1', 2.7, 3.0, 1.1, 0, 'c'), ('31', 2.4, 41.1, 1.0, 0, 'c')]
+behind = [('L1 5V', 21.6, 14.1, 1.0, 0, 'l'), ('L2 BAT', 22.5, 18.1, 1.0, 0, 'l'), ('PIN 1', 6.6, .75, 1.0, 0, 'l')]   # printed on the back, where one measures while the board sits on the screen
 SNAP = -1.0; bites = [(2.25 + 1.5 * i, SNAP) for i in range(38)]   # one plain rectangle for the factory; half a millimetre of board stays between two holes
 
 
@@ -110,10 +111,13 @@ inside = lambda x, y, d: d <= x <= WIDE - d and (d <= y <= HEAD - d or LOW + d <
 inked = []
 
 
+def backwards(t): return [[(2 * t[1] - x, y) for x, y in l] for l in writing(*t)]
+
+
 def ink():
     """Points along every printed line."""
     if not inked:
-        for line in [l for t in words for l in writing(*t)] + [[(p['at'][0] + sx * p['body'][0] / 2, p['at'][1] + sy * p['body'][1] / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))] for p in parts if 'body' in p] + [list(zip(*o)) for o in logo()]:
+        for line in [l for t in words for l in writing(*t)] + [l for t in behind for l in backwards(t)] + [[(p['at'][0] + sx * p['body'][0] / 2, p['at'][1] + sy * p['body'][1] / 2) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))] for p in parts if 'body' in p] + [list(zip(*o)) for o in logo()]:
             for (ax, ay), (bx, by) in zip(line, line[1:]): n = max(1, int(hypot(bx - ax, by - ay) / .4)); inked.extend((ax + (bx - ax) * q / n, ay + (by - ay) * q / n) for q in range(n + 1))
 
 
@@ -258,7 +262,7 @@ def files():
             if p.get('band'): g.line([(x + w / 2 - .9, yy - h / 2), (x + w / 2 - .9, yy + h / 2)], .5)
     for t in words: [g.line(l, .16) for l in writing(*t)]
     for x, yy in logo(): g.area(list(zip(x, yy)))
-    out['F_Silkscreen.gto'] = g.text(); g = Gerber('Legend,Bot'); out['B_Silkscreen.gbo'] = g.text()
+    out['F_Silkscreen.gto'] = g.text(); g = Gerber('Legend,Bot'); [g.line(l, .16) for t in behind for l in backwards(t)]; out['B_Silkscreen.gbo'] = g.text()
     g = Gerber('Profile,NP'); [g.line(l, .1) for l in outline()]; out['Edge_Cuts.gm1'] = g.text()
     sizes = sorted({p['hole'] for p in pads} | {.5}); body = ['M48', '; plated holes', 'FMAT,2', 'METRIC,TZ'] + [f'T{i + 1}C{d:.3f}' for i, d in enumerate(sizes)] + ['%', 'G90', 'G05']
     for i, d in enumerate(sizes): body += [f'T{i + 1}'] + [f'X{x:.3f}Y{yy - LOW:.3f}' for x, yy, h in [(p['x'], p['y'], p['hole']) for p in pads] + [(x, yy, .5) for _, x, yy in vias] if h == d]
@@ -351,9 +355,9 @@ def picture(got, path, dots=24):
 
 if __name__ == '__main__':
     order = ['IN', '5V', 'CELL', '5VP', '5VB', 'BATP', 'BAT', 'LEDS', 'EARS', '3V3', 'EARSD', 'SCKP', 'WSP', 'SCK', 'WS', 'SD', 'LED', 'DIN', 'KNOB', 'GREEN', 'HEARS', 'PRXP', 'PRX', 'PTX', 'BUSY', 'PTX5', 'BUSY5']
-    for t in words: writing(*t)                              # a letter that is missing shows itself before the long search
+    for t in words + behind: writing(*t)                              # a letter that is missing shows itself before the long search
     import hashlib
-    key = hashlib.sha256(json.dumps([pads, bare, screws, words, parts, WIDTH, GAP, STEP, WIDE, LOW, order], sort_keys=True).encode()).hexdigest()[:16]; kept = HERE / 'ways.json'; old = json.loads(kept.read_text()) if kept.exists() else {}
+    key = hashlib.sha256(json.dumps([pads, bare, screws, words, behind, parts, WIDTH, GAP, STEP, WIDE, LOW, order], sort_keys=True).encode()).hexdigest()[:16]; kept = HERE / 'ways.json'; old = json.loads(kept.read_text()) if kept.exists() else {}
     stuck = None; fresh = old.get('key') != key                  # the search takes half a minute. When only letters changed, the wires stay
     if not fresh: tracks += [(n, s, [tuple(p) for p in l], w) for n, s, l, w in old['tracks']]; vias += [tuple(v) for v in old['vias']]
     for again in range(40 if fresh else 0):                                  # whoever finds no way goes first the next time

@@ -80,9 +80,9 @@ for who, wire, drill, annular, rand, biggest, size, letter, stroke in (('TNTPCB'
     least(G, 'copper to the edge', edge, rand, ' mm'); least(G, 'between two holes', between, .3, ' mm'); least(G, 'hole to the edge', rim, .3, ' mm'); least(G, 'smallest side', min(b.WIDE, high), size[0], ' mm'); most(G, 'largest side', max(b.WIDE, high), size[1], ' mm'); least(G, 'height of the letters', tall, min(letter, .9), ' mm'); least(G, 'line of the letters', .16, stroke, ' mm')
 most('Factory price', 'one side at most 100 mm, or it costs more', max(b.WIDE, high), 100, ' mm'); most('Factory price', 'TNTPCB: longer side for the small price', max(b.WIDE, high), 125, ' mm'); most('Factory price', 'TNTPCB: shorter side for the small price', min(b.WIDE, high), 86, ' mm')
 
-# ---------- 5. legs and holes. Thickest leg from the makers' drawings (Vishay 88526 and 88503, Littelfuse RUEF at distributors); pitch and body likewise ----------
-LEGS = {'J1': (.905, 'a square pin of 0.64, corner to corner'), 'R': (.66, 'quarter watt resistor'), 'D2': (.86, '1N4007'), 'D1': (1.32, '1N5822'), 'D4': (1.32, '1N5822'), 'D3': (.86, 'P6KE6.8A'), 'F1': (.9, 'RUEF300'), 'F2': (.9, 'RUEF110'), 'C1': (.8, '1000 uF'), 'L': (.66, 'a bridge of wire')}
-BODY = {'R': (6.8, 2.5), 'D2': (5.2, 2.7), 'D1': (9.5, 5.3), 'D4': (9.5, 5.3), 'D3': (7.6, 3.6)}; owner = {}
+# ---------- 5. legs and holes. Thickest leg from the makers' drawings (Vishay 88526 and 88503, Littelfuse RUEF at distributors, 1N5342B: case 017AA); pitch and body likewise ----------
+LEGS = {'J1': (.905, 'a square pin of 0.64, corner to corner'), 'R': (.66, 'quarter watt resistor'), 'D2': (.86, '1N4007'), 'D1': (1.32, '1N5822'), 'D4': (1.32, '1N5822'), 'D3': (1.07, '1N5342B'), 'F1': (.9, 'RUEF300'), 'F2': (.9, 'RUEF110'), 'C1': (.8, '1000 uF'), 'L': (.66, 'a bridge of wire')}
+BODY = {'R': (6.8, 2.5), 'D2': (5.2, 2.7), 'D1': (9.5, 5.3), 'D4': (9.5, 5.3), 'D3': (8.9, 3.7)}; owner = {}
 for part in b.parts:
     n = part['name']; (x, y) = part['at']; key = n if n in LEGS else n[0] if n[0] in 'RL' and n[1:].isdigit() else None; half = (part['body'][0] / 2 + 5.3, part['body'][1] / 2 + 3) if 'body' in part else None
     if n == 'J1' or key is None: continue
@@ -129,7 +129,7 @@ least('Electricity', 'printer sees our 3.3 V as on (at 5 V most want 2.0 to 2.4)
 
 # ---------- 8. what if ----------
 G = 'What if'
-ask(G, 'plus and minus of the plug are changed: D3 lies across, F1 gets hot; the computer sees', '0 V', leg('D3') == ['GND', '5V'] and leg('D1') == ['5V', '5VB'], '0 V, D1 blocks'); most(G, 'a plug with 12 V: D3 holds the line at about 7.5 V, the charger of the screen (12 V at most) sees', 7.5 - .4, 12, ' V'); most(G, 'and the printer (9 V at most) sees', 7.5, 9, ' V')
+ask(G, 'plus and minus of the plug are changed: D3 lies across, F1 gets hot; the computer sees', '0 V', leg('D3') == ['GND', '5V'] and leg('D1') == ['5V', '5VB'], '0 V, D1 blocks'); most(G, 'a plug with 12 V: D3 holds the line at about 8.5 V (6.8 V, 5 %, 1 ohm, 1.3 A), the charger of the screen (12 V at most) sees', 6.8 * 1.05 + 1.3 - .4, 12, ' V'); most(G, 'and the printer (9 V at most) sees', 6.8 * 1.05 + 1.3, 9, ' V'); least(G, 'D3 stays out of the way at 5.25 V: its lowest voltage', 6.8 * .95, 5.25 + .5, ' V')
 ask(G, 'battery soldered the wrong way: F2 and D4 take it, before the links', 'yes', leg('D4') == ['GND', 'BAT'] and sorted(leg('F2')) == ['BAT', 'CELL']); most(G, 'and the screen sees, if the links were already closed', .6, .7, ' V below zero'); ask(G, 'the two pins 1 and 2 are the other way round on version 2: nothing flows before somebody measures', 'links open', leg('L1') == ['5VP', '5VB'] and leg('L2') == ['BATP', 'BAT'])
 ask(G, 'laptop on the USB socket, no plug: it does not feed the printer', 'D1 blocks', leg('D1') == ['5V', '5VB']); most(G, 'laptop and plug together: our side is lower than the laptop, so nothing flows back', 5.0 - .3, 4.75, ' V')
 most(G, 'power cut: the computer lives on the battery and speaks to a dead printer with', (3.3 - .6) / 1000 * 1000, 4, ' mA'); most(G, 'power cut: and to dead lights with', (3.3 - .6) / 330 * 1000, 10, ' mA'); most(G, 'ears switched off while the clock still runs, for a moment', (3.3 - .6) / 330 * 1000, 10, ' mA')
@@ -144,8 +144,9 @@ for i, p in enumerate(pads):
         ask('A drop of solder between two neighbours', f'{a} and {c}', 'measure between L1 and L2 before closing them' if lith and 'BATP' in k else 'would hurt' if bad or lith else 'fuse or nothing', not bad and (not lith or ('BATP' in k and '5VP' in k)))
 
 # ---------- 9. letters ----------
-silk = [(t[0], [((x0, low(y0)), (x1, low(y1))) for l in b.writing(*t) for (x0, y0), (x1, y1) in zip(l, l[1:])], t) for t in b.words]
 def far(px, py, seg): (ax, ay), (bx, by) = seg; d = (bx - ax) ** 2 + (by - ay) ** 2; t = max(0, min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / d)) if d else 0; return hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay))
+silk = [(t[0], [((x0, low(y0)), (x1, low(y1))) for l in b.writing(*t) for (x0, y0), (x1, y1) in zip(l, l[1:])], t) for t in b.words]
+for t in b.behind: segs = [((x0, low(y0)), (x1, low(y1))) for l in b.backwards(t) for (x0, y0), (x1, y1) in zip(l, l[1:])]; least('Letters', f'on the back, "{t[0]}": room to the next hole or solder', min([far(p['x'], p['py'], s) - p['size'] / 2 - .05 for p in pads for s in segs] + [far(x, y, s) - h / 2 for x, y, h in plated + bare for s in segs]) - .08, .1, ' mm'); ask('Letters', f'on the back, "{t[0]}": can be read from behind, and is on the board', 'yes', segs[0][0][0] > segs[-1][-1][0] - .01 and all(.3 < v < b.WIDE for s in segs for v, _ in s))
 boxes = [(min(p[0] for s in segs for p in s) - .08, min(p[1] for s in segs for p in s) - .08, max(p[0] for s in segs for p in s) + .08, max(p[1] for s in segs for p in s) + .08) for _, segs, _ in silk]; count = Counter(t[0] for t in b.words); nth = defaultdict(int)
 for i, (text, segs, t) in enumerate(silk):
     nth[text] += 1; tag = f'"{text}"' + (f' ({nth[text]} of {count[text]})' if count[text] > 1 else ''); clear = min([far(p['x'], p['py'], s) - p['size'] / 2 - .05 for p in pads for s in segs] + [far(x, y, s) - h / 2 for x, y, h in every for s in segs]) - .08; x0, y0, x1, y1 = boxes[i]; over = [silk[j][0] for j, q in enumerate(boxes) if j != i and q[0] < x1 and q[2] > x0 and q[1] < y1 and q[3] > y0]
@@ -170,7 +171,7 @@ most(G, 'tallest part behind the screen (D4) under a socket of 8.5 mm and a stri
 
 # ---------- 12. everything that is on the board is on the list ----------
 readme = (HARD / 'README.md').read_text(encoding='utf8')
-for n, word in (('F1', 'RUEF300'), ('F2', 'RUEF110'), ('D1 and D4', '1N5822'), ('D2', '1N4007'), ('D3', 'P6KE6.8A'), ('C1', '1000'), ('R1, R2, R9, R10', '330'), ('R3, R5, R7', '3.3 k'), ('R4, R6', '1.8 k'), ('R8', '1 k'), ('J1', '2 × 16')): ask('Shopping list', f'{n}: {word}', 'there' if word in readme else 'missing', word in readme)
+for n, word in (('F1', 'RUEF300'), ('F2', 'RUEF110'), ('D1 and D4', '1N5822'), ('D2', '1N4007'), ('D3', '1N5342B'), ('C1', '1000'), ('R1, R2, R9, R10', '330'), ('R3, R5, R7', '3.3 k'), ('R4, R6', '1.8 k'), ('R8', '1 k'), ('J1', '2 × 16')): ask('Shopping list', f'{n}: {word}', 'there' if word in readme else 'missing', word in readme)
 # ---------- 13. the program does its part ----------
 code = {n: (HARD / f'program/beram/{n}').read_text(encoding='utf8') for n in ('sound.h', 'paper.h', 'beram.ino', 'pins.h', 'screen.h')}; all_ = '\n'.join(code.values())
 for q, pattern in (('stops the clock when the ears have no power', r'i2s\.end\(\)'), ('hears that the ears are off by itself: only zeros come', r'nothing >= 5\) \{ stop'), ('holds the data line of the ears down between two words', r'gpio_pulldown_en|gpio_set_pull_mode'), ('switches the current of the sound chip on', r'0x90'), ('switches the loudspeaker on: pin 7 of the expander is an output, and high', r'more\(0x03, 0x7d\)[\s\S]*0xff : 0xfd'), ('charges with at most 300 mA', r'0x62, 0x09'), ('charges to 4.1 V, so that the battery lives longer', r'0x64, 0x02'), ('tries the usual speeds of such printers', r'9600u.*19200u'), ('does not wait for a busy wire that is not there', r'PRINT_BUSY, INPUT_PULLDOWN')): ask('Program', q, 'yes' if re.search(pattern, all_) else 'no', re.search(pattern, all_))

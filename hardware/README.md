@@ -40,7 +40,7 @@ Every one of these was asked, one at a time, with the finished files in front of
 | F2 | RUEF110, the same for 1.1 A | a battery without a fuse can burn |
 | D1, D4 | 1N5822 | D1 keeps a laptop from feeding the printer; D4 takes the blow when the battery is soldered the wrong way round |
 | D2 | 1N4007 | the lights get 4.3 V, so that 3.3 V counts as "on" |
-| D3 | P6KE6.8A | a plug with 12 V, or with plus and minus changed, meets this one first |
+| D3 | 1N5342B, 6.8 V 5 W | a plug with 12 V, or with plus and minus changed, meets this one first. It gives its life for the screen and the printer; the lights may go with it |
 | C1 | 1000 µF, 25 V | for the moments when the printer pulls hard |
 | R1, R2, R9, R10 | 330 Ω | lights, green light, clock of the ears |
 | R3, R5, R7 | 3.3 k | ear switch, printer |
@@ -49,14 +49,13 @@ Every one of these was asked, one at a time, with the finished files in front of
 | L1, L2 | two bridges of wire, **left open at first** | the maker numbers pins 1 and 2 differently in version 1 and version 2 of the screen. Measure, then close |
 | J1 | pin strip 2 × 16 | onto the socket of the screen |
 
-**Measure before you close L1 and L2.** Plug the head board onto the screen, connect only the USB cable. The left hole of L1 must have 5 V against GND, the left hole of L2 less than 4.3 V. If it is the other way round, take the board off and close nothing. **Measure the printer too**, at the hole TX while it rests: 5 V is right; with 3.3 V leave out R5 and R7; below zero it is set to RS232 and must not be connected.
+**Measure before you close L1 and L2.** Plug the head board onto the screen, connect only the USB cable. You see its back now; L1 and L2 are printed there too. Of each pair take the hole nearer to the pin strip: L1 must have 5 V against GND, L2 less than 4.3 V. If it is the other way round, take the board off and close nothing. **Measure the printer too**, at the hole TX while it rests: 5 V is right; with 3.3 V leave out R5 and R7; below zero it is set to RS232 and must not be connected.
 
 To order: send [circuit/files/beram-board.zip](circuit/files/beram-board.zip) to any board factory. Two layers, 1.6 mm, copper 35 µm, 60 × 76.4 mm, the thinnest wire 0.45 mm, the smallest gap 0.3 mm, the smallest hole 0.5 mm. It is one plain rectangle; a line of holes lets the two halves break apart by hand.
 
 ## Wires
 
-This is the same circuit by hand, on a small board with holes, while ours is on its way.
-
+This is the first drawing, by hand on a small board with holes. It works the same, but without the guards of our board: put a fuse of 1.1 A (RUEF110) into the plus wire of the battery at least.
 
 ![The circuit: battery, button, lights and ears on the left, the 32 pins of the screen in the middle, socket, printer and ear switch on the right](pictures/circuit.webp)
 
@@ -98,7 +97,7 @@ The files are in [print/](print/). Every part already lies the right way round. 
 |---|---|---|---|---|
 | `front.stl` | cream | 86 × 142 × 13 | 28 | a little, under the edge of the screen |
 | `back.stl` | green | 86 × 142 × 10 | 33 | yes, inside the hump |
-| `foot-case.stl` | green | 86 × 90 × 118 | 107 | yes, from the bed |
+| `foot-case.stl` | green | 86 × 90 × 117 | 106 | yes, from the bed |
 | `floor-plate.stl` | black | 79 × 83 × 24 | 20 | none |
 | `sign.stl` | amber, red from 2.1 mm on | 56 × 16 × 3 | 2 | none |
 | `knob.stl` | brass | 16 × 16 × 9 | 1 | a little, under the rim |
