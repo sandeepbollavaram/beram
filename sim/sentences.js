@@ -969,7 +969,7 @@ en paying | has it come? | -
 en paying | the power has come back | -
 en paying | okay, done | paid phone | -
 `;
-/** Goods come in, in the seven languages that joined on 26 December: to be spoken in shop noise. Written 27 December 2026, 12:20 am, before anybody had looked. */
+/** Goods come in, in the seven languages that joined on 26 December: to be spoken in shop noise. Written on 27 December 2026, shortly after midnight, before anybody had looked. */
 const TWENTYFOURTH = `
 kn empty | ಇಪ್ಪತ್ತು ಕೆಜಿ ಟೊಮೆಟೊ ತಗೊಂಡು ಬಂದೆ, ಕೆಜಿಗೆ ಇಪ್ಪತ್ತೈದು ರೂಪಾಯಿ | stock tomato 20 25
 kn empty | ಈರುಳ್ಳಿ ಒಂದು ಚೀಲ ಬಂತು, ಸಾವಿರದ ಇನ್ನೂರು ರೂಪಾಯಿ | sacks onion 1 1200
@@ -1014,7 +1014,7 @@ od empty | ଦଶ କିଲୋ ଭେଣ୍ଡି କିଣିଲି, ମୋଟ 
 od empty | ଦଶଟି ଛତା ଆସିଲା, ଗୋଟିକୁ ଶହେ ପଚାଶ ଟଙ୍କା | new ଛତା 10 150
 od empty | କିଛି ଟମାଟୋ ଦିଅନ୍ତୁ | -
 `;
-/** I bought, I took, I brought: twenty kilos of it are a delivery, two are an order. Written 27 December 2026, 12:40 am, before anybody had looked. */
+/** I bought, I took, I brought: twenty kilos of it are a delivery, two are an order. Written on 27 December 2026, shortly after midnight, before anybody had looked. */
 const TWENTYFIFTH = `
 kn empty | ಮೂವತ್ತು ಕೆಜಿ ಆಲೂಗಡ್ಡೆ ಖರೀದಿ ಮಾಡಿದೆ, ಕೆಜಿ ಹದಿನೆಂಟು | stock potato 30 18
 kn empty | ಇಪ್ಪತ್ತು ಟವೆಲ್ ತಂದೆ, ಒಂದಕ್ಕೆ ನೂರೈವತ್ತು | new ಟವೆಲ್ 20 150
