@@ -10,7 +10,7 @@ const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show
 $('.tongues').append(...Object.entries(ALL).map(([l, w]) => { const b = document.createElement('button'); b.dataset.l = b.lang = l; b.textContent = w.letter; b.title = w.name; b.setAttribute('aria-label', w.name); return b; }));
 const say = (what, l = view?.language) => (ALL[l] ?? ALL.te).box[what];
 const el = (tag, className, ...inside) => { const e = document.createElement(tag); if (className) e.className = className; e.append(...inside.filter((x) => x !== null && x !== undefined && x !== false)); return e; };
-let deaf = false, slip = false, view = null, maybe = null, done = null, quiet = 0, saying = '', stood = ['', false], door = 0;
+let full = '', deaf = false, slip = false, view = null, maybe = null, done = null, quiet = 0, saying = '', stood = ['', false], door = 0;
 const code = (text, label) => { const rows = qr(text), n = rows.length, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', `-3 -3 ${n + 6} ${n + 6}`); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label); svg.innerHTML = `<path d="${qrPath(rows)}" fill="#0b1424" shape-rendering="crispEdges"/>`; return svg; };
 const voice = new Voice(), mark = (name, on) => scene.classList.toggle(name, on);
 
@@ -60,6 +60,9 @@ const write = (text, mine = false, passing = false) => { words.textContent = tex
 adopt();
 const silent = () => { clearTimeout(quiet); saying = ''; mark('speaks', false); mic.finder?.strict(false); }, tell = (what) => write(say(what), true, true);
 let tongue = 'te';
+/** The money for listening is used up until midnight in India: then the box is off, whatever it was doing, and the place to type is there. */
+const day = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+function enough() { full = day(); voice.stop(); clearTimeout(quiet); silent(); listen(false); for (const m of ['on', 'busy', 'lost']) mark(m, false); mark('full', true); write(say('enough', view.language), true); words.append(el('small', '', say('later', view.language))); input.focus(); }
 const line = new Line({
   ready: () => { if (mic.open) line.send({ t: 'listen' }); if (scene.classList.contains('lost')) { mark('lost', false); write(...stood); } },
   away: () => { mark('lost', true); mark('busy', false); tell('away'); },
@@ -73,7 +76,7 @@ const line = new Line({
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: ({ silent: none }) => { clearTimeout(quiet); if (none && saying) voice.own(saying, tongue, () => { line.send({ t: 'quiet' }); silent(); }); else quiet = setTimeout(silent, voice.left + 200); },
   slip: async (it) => { slip = true; scene.style.setProperty('--bill', paper.print(await firstSlip({ ...it, language: view.language }))); },
   door: ({ url, key }) => { const { shop } = line; door = setTimeout(shut, 60_000); show.className = 'show'; show.replaceChildren(code(`${url}/owner#${shop.id}.${key ?? shop.key}`, 'Owner')); tell('owner'); },
-  trouble: ({ why }) => { if (why === 'no_key') { deaf = true; greet(); input.focus(); } else if (why === 'enough') { write(say('enough', view.language), true); listen(false); input.focus(); } else if (why === 'again') tell('again'); else if (why === 'busy' || why === 'ear_lost') tell('wait'); console.warn('Beram:', why); },
+  trouble: ({ why }) => { if (why === 'no_key') { deaf = true; greet(); input.focus(); } else if (why === 'enough') enough(); else if (why === 'again') tell('again'); else if (why === 'busy' || why === 'ear_lost') tell('wait'); console.warn('Beram:', why); },
 });
 line.language = (navigator.language ?? 'te').slice(0, 2);
 const mic = new Mic({
@@ -81,7 +84,7 @@ const mic = new Mic({
   noise: () => { line.send({ t: 'noise' }); mark('busy', false); if (maybe) { maybe = null; draw(); } }, level: (v) => scene.style.setProperty('--loud', v.toFixed(2)), gone: () => mark('on', false),
   away: () => { mark('on', false); mark('lost', true); }, back: () => { mark('lost', false); mark('on', true); line.send({ t: 'listen' }); },
 });
-async function listen(on) { if (on && deaf) { greet(); input.focus(); } else if (on && !mic.open) { try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.wanted) { mic.stop(); for (const m of ['on', 'busy', 'lost']) mark(m, false); } }
+async function listen(on) { if (on && deaf) { greet(); input.focus(); } else if (on && full === day()) enough(); else if (on && !mic.open) { mark('full', false); try { await mic.start(); if (!mic.open) return; line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.wanted) { mic.stop(); for (const m of ['on', 'busy', 'lost']) mark(m, false); } }
 
 // ---------- hands ----------
 /** Who holds the knob for a second gets the code for the owner's page. */

@@ -97,7 +97,8 @@ export class Mic {
   get open() { return Boolean(this.stream); }
   /** A soft microphone is turned up, equally for the whole sentence. */
   louder(samples) { return this.gain > 1 ? samples.map((x) => Math.max(-1, Math.min(1, x * this.gain))) : samples; }
-  async start() { this.wanted = true; try { await this.begin(); } catch (e) { this.wanted = false; throw e; } }
+  /** Whoever touches the box twice while the browser still asks for the microphone gets one ear, not two. */
+  start() { this.wanted = true; return (this.starting ??= this.begin().then(() => { if (!this.wanted) this.end(); }, (e) => { this.wanted = false; throw e; }).finally(() => { this.starting = null; })); }
   stop() { this.wanted = false; this.end(); }
 
   async begin() {
@@ -122,7 +123,7 @@ export class Mic {
     if (this.reviving) return; this.reviving = true; this.end(); this.on.away?.();
     for (let wait = 200; this.wanted && !this.stream; wait = Math.min(5000, wait * 2)) {
       await new Promise((r) => { setTimeout(r, wait); }); if (!this.wanted) break;
-      try { await this.begin(); this.on.back?.(); } catch (e) { if (e.name === 'NotAllowedError') { this.wanted = false; this.on.gone?.(); } }
+      try { await this.begin(); if (!this.wanted) { this.end(); break; } this.on.back?.(); } catch (e) { if (e.name === 'NotAllowedError') { this.wanted = false; this.on.gone?.(); } }
     }
     this.reviving = false;
   }

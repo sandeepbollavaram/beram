@@ -2,7 +2,7 @@
 export default {
   name: 'English', letter: 'En',
   box: {
-    hint: ['Touch the box and talk as you always do', 'or type here'], enough: 'Enough listening for today. Please type.', to: 'Sarvam AI writes down what you say, and may keep it', deaf: 'I cannot listen here yet. Please type below.',
+    hint: ['Touch the box and talk as you always do', 'or type here'], enough: 'Listening is used up for today. Typing still works, below.', later: 'I listen again after midnight.', to: 'Sarvam AI writes down what you say, and may keep it', deaf: 'I cannot listen here yet. Please type below.',
     pay: 'Pretend to pay', again: 'Please say that once more', away: 'Waiting for the internet…', mine: 'My shop',
     film: 'The film', owner: 'Scan with the owner\'s phone', wait: 'One moment…',
   },

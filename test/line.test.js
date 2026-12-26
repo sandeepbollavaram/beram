@@ -115,6 +115,7 @@ test('what a stranger sends is looked at first', async () => {
 test('when the purse is empty Beram goes on in writing', async () => {
   const s = await pretend({ says: ['టమాటా కిలో ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service, limits: { guest: 0.001 } }))));
   p.talk(); await until(() => p.bill()?.length); p.talk(); await until(() => p.why().includes('enough')); const before = p.sound; p.line.send({ t: 'text', text: 'ఉల్లిపాయ కిలో' }); await until(() => p.bill().length === 2); await wait(100); assert.equal(p.sound, before, 'it stays silent');
+  const told = p.why().length; p.line.send({ t: 'listen' }); await until(() => p.why().length > told); assert.equal(p.why().at(-1), 'enough', 'whoever touches the box is told before the first word');
   const one = purse({ mind: async () => ({ text: '', rupees: 3 }) }, { day: 5 }), a = one({}), b = one({}); await a.mind(); assert.equal(b.empty(), false); await b.mind(); assert.equal(a.empty(), true); await assert.rejects(() => a.mind());
 });
 test('"I have paid" waits until the money has arrived, and the bill closes by itself', async () => {

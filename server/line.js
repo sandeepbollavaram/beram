@@ -222,7 +222,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (!room) return; if (['talk', 'listen', 'text'].includes(m.t)) room.mouth = mouth;
     const k = Number(m.k) || null, by = BY.has(m.by) ? m.by : null, may = office || !room.owner; // may: everything that only the owner may do
     switch (m.t) {
-      case 'listen': listen(); break;
+      case 'listen': if (mine?.empty()) send({ t: 'trouble', why: 'enough' }); else listen(); break; // told at once, not after the first sentence
       case 'talk': begin({ k, ago: Number(m.ago) || 0 }); break;
       case 'late': if (k) { rooms.begin(id, k, send); again(k); send({ t: 'done', k }); } break;
       case 'over': end({ by }); break;
