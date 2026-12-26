@@ -1328,6 +1328,86 @@ pa offered | ਦੋ ਰੁਪਏ ਘਟਾ ਦਿਆਂਗਾ | price tomato 38 
 od offered | ଦୁଇ ଟଙ୍କା କମାଇ ଦେବି | price tomato 38 shop
 en offered | I'll take two rupees off | price tomato 38 shop
 `;
+/** The account book: paid back, how much is open, write it down, I pay tomorrow. The book knows Sita (60) and Ramulamma (300). Written on 27 December 2026, a little after 5 in the morning, before anybody had looked. */
+const THIRTYSECOND = `
+te empty | సీత అరవై ఇచ్చింది | back సీత 60
+te empty | సీత ఎంత బాకీ ఉంది? | tell book సీత
+te paying | రమేష్ ఖాతాలో రాయండి | book Ramesh
+te paying | రేపు ఇస్తాను, పేరు రమేష్ | book Ramesh
+hi empty | सीता ने साठ रुपये दे दिए | back సీత 60
+hi empty | सीता का कितना बाकी है? | tell book సీత
+hi paying | रमेश के खाते में लिख दो | book Ramesh
+hi paying | कल दूँगा, नाम रमेश है | book Ramesh
+ta empty | சீதா அறுபது ரூபாய் குடுத்துட்டாங்க | back సీత 60
+ta empty | சீதா எவ்வளவு பாக்கி? | tell book సీత
+ta paying | ரமேஷ் கணக்குல எழுதுங்க | book Ramesh
+ta paying | நாளைக்கு தரேன், பேரு ரமேஷ் | book Ramesh
+kn empty | ಸೀತಾ ಅರವತ್ತು ರೂಪಾಯಿ ಕೊಟ್ಟಿದ್ದಾರೆ | back సీత 60
+kn empty | ಸೀತಾ ಎಷ್ಟು ಬಾಕಿ ಇದೆ? | tell book సీత
+kn paying | ರಮೇಶ್ ಖಾತೆಗೆ ಬರೆಯಿರಿ | book Ramesh
+kn paying | ನಾಳೆ ಕೊಡ್ತೀನಿ, ಹೆಸರು ರಮೇಶ್ | book Ramesh
+ml empty | സീത അറുപത് രൂപ തന്നു | back సీత 60
+ml empty | സീത എത്ര തരാനുണ്ട്? | tell book సీత
+ml paying | രമേശിന്റെ കണക്കിൽ എഴുതൂ | book Ramesh
+ml paying | നാളെ തരാം, പേര് രമേശ് | book Ramesh
+mr empty | सीताने साठ रुपये दिले | back సీత 60
+mr empty | सीताची किती उधारी आहे? | tell book సీత
+mr paying | रमेशच्या खात्यात लिहा | book Ramesh
+mr paying | उद्या देतो, नाव रमेश | book Ramesh
+gu empty | સીતાએ સાઠ રૂપિયા આપી દીધા | back సీత 60
+gu empty | સીતાના કેટલા બાકી છે? | tell book సీత
+gu paying | રમેશના ખાતામાં લખો | book Ramesh
+gu paying | કાલે આપીશ, નામ રમેશ | book Ramesh
+bn empty | সীতা ষাট টাকা দিয়েছে | back సీత 60
+bn empty | সীতার কত বাকি? | tell book సీత
+bn paying | রমেশের খাতায় লিখুন | book Ramesh
+bn paying | কাল দেব, নাম রমেশ | book Ramesh
+pa empty | ਸੀਤਾ ਨੇ ਸੱਠ ਰੁਪਏ ਦੇ ਦਿੱਤੇ | back సీత 60
+pa empty | ਸੀਤਾ ਦਾ ਕਿੰਨਾ ਬਾਕੀ ਹੈ? | tell book సీత
+pa paying | ਰਮੇਸ਼ ਦੇ ਖਾਤੇ ਵਿੱਚ ਲਿਖੋ | book Ramesh
+pa paying | ਕੱਲ੍ਹ ਦੇਵਾਂਗਾ, ਨਾਮ ਰਮੇਸ਼ | book Ramesh
+od empty | ସୀତା ଷାଠିଏ ଟଙ୍କା ଦେଇଛି | back సీత 60
+od empty | ସୀତାର କେତେ ବାକି? | tell book సీత
+od paying | ରମେଶ ଖାତାରେ ଲେଖ | book Ramesh
+od paying | କାଲି ଦେବି, ନାଁ ରମେଶ | book Ramesh
+en empty | Sita has paid sixty | back సీత 60
+en empty | how much does Sita owe? | tell book సీత
+en paying | put it on Ramesh's account | book Ramesh
+en paying | I will pay tomorrow, the name is Ramesh | book Ramesh
+`;
+/** The account book once more, with other words, new names, and people who only promise. Written on 27 December 2026, before anybody had looked. */
+const THIRTYTHIRD = `
+te empty | రాములమ్మ రెండు వందలు కట్టేసింది | back రాములమ్మ 200
+te empty | రాములమ్మ రేపు వంద ఇస్తానంది | -
+te empty | సీత ఇంకా అరవై ఇవ్వాలి | -
+te empty | రాములమ్మ బాకీ ఎంత? | tell book రాములమ్మ
+te paying | ఇది లక్ష్మి పేరున రాయండి | book లక్ష్మి
+hi empty | सीता ने पूरे साठ चुका दिए | back సీత 60
+hi empty | सीता साठ रुपये कल देगी | -
+hi empty | रामुलम्मा से कितना लेना है? | tell book రాములమ్మ
+hi paying | शाम को देता हूँ, अनिल के नाम पर लिख लो | book अनिल
+ta empty | சீதா முப்பது ரூபா குடுத்தாங்க | back సీత 30
+ta paying | சாயங்காலம் தரேன், செல்வி பேர்ல எழுதுங்க | book செல்வி
+kn empty | ರಾಮುಲಮ್ಮ ನೂರು ರೂಪಾಯಿ ಕೊಟ್ಟರು | back రాములమ్మ 100
+kn paying | ಸಂಜೆ ಕೊಡ್ತೀನಿ, ಮಂಜುನಾಥ್ ಹೆಸರಲ್ಲಿ ಬರೆಯಿರಿ | book ಮಂಜುನಾಥ್
+ml empty | സീത മുപ്പത് രൂപ തിരിച്ചു തന്നു | back సీత 30
+ml paying | വൈകുന്നേരം തരാം, സുരേഷിന്റെ പേരിൽ എഴുതിക്കോ | book സുരേഷ്
+mr empty | सीताने तीस रुपये परत दिले | back సీత 30
+mr paying | संध्याकाळी देतो, सुनीलच्या नावावर लिहा | book सुनील
+gu empty | સીતાએ ત્રીસ રૂપિયા ચૂકવ્યા | back సీత 30
+gu paying | સાંજે આપીશ, મીનાના નામે લખો | book મીના
+bn empty | সীতা ত্রিশ টাকা ফেরত দিয়েছে | back సీత 30
+bn paying | পরশু দেব, রহিমের নামে লিখুন | book রহিম
+pa empty | ਸੀਤਾ ਨੇ ਤੀਹ ਰੁਪਏ ਮੋੜ ਦਿੱਤੇ | back సీత 30
+pa paying | ਸ਼ਾਮ ਨੂੰ ਦਿਆਂਗਾ, ਗੁਰਪ੍ਰੀਤ ਦੇ ਨਾਂ ਲਿਖ ਲਓ | book ਗੁਰਪ੍ਰੀਤ
+od empty | ସୀତା ତିରିଶ ଟଙ୍କା ଫେରାଇଲା | back సీత 30
+od paying | ସଞ୍ଜରେ ଦେବି, ମାଳତୀଙ୍କ ନାଁରେ ଲେଖନ୍ତୁ | book ମାଳତୀ
+en empty | Sita came and gave thirty | back సీత 30
+en empty | Sita will pay thirty tomorrow | -
+en empty | how much does Gopal owe? | - | tell book Gopal
+en paying | write it under the name Fatima please | book Fatima
+en buying | what is your name? | -
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

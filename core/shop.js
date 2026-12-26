@@ -7,6 +7,7 @@
 import { marginOf, shelfPrice } from './trade.js';
 import { amount, isTel, isUpiId, latin, sum, total, upi } from './bill.js';
 import { clauses, hear } from './hear.js';
+import { ledger } from './ledger.js';
 import { alphabet, loose, sound } from './letters.js';
 import { apart, goodsIndex, LANGUAGES } from './lexicon.js';
 
@@ -40,6 +41,7 @@ export function moment(shop) {
 }
 export function understand(shop, text) {
   const waits = called(shop, text); if (waits) return { ...hear('', moment(shop), shelfOf(shop)), facts: [{ do: 'fetch', n: waits.n }], sure: true, share: 1, complete: true, nothing: false };
+  const kept = shop.asked ? null : ledger(text, { people: Object.keys(shop.book), buying: buying(shop), index: shelfOf(shop).index }); if (kept) return { ...hear('', moment(shop), shelfOf(shop)), facts: [kept], intake: true, sure: true, share: 1, complete: true, nothing: false };
   const shelf = shelfOf(shop), whole = hear(text, moment(shop), shelf), parts = whole.intake ? null : clauses(text, shelf.index); if (!parts) return whole;
   let now = shop; const all = []; // each part finds the shop as the part before has left it
   for (const [i, part] of parts.entries()) { const r = hear(part, moment(now), shelf, i > 0); if (!r.sure && !r.nothing) return whole; all.push({ ...r, facts: r.facts.map((f) => (f.do === 'cheaper' && !f.good && now.topic ? { ...f, good: now.topic } : f)) }); if (r.facts.length) now = apply(now, { n: now.n + 1, at: 0, facts: r.facts }); }
@@ -63,6 +65,7 @@ export function strict(shop, facts, by = null) {
   const trusted = shop.settings.intake ?? shop.sample; // may the box itself take what was paid, and make a price of it? The owner allows it
   for (const f of facts) {
     const g = good(f.good);
+    if (alone && !shop.sample && (f.do === 'back' || f.do === 'person' || (f.do === 'tell' && f.about !== 'stock'))) { out.push({ do: 'private' }); continue; } // whoever stands at the counter wipes out no debt, and hears neither the debts of others nor what the shop has earned
     if (['code', 'paid', 'book'].includes(f.do) || (alone && ['yes', 'worth'].includes(f.do) && !f.nod)) { if (wish && !['worth', 'paid'].includes(f.do)) continue; stands(); } // "fifteen, that is all": first the price, then the bill
     if (!alone) out.push(f);
     else if (f.do === 'price' && g) out.push(f.rupees === now.price(f.good) ? f : now.empty && f.by === 'shop' && f.rupees > g.price ? f : { ...f, by: 'customer' });

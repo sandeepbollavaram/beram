@@ -38,6 +38,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
     case 'tag': return tell('tag', { good: good(last.good), price: last.rupees });
     case 'floor': return tell('floor', { good: good(last.good), price: last.rupees });
     case 'out': return tell('gone', { good: good(last.good) });
+    case 'private': return tell('private');
     case 'person': return tell('person', { name: last.name });
     case 'back': return after.book[last.name] > 0 ? tell('back', { name: last.name, price: last.rupees, sum: after.book[last.name] }) : tell('clear', { name: last.name });
     case 'tell': return report(after, last, tell);

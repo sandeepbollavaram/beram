@@ -49,6 +49,8 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | 29, the digits of every script (२ किलो), "I will pay thirty-five", "not a rupee less" (rules alone) | 40 | 11 (28 %) | 40 |
 | 30, forty sentences in Gujarati, where the examiner had found Beram weakest (rules alone) | 40 | 35 (88 %) | 40 |
 | 31, another kilo, make the price fifty, few customers today, a reasonable price, I take two rupees off (rules alone) | 59 | 31 (53 %) | 59 |
+| 32, the account book: paid back, how much is open, write it down, I pay tomorrow (rules alone) | 44 | 11 (25 %) | 44 |
+| 33, the same with other words, new names, and people who only promise (rules alone) | 30 | 29 (97 %) | 30 |
 
 `node sim/strict.js` sends hard customers: "I need it only for fifteen rupees", "fifteen, final", "okay, fifteen", for a kilo that costs forty, in eleven languages and nine kinds of talk. The first run, on 26 December, was a shock: in 412 of 891 talks the box gave in, mostly because a bare "fifteen rupees" was taken for the word of the shop. Now only the owner and Beram name a price for the shop, an "okay" agrees to the shop's last word and never to one's own, and less than half of the price moves nobody: 891 of 891, and none of the 2,112 talks made from all the other lists goes below the owner's limit.
 

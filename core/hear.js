@@ -464,7 +464,7 @@ export function hear(text, now, shelf, joined = false) {
   }
 }
 /** "On Ramesh's account": the younger languages grow the 's onto the name, રમેશભાઈના, ബാലന്റെ, রমেশের. */
-function bareName(name) {
+export function bareName(name) {
   const of = LANGUAGES[apart(name) ?? (alphabet(name) === 'hi' && 'mr')]?.of ?? {}; // रमेशच्या: no Hindi name ends like that
   for (const [end, own] of Object.entries(of)) { const bare = name.slice(0, -end.length); if (name.endsWith(end) && bare.length > 2 && !/[\u094d\u09cd\u0a4d\u0acd\u0b4d\u0d4d]$/.test(bare)) return bare + own; } // મીના is a name, no મી
   return name;
