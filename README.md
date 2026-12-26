@@ -42,6 +42,7 @@ npx wrangler deploy
 - **It talks like a shopkeeper, and knows when to be quiet.** "Good morning", "what goes into a sambar?" get an answer, in the language of the question; a mother who calls her child does not. Sarvam Prism judges in a tenth of a second to whom something was said, and only then Sarvam-105B is asked for an answer. 60 sentences in five languages: 57 right, and not one time it talked into somebody else's talk ([sim/chat.js](sim/chat.js)). A chat can never touch the bill, and an answer with a number, a price or goods that are not on the shelf is thrown away ([server/chat.js](server/chat.js)).
 - **A photo fills the shelf.** The owner takes a picture of the supplier's bill, Document AI reads it, and Beram finds its own goods in it: "ఉల్లిగడ్డ, 1 bag (50 kg)" are fifty kilos of onions. The owner sees every row and says yes; the price on that paper is what the owner has paid, so it never becomes the price of the shop ([server/paper.js](server/paper.js)).
 - **Tomorrow's market list is spoken.** "Two bags of onions, tomatoes thirty, no, forty kilos." Dictate writes the list as it was meant, with forty.
+- **The phone answers itself.** A voice agent takes the order in the caller's language, and passes on the caller's own words. It knows no price: the rules of the shop read the words, as they do at the counter, and the agent reads out what comes back. Beram writes nothing down at a price that the caller has not heard. In the shop, one tap makes the order the bill ([server/order.js](server/order.js)).
 - **Two opinions on every new name.** When the owner says "ten kilos of beetroot came", Sarvam-105B names it in all languages and Sarvam Translate checks it: the English word has to lead back to what the owner said (బీరకాయ is a ridge gourd, no cucumber), and every other name has to be confirmed. Of 54 names 4 were wrong before; now none is, and 11 are left out: there Beram writes the owner's own word in the other letters.
 - **One ear for five languages.** Telugu, Hindi, Tamil, Kannada and English, mixed as people mix them. The alphabets of India were built alike, and an ear that listens in Telugu writes Hindi words in Telugu letters. So a word gets one key, whatever letters it is written in ([core/letters.js](core/letters.js)). Beram answers in the language it was spoken to.
 - **Everything is a line in a journal.** What was said, and what it did. The bill is what the journal adds up to ([core/shop.js](core/shop.js)). So "undo" crosses out a line, and every line of a bill knows the sentences it came from.
@@ -60,6 +61,7 @@ npx wrangler deploy
 | **Sarvam Prism** | judges whether something was said to the shop, to the family or into a phone |
 | **Document AI** | reads the photo of a supplier's bill, for the stock |
 | **Dictate** | writes the owner's market list, as it was meant |
+| **Voice Agents** | answer the shop's phone and leave the order on the counter ([phone/agent.md](phone/agent.md)) |
 | **Content Studio** | its dubbing speaks the film of a purchase in Kannada, Malayalam, Marathi, Gujarati and Bengali ([film/dub.mjs](film/dub.mjs)) |
 | **Token Factory** | Gemma, the second mind when the first one is slow or has overlooked something |
 
@@ -68,6 +70,7 @@ core/     the shop: words, sentences, bills. Plain functions, no network
 server/   the live line of each device, Sarvam, the journals on disk
 box/      the page: microphone, screen, paper
 hardware/ the box itself: its 3D model, parts, wires
+phone/    the voice agent that answers the shop's phone
 sim/      invented people who know how the day must end, loud shops, and a storm
 cloud/    a room for every shop at Cloudflare, with a memory of its own
 film/     the films: one picture, eleven voices, and what is said
