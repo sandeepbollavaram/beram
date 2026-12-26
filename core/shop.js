@@ -70,7 +70,7 @@ export function strict(shop, facts, by = null) {
     else if (f.do === 'stock' && f.perhaps && g && !buying(shop) && f.qty <= (HAND[g.unit] ?? 5)) out.push({ do: 'want', good: f.good, qty: f.qty }); // "add me a kilo of tomatoes" is an order, "add fifty kilos" a delivery
     else if (f.do === 'tag' && g && g.price > 0 && f.rupees < g.price) out.push({ do: 'price', good: f.good, rupees: f.rupees, by: 'customer' });
     else if (f.do === 'floor' && g && f.rupees < least(g)) continue;
-    else if (f.do === 'stock' && (f.cost || f.margin)) { const { cost, margin, rupees, ...rest } = f; out.push(trusted ? f : rest); }
+    else if (['stock', 'sacks'].includes(f.do) && (f.cost || f.margin)) { const { cost, margin, rupees, ...rest } = f; out.push(trusted ? f : rest); }
     else if (f.do === 'stock' && f.rupees < g?.price) { const { rupees, ...rest } = f; out.push(rest); }
     else out.push(f);
   }
@@ -221,7 +221,7 @@ function step(shop, f, entry) {
       if (f.perhaps && buying(shop) && entry.by !== 'owner') { step(shop, { do: 'more', good: f.good, qty: f.qty }, entry); break; } // "add a kilo": for the customer
       const g = good(f.good), paid = f.cost ?? (f.margin && g.cost); change(f.good, { stock: Math.round(((g.stock ?? 0) + f.qty) * 1000) / 1000, ...(paid && { ...shelfPrice(paid, { said: f.margin ?? null, good: g, shop }) }), ...(f.rupees && { price: f.rupees, ...(paid && { floor: Math.min(f.rupees, shelfPrice(paid, { good: g, shop }).floor) }), ...(paid && marginOf(f.rupees, paid) !== null && { margin: marginOf(f.rupees, paid) }) }) }); break;
     }
-    case 'sacks': shop.sacks = { good: f.good, qty: f.qty }; shop.asked = 'sacks'; break; // so many have come, and nobody knows yet how much is in them
+    case 'sacks': shop.sacks = { good: f.good, qty: f.qty, ...(f.cost && { cost: f.cost }) }; shop.asked = 'sacks'; break; // so many have come, and nobody knows yet how much is in them
     case 'new': { // the owner has brought something that this shop did not have
       const key = (n) => loose(sound(n.replace(/\s+/g, ''))), old = shop.goods.find((g) => [...Object.values(g.names), ...(g.also ?? [])].some((n) => key(n) === key(f.name) && apart(n) === apart(f.name))); // খেলনা is a toy, however much કેળાં (bananas) sounds like it
       const small = { g: 'kg', ml: 'litre' }[f.unit], unit = small ?? f.unit ?? 'kg', qty = small ? f.qty / 1000 : f.qty ?? 0;

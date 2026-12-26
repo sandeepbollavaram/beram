@@ -809,6 +809,39 @@ pa sacks | ਹਰ ਬੋਰੀ ਚਾਲੀ ਕਿਲੋ ਦੀ | stock potato 8
 od empty | ତିନି ବସ୍ତା ପିଆଜ ଆଣିଛି | sacks onion 3
 od sacks | ଦୁଇଟା ମିଶି ଅଶୀ କିଲୋ | stock potato 80
 `;
+/** Goods come in, told as owners tell it: sacks with a price, a rate behind, a total, a half sentence. cost is what one unit cost; sacks: so many, and what one of them cost. Written before anybody looked. */
+const TWENTIETH = `
+te empty | రెండు బస్తాల బంగాళదుంపలు వచ్చాయి, బస్తా ఎనిమిది వందలు | sacks potato 2 800
+te empty | ఉల్లిపాయలు ఒక బస్తా తెచ్చాను పన్నెండు వందలకి | sacks onion 1 1200
+te empty | టమాటా ముప్పై కిలోలు కొన్నాను కిలో పద్దెనిమిది | stock tomato 30 18
+te empty | మార్కెట్ నుంచి పది కిలోల బెండకాయలు తెచ్చాను, మూడు వందలు అయింది | stock okra 10 30
+hi empty | आलू की दो बोरियाँ आईं, एक बोरी आठ सौ की | sacks potato 2 800
+hi empty | प्याज़ की एक बोरी लाया बारह सौ में | sacks onion 1 1200
+hi empty | मंडी से तीस किलो टमाटर लाया अठारह रुपये के भाव | stock tomato 30 18
+hi empty | दस किलो भिंडी खरीदी तीन सौ में | stock okra 10 30
+ta empty | ரெண்டு மூட்டை உருளைக்கிழங்கு வந்துச்சு, ஒரு மூட்டை எண்ணூறு ரூபாய் | sacks potato 2 800
+ta empty | முப்பது கிலோ தக்காளி வாங்கினேன் கிலோ பதினெட்டு | stock tomato 30 18
+en empty | two sacks of potatoes came, eight hundred a sack | sacks potato 2 800
+en empty | I got a sack of onions for twelve hundred rupees | sacks onion 1 1200
+en empty | bought thirty kilos of tomatoes from the market at eighteen | stock tomato 30 18
+en empty | ten kilos of okra came, paid three hundred for it | stock okra 10 30
+en empty | three crates of tomatoes came at 500 each | sacks tomato 3 500
+en empty | got 15 kilos of carrots, cost me 40 a kilo | stock carrot 15 40
+kn empty | ಎರಡು ಚೀಲ ಆಲೂಗಡ್ಡೆ ಬಂತು, ಚೀಲ ಎಂಟು ನೂರು ರೂಪಾಯಿ | sacks potato 2 800
+kn empty | ಮೂವತ್ತು ಕೆಜಿ ಟೊಮೆಟೊ ತಂದಿದ್ದೀನಿ ಕೆಜಿ ಹದಿನೆಂಟು ರೂಪಾಯಿ | stock tomato 30 18
+ml empty | രണ്ട് ചാക്ക് ഉരുളക്കിഴങ്ങ് വന്നു, ചാക്കിന് എണ്ണൂറ് രൂപ | sacks potato 2 800
+ml empty | മുപ്പത് കിലോ തക്കാളി കൊണ്ടുവന്നു കിലോ പതിനെട്ട് രൂപ | stock tomato 30 18
+mr empty | बटाट्याची दोन पोती आली, एक पोतं आठशे रुपये | sacks potato 2 800
+mr empty | तीस किलो टोमॅटो आणले अठरा रुपये किलोने | stock tomato 30 18
+gu empty | બટાકાની બે ગુણ આવી, એક ગુણ આઠસો રૂપિયા | sacks potato 2 800
+gu empty | ત્રીસ કિલો ટામેટાં લાવ્યો અઢાર રૂપિયે કિલો | stock tomato 30 18
+bn empty | দুই বস্তা আলু এসেছে, এক বস্তা আটশো টাকা | sacks potato 2 800
+bn empty | ত্রিশ কেজি টমেটো এনেছি আঠারো টাকা কেজি | stock tomato 30 18
+pa empty | ਆਲੂਆਂ ਦੀਆਂ ਦੋ ਬੋਰੀਆਂ ਆਈਆਂ, ਇੱਕ ਬੋਰੀ ਅੱਠ ਸੌ ਰੁਪਏ | sacks potato 2 800
+pa empty | ਤੀਹ ਕਿਲੋ ਟਮਾਟਰ ਲਿਆਂਦੇ ਅਠਾਰਾਂ ਰੁਪਏ ਕਿਲੋ | stock tomato 30 18
+od empty | ଦୁଇ ବସ୍ତା ଆଳୁ ଆସିଛି, ଗୋଟେ ବସ୍ତା ଆଠଶହ ଟଙ୍କା | sacks potato 2 800
+od empty | ତିରିଶ କିଲୋ ଟମାଟୋ ଆଣିଛି ଅଠର ଟଙ୍କା କିଲୋ | stock tomato 30 18
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

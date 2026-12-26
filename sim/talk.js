@@ -29,7 +29,7 @@ const service = real && { async mind(messages, o = {}) {
   const mine = turn.then(() => new Promise((r) => { setTimeout(r, 1050); })); turn = mine; await mine; const a = await real.mind(messages, { ...o, patience: 9000 }); asked++; rupees += a.rupees; writeFileSync(file, JSON.stringify(a)); return a;
 } };
 const byEar = (name) => loose(sound(name)).replace(/m\b/g, 'n').replace(/[aeiou]+\b/g, ''); // सुनीता is సునీత
-const FIELDS = ['about', 'good', 'name', 'qty', 'rupees', 'cost', 'margin', 'how', 'by'], short = (f) => [f.do, ...FIELDS.filter((k) => f[k] !== undefined && !(k === 'by' && f.do !== 'price')).map((k) => (k === 'name' ? byEar(f[k]) : f[k]))].join(' ');
+const FIELDS = ['about', 'good', 'name', 'qty', 'rupees', 'cost', 'margin', 'how', 'by'], short = (f) => [f.do, ...FIELDS.filter((k) => f[k] !== undefined && !(k === 'by' && f.do !== 'price')).map((k) => (k === 'name' ? byEar(f[k]) : k === 'rupees' && LIST === 'twentieth' ? `sold for ${f[k]}` : f[k]))].join(' ');
 const same = (facts, right) => { const got = facts.filter((f) => !f.nod && f.do !== 'topic').map(short).sort().join(' & ') || '-'; const extra = (s) => s.split(' & ').map((x) => x.trim()).sort().join(' & '); return right.map((r) => r.split(' & ').map((x) => x.trim().replace(/^((?:tell )?(?:book|back|new)) ([^\d]+?)(?=$| \d)/, (_, a, n) => `${a} ${byEar(n)}`)).join(' & ')).some((r) => extra(r) === got || extra(`${r} & yes`) === got || extra(`${r} & code`) === got); };
 let good = 0; const wrong = [];
 await Promise.all(list.map(async ({ where: place, text, said, right }) => {
