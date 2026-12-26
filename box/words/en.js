@@ -6,6 +6,7 @@ export default {
     pay: 'Pretend to pay', again: 'Please say that once more', away: 'Waiting for the internet…', mine: 'My shop',
     film: 'The film', owner: 'Scan with the owner\'s phone', wait: 'One moment…',
   },
+  call: { ring: 'Call the shop', end: 'Hang up', rest: 'The phone is resting. Please come to the counter.' },
   owner: {
     plan: 'What should I buy tomorrow?', thinking: 'Looking at today\'s sales and tomorrow\'s calendar…', plenty: 'There is enough of everything for tomorrow.', onto: 'Put it on the list',
     orders: 'Phone orders', fetch: 'Bring to the counter',

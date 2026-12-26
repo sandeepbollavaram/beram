@@ -26,6 +26,8 @@ export function purse(service, { day = Infinity, guest: each = Infinity, store =
     const empty = () => { roll(); return known + fresh >= (alone ? day / 4 : day) || had(guest) >= each; };
     return {
       empty, get spent() { return had(guest); },
+      /** Something that costs a fixed sum, like a call. It may not eat up more than half of the day. */
+      take(rupees) { roll(); if (known + fresh + rupees > day / (alone ? 4 : 2)) return false; pay(guest, rupees); return true; },
       ear(options) { const e = service.ear(options); return { ...e, sound(bytes) { pay(guest, (bytes.length / 32_000) * PRICE.second); e.sound(bytes); } }; },
       ...Object.fromEntries(['mind', 'translate', 'judge', 'paper', 'dictate', 'agent'].filter((k) => service[k]).map((k) => [k, async (...a) => { if (empty()) throw new Error('The purse is empty'); const r = await service[k](...a); pay(guest, r.rupees); return r; }])),
       async* voice(text, language) { if (empty()) return; pay(guest, text.length * PRICE.letter); yield* service.voice(text, language); },

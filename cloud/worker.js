@@ -11,13 +11,14 @@ import { createHash } from 'node:crypto';
 import { DurableObject } from 'cloudflare:workers';
 import { health } from '../server/health.js';
 import { house, SAFE as HEADERS } from '../server/house.js';
+import { phone } from '../server/call.js';
 import { sarvam } from '../server/sarvam.js';
 import { SAFE } from '../server/shops.js';
 import { cellar, common, ledger, phrases } from './cellar.js';
 import { piece } from './film.js';
 import { Socket, wire } from './socket.js';
 
-const POSTS = new Set(['/money', '/order']); // what other programs may tell a shop
+const POSTS = new Set(['/money', '/order', '/call/line']), PHONE = 'beram-on-the-phone'; // what other programs may tell a shop
 const MOST = 256_000; // bytes in one message
 const REST = 45_000; // milliseconds without a word: then the line to Sarvam is hung up, so that the room can sleep
 const LOOK = 2 * 86_400_000; // a sample shop that nobody has looked at for two days is cleared away
@@ -25,8 +26,9 @@ const answer = (status, body = null) => new Response(body && JSON.stringify(body
 
 export class Shop extends DurableObject {
   constructor(ctx, env) {
-    super(ctx, env); const { sql } = ctx.storage, { SARVAM_API_KEY: key, SARVAM_HOST: host, RUPEES_A_DAY: day = '60', RUPEES_A_GUEST: guest = '5' } = env, state = health(); this.lines = new Map();
+    super(ctx, env); const { sql } = ctx.storage, { SARVAM_API_KEY: key, SARVAM_HOST: host, VOICE_AGENTS_KEY: line, RUPEES_A_DAY: day = '60', RUPEES_A_GUEST: guest = '5' } = env, state = health(); this.lines = new Map();
     this.home = house({
+      phone: line ? phone({ key: line.trim() }) : null,
       state, store: cellar(sql), idle: 0, spoken: common(phrases(sql), (key) => env.VOICE.getByName(`voice ${createHash('sha1').update(key).digest()[0] % 8}`)), limits: { day: Number(day), guest: Number(guest), ledger: ledger(sql), store: () => env.PURSE.getByName('all') },
       service: key ? sarvam({ key: key.trim(), Socket, report: state.report, patience: { rest: REST }, ...(host && { host, secure: false }) }) : null,
     });
@@ -38,7 +40,7 @@ export class Shop extends DurableObject {
 
   async fetch(request) {
     const url = new URL(request.url), id = url.searchParams.get('shop');
-    if (POSTS.has(url.pathname)) { const got = await this.home[url.pathname.slice(1)](request.headers.get('authorization'), (await request.text()).slice(0, 8000), id); return got ? answer(200, got) : answer(401); }
+    if (POSTS.has(url.pathname)) { const got = await this.home[url.pathname.split('/')[1]](request.headers.get('authorization'), (await request.text()).slice(0, 8000), id ?? PHONE); return got ? answer(200, got) : answer(401); }
     const [there, here] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(here); this.take(here, id, url.origin); this.ctx.storage.setAlarm(Date.now() + LOOK);
     return new Response(null, { status: 101, webSocket: there });
   }
@@ -70,7 +72,7 @@ export default {
       if (env.CALM && !(await env.CALM.limit({ key: request.headers.get('cf-connecting-ip') ?? 'somebody' })).success) return answer(429);
       return env.SHOP.getByName(id, { locationHint: 'apac' }).fetch(request);
     }
-    if (POSTS.has(pathname) && request.method === 'POST') { const [, named] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? [], open = url.searchParams.get('shop') ?? '', id = named ?? (pathname === '/order' && SAFE.test(open) ? open : null); return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
+    if (POSTS.has(pathname) && request.method === 'POST') { const [, named] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? [], open = url.searchParams.get('shop') ?? '', id = pathname === '/call/line' ? (URL.parse(request.headers.get('origin') ?? '')?.host === url.host ? PHONE : null) : named ?? (pathname === '/order' && SAFE.test(open) ? open : null); return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
     if (/\.(mp4|m4a)$/.test(pathname)) return piece(await env.ASSETS.fetch(new Request(request.url, { method: request.method })), request.headers.get('range'));
     return env.ASSETS.fetch(request);
   },
