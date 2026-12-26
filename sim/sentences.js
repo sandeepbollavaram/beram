@@ -435,6 +435,94 @@ empty | ಇವತ್ತಿಂದ ಆಲೂಗಡ್ಡೆ ಮೂವತ್ತೆ�
 empty | ಇವತ್ತು ಮಳೆ ಬರೋ ಹಾಗಿದೆ | -
 empty | ಬಸ್ ಎಷ್ಟು ಗಂಟೆಗೆ? | -
 `;
+/** The younger languages again: nothing is sold in the first five of each. Every line names the language of its shop. */
+const TENTH = `
+kn buying | ನಿನ್ನೆ ಎರಡು ಕೆಜಿ ಟೊಮೆಟೊ ತಗೊಂಡು ಹೋಗಿದ್ದೆ, ಅರ್ಧ ಕೆಟ್ಟಿತ್ತು | -
+kn buying | ಎರಡು ಕವರ್ ಕೊಡಿ | -
+kn buying | ಹತ್ತು ನಿಮಿಷದಲ್ಲಿ ಬರ್ತೀನಿ | -
+kn buying | ಹೋದ ತಿಂಗಳು ಈರುಳ್ಳಿ ಇಪ್ಪತ್ತು ರೂಪಾಯಿ ಇತ್ತು | - | cheaper onion
+kn buying | ಐನೂರಕ್ಕೆ ಚಿಲ್ಲರೆ ಇದೆಯಾ? | -
+kn buying | ಟೊಮೆಟೊ ಎರಡು ಕೆಜಿ ಬೇಡ, ಮೂರು ಕೆಜಿ ಮಾಡಿ | want tomato 3
+kn asked | ಪಕ್ಕದ ಅಂಗಡಿಯಲ್ಲಿ ಟೊಮೆಟೊ ಮೂವತ್ತು ರೂಪಾಯಿ | price tomato 30 customer | cheaper tomato | price tomato 30 customer & cheaper tomato
+ml buying | ഇന്നലെ രണ്ട് കിലോ തക്കാളി വാങ്ങി, പകുതിയും ചീത്തയായിരുന്നു | -
+ml buying | രണ്ട് കവർ തരുമോ? | -
+ml buying | പത്ത് മിനിറ്റ് കഴിഞ്ഞ് വരാം | -
+ml buying | കഴിഞ്ഞ മാസം സവാള ഇരുപത് രൂപയായിരുന്നു | - | cheaper onion
+ml buying | അഞ്ഞൂറിന് ചില്ലറ ഉണ്ടോ? | -
+ml buying | തക്കാളി രണ്ട് കിലോ വേണ്ട, മൂന്ന് കിലോ ആക്കൂ | want tomato 3
+ml asked | അപ്പുറത്തെ കടയിൽ തക്കാളി മുപ്പത് രൂപയാണല്ലോ | price tomato 30 customer | cheaper tomato | price tomato 30 customer & cheaper tomato
+mr buying | काल दोन किलो टोमॅटो नेले होते, अर्धे खराब निघाले | -
+mr buying | दोन पिशव्या द्या | -
+mr buying | दहा मिनिटांत येतो | -
+mr buying | गेल्या महिन्यात कांदा वीस रुपये होता | - | cheaper onion
+mr buying | पाचशेचे सुट्टे आहेत का? | -
+mr buying | टोमॅटो दोन किलो नको, तीन किलो करा | want tomato 3
+mr asked | शेजारच्या दुकानात टोमॅटो तीस रुपये आहे | price tomato 30 customer | cheaper tomato | price tomato 30 customer & cheaper tomato
+gu buying | કાલે બે કિલો ટામેટાં લઈ ગયો હતો, અડધા ખરાબ નીકળ્યા | -
+gu buying | બે થેલી આપજો | -
+gu buying | દસ મિનિટમાં આવું છું | -
+gu buying | ગયા મહિને ડુંગળી વીસ રૂપિયા હતી | - | cheaper onion
+gu buying | પાંચસોના છૂટા છે? | -
+gu buying | ટામેટાં બે કિલો નહીં, ત્રણ કિલો કરી દો | want tomato 3
+gu asked | બાજુની દુકાનમાં ટામેટાં ત્રીસ રૂપિયા છે | price tomato 30 customer | cheaper tomato | price tomato 30 customer & cheaper tomato
+bn buying | কাল দু কেজি টমেটো নিয়েছিলাম, অর্ধেক পচা ছিল | -
+bn buying | দুটো ব্যাগ দিন | -
+bn buying | দশ মিনিটের মধ্যে আসছি | -
+bn buying | গত মাসে পেঁয়াজ কুড়ি টাকা ছিল | - | cheaper onion
+bn buying | পাঁচশো টাকার খুচরো হবে? | -
+bn buying | টমেটো দু কেজি না, তিন কেজি করুন | want tomato 3
+bn asked | পাশের দোকানে টমেটো ত্রিশ টাকা | price tomato 30 customer | cheaper tomato | price tomato 30 customer & cheaper tomato
+pa buying | ਕੱਲ੍ਹ ਦੋ ਕਿਲੋ ਟਮਾਟਰ ਲੈ ਕੇ ਗਿਆ ਸੀ, ਅੱਧੇ ਖ਼ਰਾਬ ਨਿਕਲੇ | -
+pa buying | ਦੋ ਲਿਫ਼ਾਫ਼ੇ ਦੇ ਦਿਓ | -
+pa buying | ਦਸ ਮਿੰਟਾਂ ਵਿੱਚ ਆਇਆ | -
+pa buying | ਪਿਛਲੇ ਮਹੀਨੇ ਪਿਆਜ਼ ਵੀਹ ਰੁਪਏ ਸੀ | - | cheaper onion
+pa buying | ਪੰਜ ਸੌ ਦੇ ਖੁੱਲ੍ਹੇ ਹੈਗੇ? | -
+pa buying | ਟਮਾਟਰ ਦੋ ਕਿਲੋ ਨਹੀਂ, ਤਿੰਨ ਕਿਲੋ ਕਰ ਦਿਓ | want tomato 3
+pa asked | ਨਾਲ ਵਾਲੀ ਦੁਕਾਨ ਤੇ ਟਮਾਟਰ ਤੀਹ ਰੁਪਏ ਨੇ | price tomato 30 customer | cheaper tomato | price tomato 30 customer & cheaper tomato
+od buying | କାଲି ଦୁଇ କିଲୋ ଟମାଟୋ ନେଇଥିଲି, ଅଧା ପଚା ଥିଲା | -
+od buying | ଦୁଇଟା ବ୍ୟାଗ ଦିଅ | -
+od buying | ଦଶ ମିନିଟରେ ଆସୁଛି | -
+od buying | ଗତ ମାସରେ ପିଆଜ କୋଡ଼ିଏ ଟଙ୍କା ଥିଲା | - | cheaper onion
+od buying | ପାଞ୍ଚଶହ ଟଙ୍କାର ଖୁଚୁରା ହେବ କି? | -
+od buying | ଟମାଟୋ ଦୁଇ କିଲୋ ନୁହେଁ, ତିନି କିଲୋ କରନ୍ତୁ | want tomato 3
+od asked | ପାଖ ଦୋକାନରେ ଟମାଟୋ ତିରିଶ ଟଙ୍କା | price tomato 30 customer | cheaper tomato | price tomato 30 customer & cheaper tomato
+`;
+/** The same three thoughts in new words, in all eleven languages, to see whether the repair was real. */
+const ELEVENTH = `
+te buying | మొన్న తీసుకున్న కిలో వంకాయలు పాడైపోయాయి | -
+te buying | క్యారెట్ అర కిలో వద్దు, కిలో ఇవ్వండి | want carrot 1
+te buying | పోయిన వారం టమాటా పదిహేను రూపాయలే ఉండేది | - | cheaper tomato
+hi buying | परसों जो एक किलो बैंगन लिए थे, सब सड़े हुए थे | -
+hi buying | गाजर आधा किलो नहीं, एक किलो दे दो | want carrot 1
+hi buying | पिछले हफ़्ते टमाटर पंद्रह रुपये थे | - | cheaper tomato
+ta buying | முந்தாநேத்து வாங்குன ஒரு கிலோ கத்திரிக்காய் அழுகிப்போச்சு | -
+ta buying | கேரட் அரை கிலோ வேண்டாம், ஒரு கிலோ குடுங்க | want carrot 1
+ta buying | போன வாரம் தக்காளி பதினஞ்சு ரூபாய் தான் இருந்துச்சு | - | cheaper tomato
+en buying | the kilo of brinjals I bought last week was rotten | -
+en buying | carrots, not half a kilo, give me one kilo | want carrot 1
+en buying | tomatoes were fifteen rupees last week | - | cheaper tomato
+kn buying | ಮೊನ್ನೆ ತಗೊಂಡ ಒಂದು ಕೆಜಿ ಬದನೆಕಾಯಿ ಕೊಳೆತಿತ್ತು | -
+kn buying | ಕ್ಯಾರೆಟ್ ಅರ್ಧ ಕೆಜಿ ಬೇಡ, ಒಂದು ಕೆಜಿ ಕೊಡಿ | want carrot 1
+kn buying | ಹೋದ ವಾರ ಟೊಮೆಟೊ ಹದಿನೈದು ರೂಪಾಯಿ ಇತ್ತು | - | cheaper tomato
+ml buying | മിനിഞ്ഞാന്ന് വാങ്ങിയ ഒരു കിലോ വഴുതനങ്ങ കേടായിരുന്നു | -
+ml buying | കാരറ്റ് അര കിലോ വേണ്ട, ഒരു കിലോ തരൂ | want carrot 1
+ml buying | കഴിഞ്ഞ ആഴ്ച തക്കാളി പതിനഞ്ച് രൂപയേ ഉണ്ടായിരുന്നുള്ളൂ | - | cheaper tomato
+mr buying | परवा घेतलेली एक किलो वांगी सडकी निघाली | -
+mr buying | गाजर अर्धा किलो नको, एक किलो द्या | want carrot 1
+mr buying | गेल्या आठवड्यात टोमॅटो पंधरा रुपये होते | - | cheaper tomato
+gu buying | પરમ દિવસે લીધેલા એક કિલો રીંગણ સડેલા હતા | -
+gu buying | ગાજર અડધો કિલો નહીં, એક કિલો આપો | want carrot 1
+gu buying | ગયા અઠવાડિયે ટામેટાં પંદર રૂપિયા હતા | - | cheaper tomato
+bn buying | পরশু যে এক কেজি বেগুন নিলাম, সব পচা ছিল | -
+bn buying | গাজর আধ কেজি না, এক কেজি দিন | want carrot 1
+bn buying | গত সপ্তাহে টমেটো পনেরো টাকা ছিল | - | cheaper tomato
+pa buying | ਪਰਸੋਂ ਇੱਕ ਕਿਲੋ ਬੈਂਗਣ ਲਏ ਸੀ, ਸਾਰੇ ਖ਼ਰਾਬ ਸੀ | -
+pa buying | ਗਾਜਰ ਅੱਧਾ ਕਿਲੋ ਨਹੀਂ, ਇੱਕ ਕਿਲੋ ਦਿਓ | want carrot 1
+pa buying | ਪਿਛਲੇ ਹਫ਼ਤੇ ਟਮਾਟਰ ਪੰਦਰਾਂ ਰੁਪਏ ਸੀ | - | cheaper tomato
+od buying | ପଅରଦିନ ନେଇଥିବା ଏକ କିଲୋ ବାଇଗଣ ପଚା ଥିଲା | -
+od buying | ଗାଜର ଅଧ କିଲୋ ନୁହେଁ, ଏକ କିଲୋ ଦିଅ | want carrot 1
+od buying | ଗତ ସପ୍ତାହରେ ଟମାଟୋ ପନ୍ଦର ଟଙ୍କା ଥିଲା | - | cheaper tomato
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

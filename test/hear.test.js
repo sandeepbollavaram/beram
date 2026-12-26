@@ -30,6 +30,11 @@ test('Hindi, written down by an ear that listens in Telugu', () => table([
 test('"reduce the price" does not ask for it', () => table([
   ['ధర తగ్గించండి', 'cheaper tomato', 'tomato'], ['दाम कम करो', 'cheaper tomato', 'tomato'], ['விலை குறைங்க', 'cheaper tomato', 'tomato'], ['ಬೆಲೆ ಕಡಿಮೆ ಮಾಡಿ', 'cheaper tomato', 'tomato'], ['reduce the price', 'cheaper tomato', 'tomato'], ['রেট কমান', 'cheaper tomato', 'tomato'], ['రేటు ఎంత?', 'ask tomato', 'tomato'],
 ]));
+test('what happened yesterday is no purchase, and last month\'s price is not today\'s', () => {
+  for (const text of ['నిన్న రెండు కిలోల టమాటా తీసుకెళ్ళాను, సగం పాడైపోయాయి', 'पिछले महीने प्याज बीस रुपये था', 'போன மாசம் வெங்காயம் இருபது ரூபாய் இருந்துச்சு', 'yesterday I took two kilos of tomatoes, half were bad', 'last month onions were twenty rupees', 'গত মাসে পেঁয়াজ কুড়ি টাকা ছিল', 'ಹೋದ ತಿಂಗಳು ಈರುಳ್ಳಿ ಇಪ್ಪತ್ತು ರೂಪಾಯಿ ಇತ್ತು']) assert.deepEqual(hear(text, now(), shelf).facts, [], text);
+  assert.equal(facts('మొన్నటి లాగే రెండు కిలోల టమాటా ఇవ్వండి'), 'want tomato 2'); assert.equal(facts('मुझे दो किलो टमाटर चाहिए थे'), 'want tomato 2'); // that is how polite people ask
+});
+
 test('who names a price', () => table([
   ['కిలో నలభై ఐదు', 'price tomato 45 shop', 'tomato'],
   ['ముప్పై ఐదుకి ఇస్తారా?', 'price tomato 35 customer', 'tomato'],

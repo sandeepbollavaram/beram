@@ -32,9 +32,10 @@ const byEar = (name) => loose(sound(name)).replace(/m\b/g, 'n').replace(/[aeiou]
 const FIELDS = ['about', 'good', 'name', 'qty', 'rupees', 'how', 'by'], short = (f) => [f.do, ...FIELDS.filter((k) => f[k] !== undefined && !(k === 'by' && f.do !== 'price')).map((k) => (k === 'name' ? byEar(f[k]) : f[k]))].join(' ');
 const same = (facts, right) => { const got = facts.filter((f) => !f.nod && f.do !== 'topic').map(short).sort().join(' & ') || '-'; const extra = (s) => s.split(' & ').map((x) => x.trim()).sort().join(' & '); return right.map((r) => r.split(' & ').map((x) => x.trim().replace(/^((?:tell )?(?:book|back|new)) ([^\d]+?)(?=$| \d)/, (_, a, n) => `${a} ${byEar(n)}`)).join(' & ')).some((r) => extra(r) === got || extra(`${r} & yes`) === got || extra(`${r} & code`) === got); };
 let good = 0; const wrong = [];
-await Promise.all(list.map(async ({ where, text, said, right }) => {
-  let shop = openShop({ ...kind, name: 'S', language: LIST in LANGUAGES ? LIST : 'te', upi: 's@upi', date: '2026-12-25' }); shop.book = { 'రాములమ్మ': 300, 'సీత': 60 }; const quiet = where === 'empty'; MOMENT[where].forEach((f, i) => { shop = apply(shop, { n: i + 1, at: i, facts: [f] }); });
+await Promise.all(list.map(async ({ where: place, text, said, right }) => {
+  const [where, at = LIST in LANGUAGES ? LIST : 'te'] = place.split(' ').reverse(); // "bn buying": in a shop that speaks Bengali
+  let shop = openShop({ ...kind, name: 'S', language: at, upi: 's@upi', date: '2026-12-25' }); shop.book = { 'రాములమ్మ': 300, 'సీత': 60 }; const quiet = where === 'empty'; MOMENT[where].forEach((f, i) => { shop = apply(shop, { n: i + 1, at: i, facts: [f] }); });
   const r = await think(text, shop, { service }); const facts = r.facts.map((f) => (quiet && f.do === 'price' && f.by === 'shop' ? { do: 'tag', good: f.good, rupees: f.rupees } : !quiet && f.perhaps ? { do: 'more', good: f.good, qty: f.qty } : f)); // as core/shop.js takes them
-  if (same(facts, right)) good++; else wrong.push(`${where.padEnd(8)} ${text}${said ? `   (${said})` : ''}\n         right: ${right.join(' | ')}\n         Beram: ${r.facts.map(short).join(' & ') || '-'}   (${r.by})`);
+  if (same(facts, right)) good++; else wrong.push(`${place.padEnd(8)} ${text}${said ? `   (${said})` : ''}\n         right: ${right.join(' | ')}\n         Beram: ${r.facts.map(short).join(' & ') || '-'}   (${r.by})`);
 }));
 console.log(`${wrong.join('\n')}\n\n${good} of ${list.length} right; ${asked} asked, ₹${rupees.toFixed(2)}`); process.exit(0);

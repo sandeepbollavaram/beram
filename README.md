@@ -133,6 +133,8 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | Malayalam, Gujarati | 24 each | 19 each (79 %) | 24 |
 | Bengali, Punjabi | 24 each | 21 each (88 %) | 24 |
 | Odia, Marathi | 24 each | 22 and 23 (94 %) | 24 |
+| 10, the seven youngest languages: nothing is sold ("I took two kilos yesterday, half were bad") | 49 | 35 (71 %) | 49 |
+| 11, the same thoughts in new words, in all eleven languages | 33 | 32 (97 %) | 33 |
 
 The six youngest lists were also spoken by Bulbul and written down by Saaras: 140 of 144 sentences keep their meaning on the way through voice and ear.
 

@@ -100,7 +100,11 @@ const paired = (key, word, at) => {
   const own = apart(word), hindi = !own && alphabet(word) === 'hi';
   for (const may of own ? [new Set([own])] : !hindi ? [TOGETHER] : at === 'mr' ? [MARATHI, TOGETHER] : [TOGETHER, MARATHI]) { const found = only(pairs.get(key), may); if (found.length) return found; } return null;
 };
-export const together = (a, b, at) => paired(`${loose(sound(a))} ${loose(sound(b))}`, a, at);
+export function together(a, b, at) {
+  const key = (x) => `${loose(sound(a))} ${loose(sound(x))}`, found = paired(key(b), a, at); if (found) return found;
+  for (const end of list(LANGUAGES[apart(a)]?.peel)) if (b.endsWith(end) && b.length > end.length + 2) { const bare = paired(key(b.slice(0, -end.length)), a, at); if (bare) return bare; } // બાજુની દુકાનમાં: in the shop next door
+  return null;
+}
 export const oneWordPair = (word, at) => paired(loose(sound(word)), word, at);
 const AFTER = { ml: /^(n|in|inu|nu|kk)$/, bn: /^(e|te|ye|y|ay)$/, pa: /^(c|vic|nun|cu)$/, gu: /^(man|ma|e|nun|na)$/, od: /^(re|ku|ro)$/ }; // 38ന്, 38-এ, 38માં: for thirty-eight
 export const isEnding = (word) => (AFTER[apart(word)] ?? /^(ki|ku|ke|kku|ukku|lo|la|lu|ni|nu|men|mem)$/).test(loose(sound(word)));

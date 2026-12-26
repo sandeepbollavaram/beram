@@ -123,8 +123,9 @@ export function clauses(text, index) {
   const { words, plain } = split(text); if (words.length < 5) return null; let parts = [], ends = true;
   for (const p of pieces(words, index)) { if (ends || p.cut || p.is?.has('and') || p.is?.has('but')) parts.push([]); parts.at(-1).push(p); ends = Boolean(p.is?.has('then')); }
   const has = (part, signs) => part.some((p) => signs.some((s) => p.is?.has(s))), k = (part, ...kinds) => part.some((p) => kinds.includes(p.k)), thing = (part) => k(part, 'good') && k(part, 'amount', 'number', 'price', 'each'), whole = (part) => has(part, VERB) || thing(part) || (part.some((p) => p.k === 'price' && p.sure) && k(part, 'amount'));
+  const instead = (a, b) => b && !k(b, 'good') && k(b, 'amount', 'each') && a.some((p, i) => p.k === 'amount' && p.unit && a.slice(i).some((x) => x.is?.has('no') || x.is?.has('cannot')) && a.slice(0, i).some((x) => x.k === 'good')); // "tomatoes: not two kilos, make it three" is one thing
   for (let i = 0; i < parts.length;) {
-    const next = parts[i + 1]; if (whole(parts[i]) && !(next && thing(parts[i]) && !has(parts[i], VERB) && has(next, RULING) && !/^[a-z]/i.test(words[next[0].at].text))) { i++; continue; }
+    const next = parts[i + 1]; if (whole(parts[i]) && !instead(parts[i], next) && !(next && thing(parts[i]) && !has(parts[i], VERB) && has(next, RULING) && !/^[a-z]/i.test(words[next[0].at].text))) { i++; continue; }
     if (next) parts.splice(i, 2, [...parts[i], ...next]); else if (i) { parts.splice(i - 1, 2, [...parts[i - 1], ...parts[i]]); break; } else break;
   }
   return parts.length < 2 ? null : parts.map((part, i) => plain.slice(words[part[0].at].start, parts[i + 1] ? words[parts[i + 1][0].at].start : undefined));
@@ -168,6 +169,7 @@ export function hear(text, now, shelf) {
 
   const every = (s) => list.length > 0 && list.every((p) => s.some((x) => p.is?.has(x)));
   if (say.has('mine')) say.add('want'); // "I will take three"
+  if (list.some((p, i) => p.is?.has('cannot') && list[i - 1]?.k === 'amount' && list[i - 1].unit && list.slice(0, i).some((x) => x.k === 'good') && list.slice(i + 1).some((x) => x.k === 'amount') && !list.slice(i + 1).some((x) => x.k === 'good'))) say.delete('cannot'); // "tomatoes: not two kilos, three" refuses nothing
   if (say.has('khata') && !list.some((p) => p.is?.has('khata') && !p.guess) && list.some((p) => p.is?.size && !p.guess && !p.is.has('khata'))) say.delete('khata'); // a word that only resembles "account" gives way to one that is certain
   if (say.has('noun') && !question && numbers.length && !list.some((p) => p.is?.has('ask') && !p.is.has('noun'))) say.delete('ask'); // "the price is thirty-six" asks nothing
   if (say.has('away')) say.add('give'); // "take it with you": that is the shop
@@ -185,6 +187,12 @@ export function hear(text, now, shelf) {
   if (plain && say.has('past') && say.has('less') && !numbers.length) return { ...done([]), nothing: true }; // "last time it was less"
   if (plain && say.has('past') && numbers.length === 1 && !['want', 'offer', 'give', 'less', 'cannot', 'came', 'set'].some((s) => say.has(s))) { // "last month they were sixty"
     const id = now.topic, was = numbers[0]; if (id && now.bargained(id) && was < now.price(id) && was > now.price(id) / 3) return done([{ do: 'price', good: id, rupees: was, by: 'customer' }]); return { ...done([]), nothing: true };
+  }
+  // "last month onions were twenty", "yesterday I took two kilos, half of them were bad": people tell something, nobody buys
+  const ended = content.some((p, i) => i > 0 && p.is?.has('past') && (content[i + 1]?.cut ?? true)), rotten = firm('bad'), wish = ['want', 'offer', 'less', 'set', 'no', 'more', 'total', 'code', 'khata', 'only', 'enough', 'mine', ...(ended ? [] : ['give', 'cannot'])].some((s) => (rotten ? firm(s) : say.has(s))); // ले गया था: he took it
+  if (!wish && !kinds.has('gave') && (rotten || (say.has('past') && goods.length > 0 && numbers.length > 0 && !(say.has('came') && now.empty)))) {
+    const id = goods[0]?.id, was = of('price')[0]?.v; if (!rotten && id && was && numbers.length === 1 && now.bargained(id) && was < now.price(id) && was > now.price(id) / 3) return done([{ do: 'price', good: id, rupees: was, by: 'customer' }]);
+    return { ...done([]), nothing: true };
   }
   if (say.has('many') && say.has('want') && !numbers.length) return { ...done([]), nothing: true }; // "how many kilos do you want?"
   if (say.has('many') && !say.has('want') && goods.length === 1 && goods[0].id && !numbers.length) return done([{ do: 'tell', about: 'stock', good: goods[0].id }]); // "how many kilos are left?"
