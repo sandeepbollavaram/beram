@@ -4,7 +4,7 @@
 // one after the other. "Undo" crosses an entry out and adds up again. So nothing is ever lost, two devices never disagree,
 // and every line of a bill knows the sentences it came from.
 
-import { amount, isUpiId, latin, sum, total, upi } from './bill.js';
+import { amount, isTel, isUpiId, latin, sum, total, upi } from './bill.js';
 import { clauses, hear } from './hear.js';
 import { alphabet, loose, sound } from './letters.js';
 import { goodsIndex, LANGUAGES } from './lexicon.js';
@@ -38,6 +38,7 @@ export function moment(shop) {
   };
 }
 export function understand(shop, text) {
+  const waits = called(shop, text); if (waits) return { ...hear('', moment(shop), shelfOf(shop)), facts: [{ do: 'fetch', n: waits.n }], sure: true, share: 1, complete: true, nothing: false };
   const shelf = shelfOf(shop), whole = hear(text, moment(shop), shelf), parts = clauses(text, shelf.index); if (!parts) return whole;
   let now = shop; const all = []; // each part finds the shop as the part before has left it
   for (const part of parts) { const r = hear(part, moment(now), shelf); if (!r.sure && !r.nothing) return whole; all.push({ ...r, facts: r.facts.map((f) => (f.do === 'cheaper' && !f.good && now.topic ? { ...f, good: now.topic } : f)) }); if (r.facts.length) now = apply(now, { n: now.n + 1, at: 0, facts: r.facts }); }
@@ -46,6 +47,11 @@ export function understand(shop, text) {
   if (facts.length > 1) facts = facts.filter((f) => ({ topic: false, no: !counts, refuse: !counts || (bargaining(shop) && !named.some((p) => p.by === 'shop')), cheaper: !named.length && !did('only'), yes: !named.length && bargaining(shop) })[f.do] ?? true); // "I have no change, where can I scan?"
   const join = (key) => all.flatMap((r) => [...r[key]]), words = parts.map((p) => p.split(/\s+/).length), sum = words.reduce((a, b) => a + b, 0);
   return { ...whole, facts, sure: true, share: all.reduce((a, r, i) => a + r.share * words[i], 0) / sum, numbers: join('numbers'), goods: join('goods'), strange: join('strange'), kinds: new Set(join('kinds')), say: new Set(join('say')), complete: whole.complete && did('want'), nothing: all.every((r) => r.nothing), parts: parts.length };
+}
+/** "I am Ramesh, I ordered by phone", "Ramesh's order, please": whose order is meant? Both have to be said, the name and the order. */
+export function called(shop, text) {
+  if (!shop.orders?.some((o) => o.name) || buying(shop)) return null; const said = text.split(/[^\p{L}\p{M}]+/u).filter(Boolean).map((w) => loose(sound(w))); if (!said.some((w) => /^[ao]ra?[dt][ae]r/.test(w))) return null;
+  const fits = shop.orders.filter((o) => { const [first] = (o.name ?? '').split(/\s+/).map((w) => loose(sound(w))); return first?.length > 2 && said.some((w) => w.startsWith(first)); }); return fits.length === 1 ? fits[0] : null; // two of the same name: a finger has to say which
 }
 /** An order and its prices in one word: is it still what the caller has heard? */
 export const markOf = (lines) => JSON.stringify(lines.map((l) => [l.good, l.qty, l.price]).sort());
@@ -65,8 +71,9 @@ export function product(g) {
   if (!word(id) || !UNITS.includes(unit) || !number(price) || !number(stock) || !number(floor) || !Object.keys(own).length || !Array.isArray(also)) return null;
   return { id, unit, price, stock, ...(floor > 0 && { floor }), names: own, also: also.filter(word).slice(0, 20) };
 }
-const SETTINGS = { name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo, phone: yesNo, chat: yesNo };
-const FIELDS = { do: word, good: word, id: word, name: word, unit: one(...UNITS), qty: number, rupees: number, how: one('cash', 'phone', 'book'), way: one('cash', 'phone'), by: one('shop', 'customer', 'both'), about: one('today', 'stock', 'book'), sure: yesNo, landed: yesNo, ref: (x) => typeof x === 'string' && /^\d{4,22}$/.test(x), nod: yesNo, perhaps: yesNo, goods: (x) => Array.isArray(x) && x.length < 9 && x.every(word), n: number, lines: (x) => Array.isArray(x) && x.length < 61 && x.every((l) => word(l?.good) && number(l.qty) && number(l.price)) };
+/** tel: the owner's phone. line: the number at which Beram picks up when the owner cannot */
+const tel = (x) => x === '' || isTel(x), SETTINGS = { tel, line: tel, name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo, phone: yesNo, chat: yesNo };
+const FIELDS = { do: word, tel, good: word, id: word, name: word, unit: one(...UNITS), qty: number, rupees: number, how: one('cash', 'phone', 'book'), way: one('cash', 'phone'), by: one('shop', 'customer', 'both'), about: one('today', 'stock', 'book'), sure: yesNo, landed: yesNo, ref: (x) => typeof x === 'string' && /^\d{4,22}$/.test(x), nod: yesNo, perhaps: yesNo, goods: (x) => Array.isArray(x) && x.length < 9 && x.every(word), n: number, lines: (x) => Array.isArray(x) && x.length < 61 && x.every((l) => word(l?.good) && number(l.qty) && number(l.price)) };
 /** A fact from outside (a button, the journal a phone has kept): every field is known and of its own kind. -> fact or null */
 export function tidy(fact) {
   const { value, ...rest } = fact ?? {}; if (!word(rest.do) || !Object.entries(rest).every(([k, v]) => Object.hasOwn(FIELDS, k) && FIELDS[k](v))) return null;
@@ -104,7 +111,7 @@ function step(shop, f, entry) {
   const agree = (id) => { const t = shop.talk[id]; if (!t) return; t.open = false; t.shop = t.offers.at(-1) ?? t.shop; if (line(id)) write(id); };
   // the phone rings beside the counter: what is ordered there changes nothing in the talk at the counter
   if (f.do === 'quote') { const mark = markOf(f.lines); shop.quotes = [...(shop.quotes ?? []).filter((q) => q.mark !== mark), { mark, at: entry.at }].slice(-20); return; }
-  if (f.do === 'order') { const mark = markOf(f.lines); shop.quotes = (shop.quotes ?? []).filter((q) => q.mark !== mark); shop.orders = [...(shop.orders ?? []), { n: entry.n, at: entry.at, name: f.name ?? null, lines: f.lines.filter((l) => good(l.good)) }].slice(-40); return; }
+  if (f.do === 'order') { const mark = markOf(f.lines); shop.quotes = (shop.quotes ?? []).filter((q) => q.mark !== mark); shop.orders = [...(shop.orders ?? []), { n: entry.n, at: entry.at, name: f.name ?? null, ...(f.tel && { tel: f.tel }), lines: f.lines.filter((l) => good(l.good)) }].slice(-40); return; }
   if (f.good && !good(f.good)) return;
   if (['ask', 'price', 'want', 'more', 'only', 'worth'].includes(f.do)) fresh();
   if (f.good && !['stock', 'tag', 'floor', 'out'].includes(f.do)) shop.topic = f.good;
@@ -227,7 +234,8 @@ export function counter(shop) {
   const { bill } = shop, shelf = shelfOf(shop).goods, all = total(bill), named = (id) => ({ names: shelf.get(id)?.names, unit: shelf.get(id)?.unit });
   const open = bill.lines.some((l) => l.open) || Boolean(bill.ask), topic = shop.topic, t = topic && shop.talk[topic];
   return {
-    n: shop.n, name: shop.name, language: shop.language, sample: shop.sample,
+    n: shop.n, name: shop.name, language: shop.language, sample: shop.sample, ...(shop.settings.tel && { tel: shop.settings.tel }),
+    orders: (shop.orders ?? []).map((o) => { const lines = o.lines.filter((l) => shelf.has(l.good)).map((l) => ({ good: l.good, ...named(l.good), qty: l.qty, price: l.price, amount: amount(l) })); return { n: o.n, name: o.name, tel: o.tel, lines, sum: sum({ lines }) }; }),
     bill: {
       no: bill.no, status: bill.status, how: bill.how, who: bill.name, total: bill.ask ?? all, was: bill.ask ? all : bill.off ? sum(bill) : null, open,
       lines: bill.lines.map((l) => ({ good: l.good, ...named(l.good), qty: l.qty, price: l.price, offers: l.offers, amount: amount(l), open: l.open, from: l.from })),

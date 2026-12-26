@@ -7,7 +7,7 @@ import TALK from '../core/talk/all.js';
 import { counters } from './counter.js';
 import { CALL, MINUTE } from './call.js';
 import { health } from './health.js';
-import { order } from './order.js';
+import { boxOf, order } from './order.js';
 import { session } from './line.js';
 import { purse } from './purse.js';
 import { SAFE as SAFE_ID, shops } from './shops.js';
@@ -37,14 +37,14 @@ export function house({ service = null, phone = null, store = null, spoken, limi
     /** The owner's phone passes on what the bank or the payment app says. Nothing but the sum is kept. -> { rupees } or null: whose phone is this? */
     /** A voice agent on the phone passes on what somebody wants to have. See order.js -> what it costs, or null: whose shop is this? open: a sample shop, which anybody may call without a key */
     async order(authorization, body, open = null) {
-      const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1]; let id = key && await rooms.byPhone(key);
-      if (!id && open && SAFE_ID.test(open)) { if (!await rooms.load(open)) await sample('te', open); if (rooms.at(open)?.opening.sample) id = open; } if (!id) return null;
-      let all; try { all = JSON.parse(body); } catch { return { trouble: 'JSON please: { said, name, sure }' }; } return order(id, all, { rooms, desk, service: bag?.(rooms.at(id)) ?? null });
+      const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1]; let id = key && await rooms.byPhone(key), all = null; try { all = JSON.parse(body); } catch { /* said below */ }
+      if (!id && open && SAFE_ID.test(open)) { const box = boxOf(all?.caller); if (!await rooms.load(box ?? open)) { if (box) return null; await sample('te', open); } if (rooms.at(box ?? open)?.opening.sample) id = box ?? open; }
+      if (!id) return null; return all ? order(id, all, { rooms, desk, service: bag?.(rooms.at(id)) ?? null }) : { trouble: 'JSON please: { said, name, sure }' };
     },
-    /** Somebody lifts the receiver on the page /call -> { url } for one call, or null: the phone is resting */
+    /** Somebody lifts the receiver on the page /call, and may say which box they came from: { shop } -> { url } for one call, or null: the phone is resting */
     async call(_, body, id) {
       if (!phone || !bag || !SAFE_ID.test(id ?? '')) return null; if (!await rooms.load(id)) await sample('te', id); if (!rooms.at(id)?.opening.sample) return null;
-      try { const cost = await phone.spent(); if (cost + CALL > (limits.day ?? Infinity) / 2 || !bag(rooms.at(id)).take(MINUTE)) { report('phone', 'spare', `₹${cost} today`); return null; } return { url: await phone.line(`caller-${crypto.randomUUID().slice(0, 8)}`) }; } catch (e) { console.error(e.message); report('phone', 'failed', e.message); return null; }
+      try { const cost = await phone.spent(); if (cost + CALL > (limits.day ?? Infinity) / 2 || !bag(rooms.at(id)).take(MINUTE)) { report('phone', 'spare', `₹${cost} today`); return null; } let box = null; try { box = JSON.parse(body)?.shop; } catch { /* from nowhere */ } return { url: await phone.line(SAFE_ID.test(box ?? '') ? `box-${box}` : `caller-${crypto.randomUUID().slice(0, 8)}`) }; } catch (e) { console.error(e.message); report('phone', 'failed', e.message); return null; }
     },
     async money(authorization, body) {
       const key = /^Bearer (\S+)$/i.exec(authorization ?? '')?.[1], id = key && await rooms.byPhone(key); if (!id) return null;

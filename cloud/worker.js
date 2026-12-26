@@ -12,6 +12,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { health } from '../server/health.js';
 import { house, SAFE as HEADERS } from '../server/house.js';
 import { phone } from '../server/call.js';
+import { boxOf } from '../server/order.js';
 import { sarvam } from '../server/sarvam.js';
 import { SAFE } from '../server/shops.js';
 import { cellar, common, ledger, phrases } from './cellar.js';
@@ -63,6 +64,9 @@ export class Voice extends DurableObject {
   keep(key, sound) { this.kept.keep(key, [Buffer.from(sound)]); }
 }
 
+/** An order from the page /call goes to the box of that visitor. Nobody but a sample shop takes one without a key. */
+async function rung(request) { if (Number(request.headers.get('content-length') ?? 0) > 8000) return null; try { return boxOf(JSON.parse(await request.clone().text()).caller); } catch { return null; } }
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), { pathname } = url, from = request.headers.get('origin');
@@ -72,7 +76,7 @@ export default {
       if (env.CALM && !(await env.CALM.limit({ key: request.headers.get('cf-connecting-ip') ?? 'somebody' })).success) return answer(429);
       return env.SHOP.getByName(id, { locationHint: 'apac' }).fetch(request);
     }
-    if (POSTS.has(pathname) && request.method === 'POST') { const [, named] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? [], open = url.searchParams.get('shop') ?? '', id = pathname === '/call/line' ? (URL.parse(request.headers.get('origin') ?? '')?.host === url.host ? PHONE : null) : named ?? (pathname === '/order' && SAFE.test(open) ? open : null); return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
+    if (POSTS.has(pathname) && request.method === 'POST') { const [, named] = /^Bearer ([\w-]{8,40})\./i.exec(request.headers.get('authorization') ?? '') ?? [], open = url.searchParams.get('shop') ?? '', id = pathname === '/call/line' ? (URL.parse(request.headers.get('origin') ?? '')?.host === url.host ? PHONE : null) : named ?? (pathname === '/order' && SAFE.test(open) ? await rung(request) ?? open : null); return id ? env.SHOP.getByName(id).fetch(request) : answer(401); }
     if (/\.(mp4|m4a)$/.test(pathname)) return piece(await env.ASSETS.fetch(new Request(request.url, { method: request.method })), request.headers.get('range'));
     return env.ASSETS.fetch(request);
   },

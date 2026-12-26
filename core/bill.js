@@ -17,3 +17,6 @@ export function upi({ to, name, rupees, note }) {
   const fields = { pa: to, pn: latin(name), am: rupees.toFixed(2), cu: 'INR', tn: note };
   return `upi://pay?${Object.entries(fields).map(([k, v]) => `${k}=${encodeURIComponent(v).replace(/%40/g, '@')}`).join('&')}`;
 }
+export const isTel = (x) => typeof x === 'string' && /^\+\d{10,14}$/.test(x);
+/** 98765 43210, 080 4567 8901, +91… -> +91…, or null: that is no phone number */
+export function telOf(x) { const n = String(x ?? '').replace(/[\s().-]/g, ''), all = n.startsWith('+') ? n : `+91${n.replace(/^(0|91(?=\d{10}$))/, '')}`; return isTel(all) ? all : null; }

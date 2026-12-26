@@ -20,11 +20,13 @@ async function microphone(give) {
 }
 const pack = (samples) => { const bytes = new Uint8Array(samples.buffer); let text = ''; for (let i = 0; i < bytes.length; i += 4096) text += String.fromCharCode(...bytes.subarray(i, i + 4096)); return btoa(text); }, unpack = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
 
+/** Whoever comes from a box on a counter finds the order there when the call is over. */
+let box = null; try { const mine = JSON.parse(localStorage.getItem('beram')); box = mine?.id ?? null; } catch { /* private window */ }
 async function lift() {
   const voice = new Voice(); voice.begin(RATE); talk.replaceChildren(); const mine = call = { over: () => {} }; ring.className = 'ring waits'; label('end'); let close = () => {}, socket = null;
-  mine.over = () => { if (call !== mine) return; call = null; close(); socket?.close(); setTimeout(() => voice.stop(), voice.left + 200); ring.className = 'ring'; label('ring'); };
+  mine.over = () => { if (call !== mine) return; call = null; close(); socket?.close(); const { left } = voice; setTimeout(() => { voice.stop(); if (box && !call && talk.children.length > 3) location.assign('/'); }, left + 900); ring.className = 'ring'; label('ring'); };
   try {
-    const res = await fetch('/call/line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); if (!res.ok) throw new Error('resting'); const { url } = await res.json(); if (call !== mine) return;
+    const res = await fetch('/call/line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shop: box }) }); if (!res.ok) throw new Error('resting'); const { url } = await res.json(); if (call !== mine) return;
     socket = new WebSocket(url); const send = (type, more) => socket.readyState === 1 && socket.send(JSON.stringify({ type, origin: 'client', timestamp: Date.now() / 1000, ...more }));
     socket.onopen = async () => {
       send('client.action.interaction_start', { initial_language_name: LANGUAGES[language].english }); ring.className = 'ring live';

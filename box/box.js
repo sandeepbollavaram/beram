@@ -1,5 +1,5 @@
 // The box as a page: its screen, its signboard, its paper, and the words of the people around it.
-import { amountOf, nameOf } from '/core/say.js';
+import { amountOf, inLetters, nameOf } from '/core/say.js';
 import { qr, qrPath } from '/core/qr.js';
 import { adopt, Line, Voice } from './line.js';
 import { Mic } from './mic.js';
@@ -21,8 +21,17 @@ function goods(lines, room, language) {
   return el('ol', 'goods', cut > 0 && el('li', '', el('b', '', `+${cut}`), el('span'), el('b', '', n(before.reduce((s, l) => s + l.amount, 0)))),
     ...lines.slice(cut).map((l) => el('li', l.pencil || l.open ? 'pencil' : '', el('b', '', nameOf(l, language)), el('span', '', amountOf(l.qty, l.unit, language)), el('b', '', n(l.amount)))));
 }
+/** What has been ordered by phone waits on this screen: whose it is and what it comes to. A finger opens one, and brings it to the counter. */
+let looks = false, picked = null, soon = 0; const look = (n = null, on = true) => { looks = on; picked = n; clearTimeout(soon); if (on) soon = setTimeout(() => look(null, false), 25_000); draw(); };
+function waiting(orders, language) {
+  const own = ALL[language].owner, one = orders.find((o) => o.n === picked), money = (n) => `₹${n.toLocaleString('en-IN')}`, who = (o) => (o.name ? inLetters(o.name, language) : o.tel ? `…${o.tel.slice(-4)}` : nameOf(o.lines[0], language)), hand = (kind, text) => { const b = el('button', kind, text); b.type = 'button'; return b; };
+  show.className = 'show is-waiting'; if (one) { show.replaceChildren(el('h2', '', who(one)), one.tel && one.name ? el('p', 'tel', one.tel) : '', goods(one.lines, 5, language), el('p', 'all', money(one.sum)), hand('take', own.fetch), hand('leave', own.gone)); return; }
+  const more = orders.length - 5; show.replaceChildren(el('h2', '', own.orders), el('ol', 'orders', ...orders.slice(0, 5).map((o) => { const b = hand('', ''); b.dataset.n = o.n; b.append(el('b', '', who(o)), el('span', '', money(o.sum))); return el('li', '', b); }), more > 0 && el('li', 'more', `+${more}`)));
+}
 function draw() {
   const now = maybe ?? view; if (!now || door) return;
+  const { orders = [] } = now, busy = now.bill.lines.length > 0 || Boolean(now.talk?.offers.length), rung = $('.rung'); if (!orders.length) { looks = false; picked = null; }
+  rung.hidden = !orders.length || !busy || looks; rung.querySelector('b').textContent = orders.length; if (orders.length && (looks || !busy)) { waiting(orders, now.language); return; }
   const b = now.bill, talk = now.talk, offers = talk?.offers ?? [], rupees = (n) => el('p', 'sum', el('small', '', '₹'), n.toLocaleString('en-IN'));
   document.documentElement.lang = now.language; show.className = `show is-${b.status} ${b.open || talk?.open ? 'open' : ''}`;
   if (talk && offers.length) { show.replaceChildren(...[offers.length > 1 && el('p', 'before', ...offers.slice(0, -1).slice(-3).map((o) => el('s', '', String(o)))), rupees(offers.at(-1))].filter(Boolean)); show.style.setProperty('--long', 3); } else if (!b.lines.length) show.replaceChildren(el('p', 'name', 'బేరం'));
@@ -78,7 +87,12 @@ async function listen(on) { if (on && deaf) { greet(); input.focus(); } else if 
 /** Who holds the knob for a second gets the code for the owner's page. */
 let held = 0; const knob = $('.knob'), shut = () => { clearTimeout(door); door = 0; write(...stood); draw(); };
 knob.addEventListener('pointerdown', () => { clearTimeout(held); held = setTimeout(() => { held = -1; line.send({ t: 'door' }); }, 1000); }); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) knob.addEventListener(e, () => { if (held > 0) { clearTimeout(held); held = 0; } }); knob.addEventListener('contextmenu', (e) => e.preventDefault());
-$('.box').addEventListener('click', (e) => { if (e.target.closest('.wall')) return; if (held < 0) { held = 0; return; } if (door) { shut(); return; } if (e.target.closest('.mute')) listen(!mic.wanted); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
+/** On the orders from the phone. -> was it there? */
+function finger(at) {
+  const row = at.closest('[data-n]'), did = at.closest('.take') ? 'fetch' : at.closest('.leave') ? 'unorder' : null; if (at.closest('.rung')) { look(); return true; } if (row) { look(Number(row.dataset.n)); return true; }
+  if (did) { line.send({ t: 'press', facts: [{ do: did, n: picked }] }); look(null, false); return true; } if (picked !== null) { look(null, looks); return true; } return false;
+}
+$('.box').addEventListener('click', (e) => { if (e.target.closest('.wall')) return; if (held < 0) { held = 0; return; } if (door) { shut(); return; } if (finger(e.target)) return; if (e.target.closest('.mute')) listen(!mic.wanted); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
 phone.addEventListener('click', () => { if (phone.classList.contains('done')) return; phone.classList.add('done'); line.send({ t: 'pay' }); setTimeout(() => { phone.classList.remove('up'); setTimeout(() => phone.classList.remove('done'), 600); }, 1500); });
 $('.type').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', text }); input.value = ''; });
 $('.yours').addEventListener('click', (e) => { if (matchMedia('(max-aspect-ratio: 1/1)').matches) location.assign(`/owner#${line.shop.id}.${line.shop.key}`); else if (door) shut(); else line.send({ t: 'door' }); e.preventDefault(); }); // on a phone the owner is already holding it; on the counter the phone has to read the code
