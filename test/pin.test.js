@@ -55,3 +55,7 @@ test('whichever way a new UPI ID comes, without a proof it is left out; a sample
 test('a shop has an ID that people can read out, and that opens nothing', () => {
   const ids = Array.from({ length: 20000 }, (_, i) => `shop-number-${i}`), codes = ids.map(shopCode); assert.equal(new Set(codes).size, ids.length); assert.ok(codes.every((c) => /^BR [A-HJKMNP-Z2-9]{4} [A-HJKMNP-Z2-9]{4}$/.test(c))); assert.equal(shopCode('a-shop'), shopCode('a-shop')); assert.ok(!codes.some((c, i) => c.includes(ids[i])));
 });
+test('a PIN in the digits of one\'s own script opens the same door', async () => {
+  const { box, phone, number } = await shop(), telugu = (n) => String(n).replace(/\d/g, (d) => String.fromCharCode(0x0c66 + Number(d)));
+  assert.equal(await ask(phone, { t: 'pin', proof: telugu(number), pin: telugu('7391') }), 'pin'); assert.equal(await ask(phone, upi('new@okaxis', '7391')), 'changed'); assert.equal(await ask(phone, upi('other@okaxis', '७३९१')), 'changed'); assert.equal(await ask(phone, upi('thief@okaxis', '৭৩৯২')), 'wrong_pin'); await until(() => phone.books.upi === 'other@okaxis'); assert.equal(box.view.name, 'Lakshmi');
+});

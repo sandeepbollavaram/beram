@@ -4,6 +4,9 @@
 // matters here: speech recognition that listens in Telugu writes Hindi words in Telugu letters, ప్యాజ్ for प्याज. With
 // one key for both, a single open ear is enough for a counter where people change the language in every sentence.
 
+/** २, ২, ୨, ௨: every script has digits of its own, and all of them stand at the same place of their block. */
+export const plainDigits = (text) => text.replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/g, (d) => String((d.charCodeAt(0) & 0x7f) - 0x66));
+
 const BLOCKS = { hi: 0x0900, ta: 0x0b80, te: 0x0c00, kn: 0x0c80, ml: 0x0d00, bn: 0x0980, pa: 0x0a00, gu: 0x0a80, od: 0x0b00 };
 
 const table = (text) => Object.fromEntries(text.trim().split(/\s+/).map((pair) => {

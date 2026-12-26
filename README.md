@@ -71,10 +71,10 @@ npx wrangler deploy
 
 ## Is it right?
 
-**223 automatic tests, all pass.** Beyond them:
+**225 automatic tests, all pass.** Beyond them:
 
 - Invented customers bargain through thousands of mornings, and every bill, price and debt has to be right at the end. The last 10,000 were.
-- 1,392 sentences as people really say them, in all eleven languages: 1,386 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.
+- 1,491 sentences as people really say them, in all eleven languages: 1,485 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.
 - Hard customers ("fifteen rupees, final!") tried 891 talks to press the price below the owner's limit. None gets through.
 - A storm cuts the lines and stops the server while 100 shops are selling. No bill is lost or counted twice.
 

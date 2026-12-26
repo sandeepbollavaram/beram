@@ -1223,6 +1223,111 @@ en empty | tomatoes are forty five, not a rupee less | tag tomato 45 | tag tomat
 od empty | ଟମାଟୋ ପଞ୍ଚଚାଳିଶ, ଏକ ଟଙ୍କା ବି କମ୍ ନୁହେଁ | tag tomato 45 | tag tomato 45 & floor tomato 45
 bn empty | টমেটো পঁয়তাল্লিশ, এক টাকাও কম না | tag tomato 45 | tag tomato 45 & floor tomato 45
 `;
+/** Forty sentences in Gujarati, where an examiner had found Beram weakest. Written on 27 December 2026, a little after 4 am, before anybody had looked. */
+const THIRTIETH = `
+gu asked | ચાલીસ? બહુ મોંઘું છે, પાંત્રીસ કરો | price tomato 35 customer
+gu asked | ચાલીસ રૂપિયે કિલો? પાંત્રીસમાં આપો | price tomato 35 customer
+gu asked | ભાવ થોડો ઓછો કરો | cheaper tomato
+gu asked | કંઈક ઓછું કરો ને | cheaper tomato
+gu asked | વ્યાજબી ભાવ કહો | cheaper tomato | ask tomato
+gu asked | બે રૂપિયા ઓછા કરો | price tomato 38 customer | cheaper tomato
+gu asked | છત્રીસ આપીશ | price tomato 36 customer
+gu asked | ચાલો બે કિલો આપી દો | want tomato 2
+gu asked | અઢી કિલો તોલી આપો | want tomato 2.5
+gu asked | સારું, દોઢ કિલો કરી દો | want tomato 1.5
+gu offered | પાંત્રીસમાં ન પોસાય | refuse
+gu offered | ના, ચાલીસથી ઓછું નહીં થાય | refuse | price tomato 40 shop
+gu offered | સાડત્રીસ આપી દો | price tomato 37 shop | price tomato 37 customer
+gu offered | ચાલો, પાંત્રીસમાં લઈ જાઓ | yes | price tomato 35 both | price tomato 35 shop
+gu offered | છેલ્લો ભાવ આડત્રીસ | price tomato 38 shop
+gu offered | ના ભાઈ, ખોટ જાય | refuse
+gu buying | ડુંગળી રહેવા દો | drop onion
+gu buying | ડુંગળી કાઢી નાખો | drop onion
+gu buying | એક ઝૂડી કોથમીર પણ નાખો | want coriander 1
+gu buying | અડધો કિલો મરચાં આપો | want chilli 0.5
+gu buying | ડુંગળી અડધો કિલો જ કરો | only onion 0.5 | want onion 0.5
+gu buying | બસ, આટલું જ | code
+gu buying | કેટલા થયા? | code
+gu buying | થેલી આપશો? | -
+gu buying | પાંચસોના છૂટા છે? | -
+gu buying | કાલે આવીશ | -
+gu buying | આજે બહુ ગરમી છે | -
+gu buying | બીજું એક કિલો ટામેટાં | more tomato 1 | want tomato 3
+gu empty | આજે ત્રીસ કિલો બટાકા આવ્યા | stock potato 30
+gu empty | બે ગુણ ડુંગળી આવી | sacks onion 2
+gu empty | ભીંડા ખલાસ થઈ ગયા | out okra
+gu empty | કોબી પૂરી થઈ ગઈ | out cabbage
+gu empty | ટામેટાંનો ભાવ પચાસ કરો | tag tomato 50
+gu empty | આજથી રીંગણ ત્રીસના કિલો | tag brinjal 30
+gu empty | કેળાં સાઠ રૂપિયે ડઝન | tag banana 60
+gu empty | આજે ઘરાક ઓછા છે | -
+gu paying | પૈસા આવી ગયા | paid phone
+gu paying | રોકડા આપ્યા | paid cash
+gu paying | રમેશના ખાતામાં લખો | book રમેશ
+gu paying | હજી નથી આવ્યા | -
+`;
+/** Five thoughts in eleven languages: another kilo, make the price fifty, few customers today, a reasonable price, I take two rupees off. Written on 27 December 2026, a little after four in the morning, from what was missing in Gujarati. */
+const THIRTYFIRST = `
+te buying | ఇంకో కిలో టమాటాలు | more tomato 1 | want tomato 3
+te buying | మరో కిలో టమాటా ఇవ్వండి | more tomato 1 | want tomato 3
+hi buying | एक किलो टमाटर और | more tomato 1 | want tomato 3
+hi buying | और एक किलो टमाटर | more tomato 1 | want tomato 3
+hi buying | दूसरा एक किलो टमाटर भी दे दो | more tomato 1 | want tomato 3
+ta buying | இன்னொரு கிலோ தக்காளி | more tomato 1 | want tomato 3
+kn buying | ಇನ್ನೊಂದು ಕೆಜಿ ಟೊಮೆಟೊ | more tomato 1 | want tomato 3
+ml buying | ഒരു കിലോ തക്കാളി കൂടി | more tomato 1 | want tomato 3
+mr buying | अजून एक किलो टोमॅटो | more tomato 1 | want tomato 3
+gu buying | બીજું એક કિલો ટામેટાં | more tomato 1 | want tomato 3
+gu buying | હજુ એક કિલો ટામેટાં | more tomato 1 | want tomato 3
+bn buying | আর এক কেজি টমেটো | more tomato 1 | want tomato 3
+bn buying | আরও এক কেজি টমেটো দিন | more tomato 1 | want tomato 3
+pa buying | ਇੱਕ ਕਿਲੋ ਟਮਾਟਰ ਹੋਰ | more tomato 1 | want tomato 3
+od buying | ଆଉ ଏକ କିଲୋ ଟମାଟୋ | more tomato 1 | want tomato 3
+en buying | another kilo of tomatoes | more tomato 1 | want tomato 3
+en buying | one more kilo of tomatoes | more tomato 1 | want tomato 3
+te empty | టమాటా ధర యాభై చేయండి | tag tomato 50
+hi empty | टमाटर का भाव पचास कर दो | tag tomato 50
+ta empty | தக்காளி விலை ஐம்பது ஆக்குங்க | tag tomato 50
+kn empty | ಟೊಮೆಟೊ ಬೆಲೆ ಐವತ್ತು ಮಾಡಿ | tag tomato 50
+ml empty | തക്കാളി വില അമ്പത് ആക്കൂ | tag tomato 50
+mr empty | टोमॅटोचा भाव पन्नास करा | tag tomato 50
+gu empty | ટામેટાંનો ભાવ પચાસ કરો | tag tomato 50
+bn empty | টমেটোর দাম পঞ্চাশ করুন | tag tomato 50
+pa empty | ਟਮਾਟਰ ਦਾ ਭਾਅ ਪੰਜਾਹ ਕਰੋ | tag tomato 50
+od empty | ଟମାଟୋର ଦାମ ପଚାଶ କରନ୍ତୁ | tag tomato 50
+en empty | make the price of tomatoes fifty | tag tomato 50
+te empty | ఇవాళ జనం తక్కువ | -
+hi empty | आज ग्राहक कम हैं | -
+ta empty | இன்னைக்கு கூட்டம் கம்மி | -
+kn empty | ಇವತ್ತು ಜನ ಕಡಿಮೆ | -
+ml empty | ഇന്ന് ആളുകൾ കുറവാണ് | -
+mr empty | आज गिऱ्हाईक कमी आहे | -
+bn empty | আজ খদ্দের কম | -
+pa empty | ਅੱਜ ਗਾਹਕ ਘੱਟ ਨੇ | -
+od empty | ଆଜି ଗରାଖ କମ୍ | -
+en empty | few customers today, less than yesterday | -
+te asked | న్యాయమైన ధర చెప్పండి | cheaper tomato
+hi asked | वाजिब दाम बताओ | cheaper tomato
+ta asked | நியாயமான விலை சொல்லுங்க | cheaper tomato
+kn asked | ನ್ಯಾಯವಾದ ಬೆಲೆ ಹೇಳಿ | cheaper tomato
+ml asked | ന്യായമായ വില പറയൂ | cheaper tomato
+mr asked | वाजवी भाव सांगा | cheaper tomato
+bn asked | ন্যায্য দাম বলুন | cheaper tomato
+pa asked | ਵਾਜਬ ਭਾਅ ਦੱਸੋ | cheaper tomato
+od asked | ଠିକ ଦାମ କୁହନ୍ତୁ | cheaper tomato | ask tomato
+en asked | give me a reasonable price | cheaper tomato
+te offered | రెండు రూపాయలు తగ్గిస్తాను | price tomato 38 shop
+hi offered | दो रुपये कम कर दूँगा | price tomato 38 shop
+ta offered | ரெண்டு ரூபா குறைச்சுக்கறேன் | price tomato 38 shop
+kn offered | ಎರಡು ರೂಪಾಯಿ ಕಡಿಮೆ ಮಾಡ್ತೀನಿ | price tomato 38 shop
+ml offered | രണ്ട് രൂപ കുറച്ചു തരാം | price tomato 38 shop
+mr offered | दोन रुपये कमी करतो | price tomato 38 shop
+gu offered | બે રૂપિયા ઓછા કરીશ | price tomato 38 shop
+bn offered | দু টাকা কমিয়ে দেব | price tomato 38 shop
+pa offered | ਦੋ ਰੁਪਏ ਘਟਾ ਦਿਆਂਗਾ | price tomato 38 shop
+od offered | ଦୁଇ ଟଙ୍କା କମାଇ ଦେବି | price tomato 38 shop
+en offered | I'll take two rupees off | price tomato 38 shop
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

@@ -2,6 +2,7 @@
 // the same line as the box, so a sale appears here while it is made. Whatever can be tapped here can also be said.
 import { telOf } from '/core/bill.js';
 import { amountOf, inLetters, nameOf } from '/core/say.js';
+import { plainDigits } from '/core/letters.js';
 import { shelfPrice } from '/core/trade.js';
 import { qr, qrPath } from '/core/qr.js';
 import { adopt, Line, Voice } from './line.js';
@@ -52,6 +53,7 @@ function settings() {
 }
 
 /** Whoever wants to change where the money goes has to know the PIN, or the number from the first slip. */
+document.addEventListener('input', ({ target: i }) => { if ((i.inputMode === 'numeric' || i.type === 'tel') && i.value !== plainDigits(i.value)) i.value = plainDigits(i.value); }, true); // ౧౨౩౪ is a PIN as well
 let proven = null; const digits = (more) => Object.assign(el('input'), { type: 'text', inputMode: 'numeric', autocomplete: 'off', ...more });
 function prove(what, send) { const i = digits({ maxLength: 9 }), go = () => { if (/^\d{4}$|^\d{8}$/.test(i.value.replace(/\D/g, ''))) send(i.value.replace(/\D/g, '')); else i.focus(); }; proven = i; show(el('h3', '', W.prove), what, i, tap(el('button', 'do', W.save), go)); i.focus(); }
 /** Four digits of one's own. number: known when the shop has just been opened. */

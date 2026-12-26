@@ -7,6 +7,7 @@
 //   ten devices come back in the same second       the shop is read once
 
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { plainDigits } from '../core/letters.js';
 import { apply, edits, openShop, product, tidy } from '../core/shop.js';
 
 const hash = (key) => createHash('sha256').update(String(key)).digest(), same = (kept, key) => Boolean(kept && key) && timingSafeEqual(kept, hash(key)), secret = (bytes = 18) => randomBytes(bytes).toString('base64url');
@@ -73,7 +74,7 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
   const aide = (it, key) => it.aides.some((h) => same(Buffer.from(h, 'hex'), key));
   /** Is this the owner's PIN, or the number from the first slip? After five wrong ones not even the right one, for an hour. */
   async function guess(id, it, secret, which) {
-    const now = clock().getTime(), digits = String(secret ?? '').replace(/\D/g, ''); if (it.locked > now) return false;
+    const now = clock().getTime(), digits = plainDigits(String(secret ?? '')).replace(/\D/g, ''); if (it.locked > now) return false;
     if (which.some((w) => same(it[w], w === 'pin' ? `${id} ${digits}` : digits))) { if (it.tries) { it.tries = 0; await save(id, it, keep(id, it)); } return true; }
     if (++it.tries >= TRIES) Object.assign(it, { tries: 0, locked: now + LOCK }); await save(id, it, keep(id, it)); return false;
   }
@@ -126,7 +127,8 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     /** Where the money goes is changed only by somebody who knows the PIN or the number of the first slip: a phone that was let in to help is not enough. */
     proves: (id, secret) => alone(id, (it) => guess(id, it, secret, ['pin', 'number'])),
     /** A new PIN. `secret`: the one before, or the number. -> 'done', 'simple' (1111, 1234) or 'wrong_pin' */
-    pin: (id, secret, pin) => alone(id, async (it) => {
+    pin: (id, secret, own) => alone(id, async (it) => {
+      const pin = plainDigits(own);
       if (!/^\d{4}$/.test(pin) || PLAIN_PIN.test(pin)) return 'simple'; if (it.opening.sample || !(await guess(id, it, secret, ['pin', 'number']))) return 'wrong_pin';
       it.pin = hash(`${id} ${pin}`); await save(id, it, keep(id, it)); return 'done';
     }),
