@@ -64,6 +64,7 @@ dialog { width: min(100vw, 520px); max-width: none; max-height: 86dvh; margin: a
 .more span { display: grid; line-height: 1.25; } .more span b { font-size: 20px; } .more small { font-size: 15px; opacity: .7; } .more .fresh b { color: var(--rust); }
 .sheet textarea { font: inherit; font-size: 21px; line-height: 1.7; width: 100%; padding: 4px 6px; color: var(--ink); background: repeating-linear-gradient(#0000 0 calc(1.7em - 1px), #13213b33 calc(1.7em - 1px) 1.7em) local; border: 0; outline: 0; resize: vertical; }
 .do.live { background: var(--rust); color: #fff; box-shadow: 0 4px 0 #6d1f10, 0 0 0 calc(12px * var(--loud, 0)) #a5331b40; } .do.busy { opacity: .5; }
+.feast { font-weight: 700; font-size: 20px; line-height: 1.4; color: var(--rust); padding: 2px 0 10px; }
 .dots { display: flex; gap: 12px; } .dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--rust); animation: dot 1s infinite alternate; } .dots i:nth-child(2) { animation-delay: .3s; } .dots i:nth-child(3) { animation-delay: .6s; } @keyframes dot { to { opacity: .15; } }
 
 @media (min-width: 860px) {

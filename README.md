@@ -41,6 +41,7 @@ npx wrangler deploy
 - **Everything is live.** The bill changes while somebody is still speaking, in pencil. When the sentence is over it turns to ink.
 - **It talks like a shopkeeper, and knows when to be quiet.** "Good morning", "what goes into a sambar?" get an answer, in the language of the question; a mother who calls her child does not. Sarvam Prism judges in a tenth of a second to whom something was said, and only then Sarvam-105B is asked for an answer. 60 sentences in five languages: 57 right, and not one time it talked into somebody else's talk ([sim/chat.js](sim/chat.js)). A chat can never touch the bill, and an answer with a number, a price or goods that are not on the shelf is thrown away ([server/chat.js](server/chat.js)).
 - **A photo fills the shelf.** The owner takes a picture of the supplier's bill, Document AI reads it, and Beram finds its own goods in it: "ఉల్లిగడ్డ, 1 bag (50 kg)" are fifty kilos of onions. The owner sees every row and says yes; the price on that paper is what the owner has paid, so it never becomes the price of the shop ([server/paper.js](server/paper.js)).
+- **"What should I buy tomorrow?"** An agent in Sarvam Cowork gets the numbers of the day, looks up on the web whether tomorrow is a festival, and proposes the list for the wholesale market: "நாளை போகி, நாளை மறுநாள் பொங்கல்", so ten dozen bananas instead of five. For the same shop it says Lohri in Punjabi, Holi in Marathi, and nothing on an ordinary day. Beram checks every line, no customer's name leaves the shop, and the owner decides. Ten seconds, about ₹0.40 ([server/plan.js](server/plan.js), [cowork/agents.js](cowork/agents.js)).
 - **Tomorrow's market list is spoken.** "Two bags of onions, tomatoes thirty, no, forty kilos." Dictate writes the list as it was meant, with forty.
 - **The phone answers itself.** A voice agent takes the order in the caller's language, and passes on the caller's own words. It knows no price: the rules of the shop read the words, as they do at the counter, and the agent reads out what comes back. Beram writes nothing down at a price that the caller has not heard. In the shop, one tap makes the order the bill ([server/order.js](server/order.js)).
 - **Two opinions on every new name.** When the owner says "ten kilos of beetroot came", Sarvam-105B names it in all languages and Sarvam Translate checks it: the English word has to lead back to what the owner said (బీరకాయ is a ridge gourd, no cucumber), and every other name has to be confirmed. Of 54 names 4 were wrong before; now none is, and 11 are left out: there Beram writes the owner's own word in the other letters.
@@ -61,6 +62,7 @@ npx wrangler deploy
 | **Sarvam Prism** | judges whether something was said to the shop, to the family or into a phone |
 | **Document AI** | reads the photo of a supplier's bill, for the stock |
 | **Dictate** | writes the owner's market list, as it was meant |
+| **Cowork** | two agents ([cowork/agents.js](cowork/agents.js)): one plans tomorrow's market with the festivals, one writes the exams that Beram is tested with ([sim/exam.js](sim/exam.js)) |
 | **Voice Agents** | answer the shop's phone and leave the order on the counter ([phone/agent.md](phone/agent.md)) |
 | **Content Studio** | its dubbing speaks the film of a purchase in Kannada, Malayalam, Marathi, Gujarati and Bengali ([film/dub.mjs](film/dub.mjs)) |
 | **Token Factory** | Gemma, the second mind when the first one is slow or has overlooked something |
@@ -71,6 +73,7 @@ server/   the live line of each device, Sarvam, the journals on disk
 box/      the page: microphone, screen, paper
 hardware/ the box itself: its 3D model, parts, wires
 phone/    the voice agent that answers the shop's phone
+cowork/   two agents in Sarvam Cowork: the market planner and the examiner
 sim/      invented people who know how the day must end, loud shops, and a storm
 cloud/    a room for every shop at Cloudflare, with a memory of its own
 film/     the films: one picture, eleven voices, and what is said
@@ -135,6 +138,8 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | Odia, Marathi | 24 each | 22 and 23 (94 %) | 24 |
 | 10, the seven youngest languages: nothing is sold ("I took two kilos yesterday, half were bad") | 49 | 35 (71 %) | 49 |
 | 11, the same thoughts in new words, in all eleven languages | 33 | 32 (97 %) | 33 |
+
+`node sim/exam.js bn` lets a stranger write the exam: an agent in Sarvam Cowork invents sentences and their meaning, and has never seen the rules. The first one, in Telugu and Hindi on 26 December, was humbling: with the rules alone 45 of 80 as the examiner meant it. That is where the next mistakes come from.
 
 The six youngest lists were also spoken by Bulbul and written down by Saaras: 140 of 144 sentences keep their meaning on the way through voice and ear.
 

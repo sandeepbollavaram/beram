@@ -9,7 +9,11 @@
 //   judge  Sarvam Prism decides: was that said to the shop? A yes or no with its probability, in a tenth of a second
 //   paper  Document AI reads the photo of a supplier's bill
 //   list   Dictate makes a clean market list of what the owner says, without the "no, no, forty"
+//   agent  Cowork: an agent that thinks in several steps and looks things up, see cowork.js. It plans tomorrow's market
 //   voice  Bulbul speaks, and starts before the sentence is finished. If it does not, the older Bulbul does
+
+import LIVE from '../cowork/live.json' with { type: 'json' };
+import { cowork } from './cowork.js';
 
 const HOST = 'api.sarvam.ai';
 const PIECE = 3200; // bytes, a tenth of a second. When more than half a second comes at once, the first syllable gets lost (measured on 25 December 2026)
@@ -17,7 +21,7 @@ const MINDS = ['sarvam-105b-conversations', 'gemma4'];
 const EARS = ['saaras:v4', 'saaras:v3'], VOICES = [{ model: 'bulbul:v4-flash' }, { model: 'bulbul:v3', speaker: 'shubh' }];
 const PATIENCE = { spare: 2500, slow: 600, mind: 2500, voice: 2500, dial: 5000, write: 4000, rest: Infinity }; // milliseconds. spare: so long after the last word the live line is given up. slow: then the second mind is asked as well. rest: after so long without a word the ear hangs up, and calls again with the next one
 const STALE = 12_000; // what was said before a longer break is not a sale any more
-export const PRICE = { second: 0.49 / 60, letter: 2 / 1000, asked: 10 / 1e6, told: 25 / 1e6, judged: 4 / 1e6, page: 1, dictated: 0.5 / 60 }; // rupees, December 2026
+export const PRICE = { second: 0.49 / 60, letter: 2 / 1000, asked: 10 / 1e6, told: 25 / 1e6, judged: 4 / 1e6, page: 1, dictated: 0.5 / 60, agent: { asked: 14 / 1e6, kept: 0.25 / 1e6, told: 55 / 1e6 } }; // rupees, December 2026
 export const VOICE_RATE = 22_050;
 
 /** 16 kHz, 16 bit, mono, as a file. */
@@ -32,7 +36,7 @@ function pair(list) { let bad = 0, until = 0; return { get now() { return Date.n
 /** report(part, 'worked' | 'failed' | 'spare', why): see health.js. patience: see PATIENCE */
 export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.WebSocket, request = fetch, report = () => {}, patience: own = {} }) {
   const wait = { ...PATIENCE, ...own }, ears = pair(EARS), minds = pair(MINDS), voices = pair(VOICES);
-  const http = `http${secure ? 's' : ''}://${host}`, headers = { 'api-subscription-key': key, 'content-type': 'application/json' };
+  const http = `http${secure ? 's' : ''}://${host}`, office = cowork({ key, request, ...(host !== HOST && { host: `http${secure ? 's' : ''}://${host}` }) }), headers = { 'api-subscription-key': key, 'content-type': 'application/json' };
 
   /** A whole sentence at once. */
   async function write(sound, language) {
@@ -142,6 +146,12 @@ export function sarvam({ key, host = HOST, secure = true, Socket = globalThis.We
       const form = new FormData(); form.append('file', new Blob([wav(sound)], { type: 'audio/wav' }), 'list.wav'); form.append('language_code', language); form.append('style', JSON.stringify({ preset: 'clean', rules })); if (terms.length) form.append('vocabulary', JSON.stringify(terms.slice(0, 100).map((word) => ({ word }))));
       const res = await request(`${http}/v2/dictate`, { method: 'POST', headers: { 'api-subscription-key': key }, signal: AbortSignal.timeout(20_000), body: form }); if (!res.ok) throw new Error(`Dictate answered ${res.status}`);
       return { text: (await res.json()).text, rupees: (sound.length / 32_000) * PRICE.dictated };
+    },
+
+    /** One question to an agent in Cowork ('market') -> { found, rupees }. It takes ten to forty seconds. */
+    async agent(which, message) {
+      const { structuredOutput: found, usage: u } = await office.ask(LIVE[which], message); if (!found) throw new Error(`Cowork: no answer from ${which}`);
+      return { found, rupees: ((u?.inputTokens ?? 0) - (u?.cachedInputTokens ?? 0)) * PRICE.agent.asked + (u?.cachedInputTokens ?? 0) * PRICE.agent.kept + (u?.outputTokens ?? 0) * PRICE.agent.told };
     },
 
     /** The sound of a sentence, piece by piece: 16 bit, mono, VOICE_RATE. */

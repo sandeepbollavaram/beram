@@ -43,7 +43,7 @@ function settings() {
 }
 
 // ---------- what the owner brings ----------
-let reading = 0; const wait = (what) => { clearTimeout(reading); show(el('h3', '', what), el('p', 'dots', el('i'), el('i'), el('i'))); reading = setTimeout(unread, 60_000); }, unread = () => { clearTimeout(reading); show(el('h3', '', W.unread), tap(el('button', 'do', W.save), () => dialog.close())); };
+let reading = 0, hoping = false; const wait = (what) => { clearTimeout(reading); show(el('h3', '', what), el('p', 'dots', el('i'), el('i'), el('i'))); reading = setTimeout(unread, 60_000); }, unread = () => { clearTimeout(reading); if (hoping) { hoping = false; market(); return; } show(el('h3', '', W.unread), tap(el('button', 'do', W.save), () => dialog.close())); };
 /** The photo of a supplier's bill, small enough for a slow line. */
 async function photo(file) {
   wait(W.reading); try {
@@ -62,7 +62,14 @@ function market() {
   const l = books.language, low = () => books.goods.filter((g) => g.stock < (g.unit === 'kg' ? 5 : 6)).map((g) => nameOf(g, l)).join('\n'), text = el('textarea'); text.value = localStorage.getItem('beram-list') ?? low(); text.rows = 8; const keep = () => localStorage.setItem('beram-list', text.value); text.addEventListener('input', keep); let now = null;
   const speak = tap(el('button', 'do', W.tell), async () => { if (now) { now.stop(); return; } if (mic.wanted) { mic.stop(); mark('on', false); } try { now = await record({ level: (v) => speak.style.setProperty('--loud', v.toFixed(2)) }); } catch { text.focus(); return; } speak.classList.add('live'); const sound = await now.over; now = null; speak.classList.remove('live'); speak.classList.add('busy'); written = (lines) => { speak.classList.remove('busy'); if (lines.length) { text.value = `${text.value.trim()}\n${lines.join('\n')}`.trim(); keep(); } }; if (sound.byteLength < 10_000 || !line.bring('list', 'audio', sound)) written([]); });
   const send = tap(el('button', 'do quiet', W.share), () => { const all = `${W.market}\n${text.value}`; if (navigator.share) navigator.share({ text: all }).catch(() => {}); else open(`https://wa.me/?text=${encodeURIComponent(all)}`, '_blank', 'noreferrer'); });
-  show(el('h3', '', W.market), text, speak, send);
+  const ask = tap(el('button', 'do quiet', W.plan), () => { hoping = true; wait(W.thinking); line.send({ t: 'plan' }); });
+  show(el('h3', '', W.market), text, speak, ask, send);
+}
+/** What an agent proposes for tomorrow, see server/plan.js. The owner changes what they like; only then it goes onto the list. */
+function planned({ note, lines }) {
+  clearTimeout(reading); hoping = false; const l = books.language, all = lines.flatMap((x) => { const g = books.goods.find((y) => y.id === x.good); return g ? [{ ...x, name: nameOf(g, l) }] : []; }); if (!all.length) { show(el('h3', '', W.plan), el('p', 'feast', note || W.plenty), tap(el('button', 'do', W.save), market)); return; }
+  show(...[el('h3', '', W.plan), note && el('p', 'feast', note), ...all.map((x) => more(el('span', '', el('b', '', x.name), el('small', '', [amountOf(1, x.unit, l).replace(/^1 ?/, ''), x.why].filter(Boolean).join(' · '))), x.qty, x.unit === 'kg' ? 5 : x.unit === 'piece' ? 10 : 1, (n) => { x.qty = n; })),
+    tap(el('button', 'do', W.onto), () => { const old = (localStorage.getItem('beram-list') ?? '').split('\n').filter((row) => row.trim() && !all.some((x) => row.startsWith(x.name))); localStorage.setItem('beram-list', [...old, ...all.filter((x) => x.qty > 0).map((x) => `${x.name} ${amountOf(x.qty, x.unit, l)}`)].join('\n')); market(); })].filter(Boolean));
 }
 let written = () => {};
 
@@ -128,7 +135,7 @@ const line = new Line({
   say: ({ text, rate }) => { write(text, true); clearTimeout(told); told = setTimeout(() => { if (!mic.open) write(''); }, 6000); if (!rate) return; saying = text; mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: () => { clearTimeout(quiet); quiet = setTimeout(silent, voice.left + 200); },
   door: ({ url, key }) => { const { shop } = line, link = `${url}/#${shop.id}.${key ?? shop.key}`; show(el('h3', '', W.counter), code(link), el('code', '', link)); },
-  paper: ({ lines }) => read(lines), list: ({ lines }) => written(lines),
+  paper: ({ lines }) => read(lines), list: ({ lines }) => written(lines), plan: planned,
   paired: ({ key }) => show(el('h3', '', W.tie), el('code', '', 'POST /money   POST /order'), el('code', '', `Authorization: Bearer ${key}`)),
   trouble: ({ why }) => { if (['ask_owner', 'wrong_number', 'shut'].includes(why)) outside(why); else if (why === 'not_here') show(el('h3', '', W.own), el('code', '', 'npm start')); else if (why === 'no_key') mark('mute', true); else if (why === 'unread' || why === 'enough') { written([]); if (sheet.querySelector('.dots')) unread(); } console.warn('Beram:', why); },
 }, { owner: true });

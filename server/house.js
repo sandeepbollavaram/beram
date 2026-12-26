@@ -27,7 +27,8 @@ export function house({ service = null, store = null, spoken, limits = {}, state
   const told = new Map(); // prices that callers have heard, see order.js
   const { report } = state, rooms = shops({ store, report, idle }), desk = counters({ rooms, state }), bag = service && purse(service, limits);
   /** A shop for somebody who only wants to look. Its name is made up, Beram may come down a little in price, and one can pretend to pay: no payment app knows "@sample", so nobody can really send money to a stranger. */
-  const sample = (language, id) => rooms.create({ ...vegetables, goods: vegetables.goods.map((g) => ({ ...g, floor: Math.ceil(g.price * 0.88) })), name: TALK[language].sample, language, upi: 'beram@sample', sample: true, settings: { phone: true } }, id);
+  const EVENING = { tomato: 9, okra: 3, coriander: 4, banana: 3, lemon: 20, chilli: 2 }; // as shelves look at the end of a day, so that there is something to buy tomorrow
+  const sample = (language, id) => rooms.create({ ...vegetables, goods: vegetables.goods.map((g) => ({ ...g, stock: EVENING[g.id] ?? g.stock, floor: Math.ceil(g.price * 0.88) })), name: TALK[language].sample, language, upi: 'beram@sample', sample: true, settings: { phone: true } }, id);
   const claim = (id, { kind, ...options }) => rooms.claim(id, { ...KINDS[kind] ?? vegetables, ...options });
   return {
     rooms, desk, state,

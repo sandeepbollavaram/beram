@@ -7,6 +7,7 @@ export default {
     film: 'The film', owner: 'Scan with the owner\'s phone', wait: 'One moment…',
   },
   owner: {
+    plan: 'What should I buy tomorrow?', thinking: 'Looking at today\'s sales and tomorrow\'s calendar…', plenty: 'There is enough of everything for tomorrow.', onto: 'Put it on the list',
     orders: 'Phone orders', fetch: 'Bring to the counter',
     paper: 'Photo of a supplier\'s bill', market: 'Market list', reading: 'Reading…', unread: 'I could not read that. Please go a little closer.', tell: 'Speak', share: 'Send', into: 'Put into stock',
     trial: 'This is still a trial. Please keep your own accounts as well.', paint: 'Name of your shop', kinds: ['Vegetables', 'Kirana', 'Something else'], scan: 'Scan your QR code', keep: 'The number of your shop', lost: 'If the phone is lost, this is the key. The box has printed it for you as well.', knock: 'Another phone wants to come in', let: 'Let it in',
