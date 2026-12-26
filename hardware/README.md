@@ -48,6 +48,27 @@ Pins and plugs are checked against the makers' own drawings. Why it is drawn thi
 - **The printer has its own 5 V**, never through the board. What it says back goes through two resistors, because it speaks with 5 V and the board listens with 3.3 V.
 - **The diode in front of the board** keeps a laptop on the USB socket from feeding the printer. Pull the plug before you connect one anyway.
 
+## The program
+
+![What the box shows: asleep, a price that is talked over, the bill, the payment code, paid; and the printed bill](pictures/screens.webp)
+
+[program/beram](program/beram) is small, because the box is *thin*: it listens, speaks, shows, prints, and says where a finger was. It knows no prices, no letters and no rules. [server/screen.js](../server/screen.js) draws every screen and every bill as a picture of runs, so all eleven scripts look right on a board that has no fonts, and the box in a shop gets better without anybody touching it.
+
+- **The ear is the one of the web page**, in C++: [finder.h](program/beram/finder.h). A test turns that very text into JavaScript and lets both ears listen to the same shops: they found the same sentences in 252 of 252.
+- **A sentence stays in the box until the server has written it down.** If the Wi-Fi goes in the middle of a word, it is sent again on the next line; the server knows its number and counts nothing twice.
+- **The certificate of the server is checked**, and nothing is sent before somebody speaks.
+- **It looks for the speed of the bill printer by itself**: printers of the same kind come with different ones.
+
+To put it onto the board, connect the board by USB (without the 5 V plug) and write [program/beram.bin](program/beram.bin) to address 0 with Espressif's esptool:
+
+```
+esptool --chip esp32s3 write-flash 0 beram.bin
+```
+
+Then the box opens a Wi-Fi of its own, "Beram", and shows how to get in. The page asks for the Wi-Fi of the shop, the language, the link of the shop ("My shop", then "Put it on the counter") and the number on the screen. To come back there later, hold the knob while the plug goes in.
+
+[program/build.py](program/build.py) builds it again from four packages of Espressif, without the Arduino IDE. `node sim/box.mjs <address>` is a stand-in for the box, for everybody who has no board either.
+
 ## Print
 
 ![The seven printed parts, each lying as it should be printed](pictures/print.webp)
@@ -89,4 +110,4 @@ The check is strict: every printed part must be closed, and no part may stand wh
 - **Nobody has built it yet**, neither the case nor the board. The checks know shapes and copper, not forces, heat, noise or the tolerance of a printer.
 - **How the RP203 is held** and in which order its plugs are wired is in no drawing we could find. Thin tape under the edge of its face holds it until we have one in our hands; for the wires the names printed on it count.
 - The web page and the first film still show the first drawing. Its foot was smaller, around a bare printer mechanism that is sold only in lots of twenty. The film about the phone shows a foot around a printer that nobody sends by post at the moment.
-- The program for the board does not exist yet. Until then a phone or a laptop with [Beram's page](../README.md) is the box: it speaks the same language with the server as the board will ([server/line.js](../server/line.js)).
+- **The program has never run on a board.** It compiles without a warning, its ear and its messages are tested, and a stand-in in Node has sold vegetables over the same line. The wires, the picture, the sound chip and the printer wait for the real thing.

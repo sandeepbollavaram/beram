@@ -71,7 +71,7 @@ npx wrangler deploy
 core/     the shop: words, sentences, bills. Plain functions, no network
 server/   the live line of each device, Sarvam, the journals on disk
 box/      the page: microphone, screen, paper
-hardware/ the box itself: its 3D model, parts, wires
+hardware/ the box itself: its 3D model, circuit board, parts and program
 phone/    the voice agent that answers the shop's phone
 cowork/   two agents in Sarvam Cowork: the market planner and the examiner
 sim/      invented people who know how the day must end, loud shops, and a storm
@@ -111,7 +111,7 @@ The same afternoon the storm ran next to a film that was being rendered, and on 
 
 [![All parts of the box, pulled apart: front, screen, two ears, lights, speaker, foot, bill printer, paper, battery](hardware/pictures/apart.webp)](hardware/README.md)
 
-A plate of 15 mm, a small foot with the printer in it, one plug. It is drawn, checked for its fit and ready to print; [nobody has built it yet](hardware/README.md).
+A plate with a screen, a foot with the printer in it, one plug, and a circuit board of our own. It is drawn, checked for its fit and ready to print; its program is written and compiled, and the server draws every screen for it in eleven scripts. [Nobody has built it yet](hardware/README.md).
 
 ## Is it right?
 

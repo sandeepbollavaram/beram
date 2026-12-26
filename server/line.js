@@ -19,6 +19,8 @@
 //             {t:'door'}                     what does another device need to come in?
 //             {t:'allow', pass, key}         the owner lets a phone in that has knocked
 //             {t:'number', number}           the owner's phone is lost, but this is the number of the shop
+//             {t:'hi', box: 1, …}            a thin box: it knows no letters and no rules. It gets pictures, and says where a
+//                                            finger was: {t:'touch', k, x, y}. See screen.js and hardware/program
 //   server -> {t:'shop', id, key, opening, owner, number}   the shop this device belongs to, and its key. owner: it is the
 //                                            owner's key; number: said once, right after the claim
 //             {t:'entry', entry}             the journal of a sample shop: its phone keeps a copy and brings it along next time
@@ -39,6 +41,8 @@
 //             {t:'door', url, key}           no key: the one this device has
 //             {t:'knock', pass}              a phone wants to come in
 //             {t:'slip', name, number}       to be printed for the owner
+//             {t:'screen', data} {t:'note', data} {t:'away', data} {t:'slip', data, h}   for a thin box: what it shows, what it
+//                                            shows for a moment, what it shows when there is no line, and a bill for its printer. Runs of colour, see picture.js
 //             {t:'anew'}                     this line ends soon: please open the next one. Closed with 4000: nobody was there
 //
 // If a line breaks, the device sends everything again that is not done. `k` is the number of a sentence or a button, so
@@ -53,6 +57,7 @@ import { bargaining, shelfOf, tidy } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
 import { chat } from './chat.js';
 import { list, paper } from './paper.js';
+import { numberSlip, pressed, screen, slip } from './screen.js';
 import { plan } from './plan.js';
 import { VOICE_RATE } from './sarvam.js';
 
@@ -62,6 +67,7 @@ const BREATH = 1200; // "two kilos …" "… of tomatoes"
 const LATELY = 60_000; // what was said longer ago has nothing to do with this sentence
 const TALK = 300_000; // so long a talk is remembered
 const CUT = 5000; // so long after it was interrupted an answer may be said again
+const THIN = new Set(['shop', 'say', 'said', 'done', 'trouble', 'meant', 'pong', 'anew', 'heard', 'words']); // what a thin box understands
 const STALE = 8000; // who asked something so long ago does not wait for the answer any more
 const BRING = { paper: 3_000_000, list: 1_000_000 }; // bytes: a photo, or 30 seconds of speech
 const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book', 'fix', 'settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'out', 'back', 'person', 'fetch', 'unorder']), OWNER = new Set(['settings', 'good', 'gone', 'new', 'stock', 'tag', 'floor', 'back', 'person']); // the second: not for the counter of a shop that has an owner
@@ -75,9 +81,18 @@ const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book'
 export function session(line, { rooms, counters, service = null, sample, claim = null, door = null, limits = {}, only = null, spoken = { get: () => null, keep() {} }, report = () => {}, clock = Date.now, remember = () => {}, resume = null }) {
   let bring = null, planning = false, id = null, room = null, mine = null, ear = null, office = false, knocking = null, used = clock(), turn = null, last = null, saying = { text: '', until: 0, stop: () => {} }, cut = null, work = Promise.resolve();
   const waiting = [], said = [], talk = []; // turns whose sentence has not come yet; what was said lately; and the same with Beram's own answers, see chat.js
-  const send = (message) => line.send(message), others = (message) => rooms.tell(id, message, send);
+  let thin = false, was = null, drawing = Promise.resolve(), shows = '';
+  /** A thin box: every view becomes a picture, and a bill that has just been closed becomes a strip of paper. One after the other. */
+  const draws = (message) => { drawing = drawing.then(async () => {
+    if (message.t === 'slip') { const p = await numberSlip(message); line.send({ t: 'slip', data: p.text(), h: p.h }); return; }
+    const { view, why } = message, next = why ? (await screen(room ? counters.view(room.shop) : { language: 'te', bill: { lines: [] } }, { why })).picture.text() : (await screen(view)).picture.text(); if (why) { line.send({ t: message.t, data: next }); return; }
+    if (next !== shows) { shows = next; line.send({ t: 'screen', data: next }); }
+    const closed = view.bill.status === 'paid' && was && was.no === view.bill.no && was.status !== 'paid'; was = view.bill; if (closed && room?.shop.settings.print) { const p = await slip(view, { at: clock() }); line.send({ t: 'slip', data: p.text(), h: p.h }); }
+  }).catch((e) => console.error(e.message)); };
+  const send = (message) => { if (!thin) { line.send(message); return; } if (['view', 'slip'].includes(message.t)) draws(message); else if (THIN.has(message.t)) { const { opening, entry, text, ...rest } = message; line.send(rest); if (message.t === 'trouble' && message.why === 'again') draws({ t: 'note', why: 'again' }); } }, others = (message) => rooms.tell(id, message, send);
 
-  async function hello({ id: wanted, key, language, copy, owner = false }) {
+  async function hello({ id: wanted, key, language, copy, owner = false, box = false }) {
+    thin = Boolean(box) && !owner;
     await service?.meet?.(); room = wanted && key ? await rooms.enter(wanted, key) ?? rooms.restore(String(wanted), key, copy) : null; if (!line.open) return;
     if (room) { id = wanted; office = owner === true && rooms.owns(id, key); } else if (owner && wanted && await rooms.passes(wanted, key)) { id = wanted; knock(key); return; } else if (owner && wanted && key && await rooms.load(wanted)) { send({ t: 'trouble', why: 'shut' }); return; } else {
       const made = await sample(Object.hasOwn(LANGUAGES, language) ? language : 'te', only ?? undefined); if (!made) { send({ t: 'trouble', why: 'taken' }); line.close(4002); return; }
@@ -88,8 +103,8 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   }
   /** From now on this device belongs to the shop. `slept`: it has all the time, only the server was asleep. */
   function settle(slept = false) {
-    room.watchers.add(send); mine = service?.(room) ?? null; remember({ id, office }); for (const e of room.journal.slice(-8)) if (e.said && clock() - e.at < LATELY) said.push(e.said); said.splice(0, said.length - 4);
-    if (office) room.owners.add(send); if (slept) return;
+    room.watchers.add(send); mine = service?.(room) ?? null; remember({ id, office, ...(thin && { thin }) }); was = counters.view(room.shop).bill; for (const e of room.journal.slice(-8)) if (e.said && clock() - e.at < LATELY) said.push(e.said); said.splice(0, said.length - 4);
+    if (office) room.owners.add(send); if (slept) return; if (thin) draws({ t: 'away', why: 'away' });
     send({ t: 'view', view: counters.view(room.shop) }); counters.wake(id); if (office) { send({ t: 'books', books: counters.books(id) }); for (const pass of room.knocks.keys()) send({ t: 'knock', pass }); }
     if (!mine) send({ t: 'trouble', why: 'no_key' });
   }
@@ -215,6 +230,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
       case 'quiet': cut = saying.again && clock() < saying.until ? { ...saying.again, at: clock() } : null; saying.stop(); saying.until = 0; break;
       case 'text': if (typeof m.text === 'string') { const at = clock(), t = { k, at, ended: at, typed: true, by }, text = m.text.slice(0, 300); does(() => take(text, t), () => take(text, t, null)); } break;
       case 'press': if (Array.isArray(m.facts) && m.facts.every((f) => PRESS.has(f?.do) && (may || !OWNER.has(f.do)) && tidy(f))) does(async () => { const r = await counters.press(id, m.facts.map(tidy), { by, k, service: mine }); if (r.saved && k) send({ t: 'done', k }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
+      case 'touch': if (thin && Number.isFinite(m.x) && Number.isFinite(m.y)) does(async () => { const facts = pressed((await screen(counters.view(room.shop))).keys, m.x, m.y); if (facts) { const r = await counters.press(id, facts, { k, service: mine }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); } if (k) send({ t: 'done', k }); }); break;
       case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;
       case 'plan': if (office) planned().catch((e) => { console.error(e.message); send({ t: 'trouble', why: 'unread' }); }); break;
       case 'bring': bring = office && Object.hasOwn(BRING, m.what) && (m.what === 'list' || ['image/jpeg', 'image/png', 'image/webp'].includes(m.type)) ? { what: m.what, type: m.type, parts: [], size: 0 } : null; break;
@@ -226,5 +242,5 @@ export function session(line, { rooms, counters, service = null, sample, claim =
       default: break;
     }
   };
-  if (resume) { id = resume.id; if (resume.pass) knock(resume.pass, true); else { office = Boolean(resume.office); room = rooms.at(id); if (room) settle(true); else line.close(1012); } }
+  if (resume) { id = resume.id; thin = Boolean(resume.thin); if (resume.pass) knock(resume.pass, true); else { office = Boolean(resume.office); room = rooms.at(id); if (room) settle(true); else line.close(1012); } }
 }
