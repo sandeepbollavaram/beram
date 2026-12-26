@@ -14,6 +14,8 @@ import { alphabet, loose, sound } from './letters.js';
 
 export const LANGUAGES = { te, hi, ta, kn, ml, gu, bn, pa, od, mr, en };
 const list = (text = '') => text.trim().split(/\s+/).filter(Boolean);
+/** What can come as well as money: a son, the bus, the rain. None of it is for sale. */
+export const OTHERS = new Set(Object.values(LANGUAGES).flatMap((l) => list(l.others)));
 
 /**
  * An open ear in a Telugu shop writes Hindi, Tamil and Kannada in Telugu letters, so these are looked up together. The
@@ -138,11 +140,11 @@ export function goodsIndex(goods, at = null) {
   const names = [];
   for (const g of goods) for (const name of [...Object.entries(g.names).filter(([l]) => l !== 'mr' || at === 'mr').map(([, n]) => n), ...(g.also ?? [])]) {
     const words = name.trim().split(/\s+/), theirs = at === 'mr' && alphabet(name) === 'hi' ? MARATHI_ENDINGS : null; // कांद्याचं: of the onion
-    const one = { id: g.id, words: words.map((w) => loose(sound(w))), size: words.length, own: OWN[alphabet(name)] ?? YOUNG[apart(name)] ?? ENDINGS, ends: theirs ?? YOUNG[apart(name)] ?? ENDINGS, letters: alphabet(name) }; names.push(one); if (alphabet(name) === 'ta') {
+    const one = { id: g.id, words: words.map((w) => loose(sound(w))), full: words.map((w) => sound(w)), size: words.length, own: OWN[alphabet(name)] ?? YOUNG[apart(name)] ?? ENDINGS, ends: theirs ?? YOUNG[apart(name)] ?? ENDINGS, letters: alphabet(name) }; names.push(one); if (alphabet(name) === 'ta') {
       names.push({ ...one, words: one.words.map(harden), hard: true });
       const bent = words.at(-1).replace(/ம்$/, 'த்து'); if (bent !== words.at(-1)) { const its = [...one.words.slice(0, -1), loose(sound(bent))]; names.push({ ...one, words: its }, { ...one, words: its.map(harden), hard: true }); } // வெங்காயத்துக்கு: for the onion
     }
-    if (one.size > 1) names.push({ ...one, words: one.words.slice(-1), size: 1, part: true }); // Kashmiri apple: "apples"
+    if (one.size > 1) names.push({ ...one, words: one.words.slice(-1), full: one.full.slice(-1), size: 1, part: true }); // Kashmiri apple: "apples"
   }
   return Object.assign(names.sort((a, b) => b.size - a.size || b.words.join('').length - a.words.join('').length), { at });
 }
@@ -169,7 +171,7 @@ export function distance(a, b, most) {
 }
 /** The product that begins at word `at`: by its name, by the last word of its name, or by something close to it. Two that fit are both returned: "apples" -> which ones? */
 export function goodAt(words, at, index) {
-  const said = words.slice(at, at + 3).map((w) => loose(sound(w))), mine = apart(words[at]), harder = mine ? [] : said.map(harden), may = (name) => (mine ? name.letters === mine || LOANS.has(name.letters) : !OWN_ONLY.has(name.letters));
+  const said = words.slice(at, at + 3).map((w) => loose(sound(/[\u0980-\u09ff]{3}ও$/u.test(w) && !meanings(w, index.at).length ? w.slice(0, -1) : w))), /* লেবুও: lemons too */ mine = apart(words[at]), harder = mine ? [] : said.map(harden), may = (name) => (mine ? name.letters === mine || LOANS.has(name.letters) : !OWN_ONLY.has(name.letters));
   const own = alphabet(words[at]); // गुड़ is jaggery in Hindi letters, whatever గుడ్డు is in Telugu
   for (const [slack, part, hard] of [[0, false, false], [0, true, false], [1, false, false], [0, false, true]]) {
     let best = null;
@@ -179,7 +181,7 @@ export function goodAt(words, at, index) {
       const marks = name.words.map((w, i) => (mine && name.letters !== mine ? (said[i] === w ? 0 : null) : fits((hard ? harder : said)[i], w, name.own, name.ends))); // a borrowed name fits exactly or not at all: ബിന്ദു is a woman, no भिंडी
       if (marks.some((m) => m === null || m > slack)) continue;
       if ((slack || hard) && meanings(words[at], index.at).length) continue; // a word that means something else is not misheard goods
-      if (!best) best = { ids: [name.id], size: name.size, guess: slack > 0 || hard, mine: new Set() }; else if (!best.ids.includes(name.id)) best.ids.push(name.id); if (name.letters === own) best.mine.add(name.id);
+      if (!best) best = { ids: [name.id], size: name.size, guess: slack > 0 || hard, same: name.full.every((w, i) => sound(words[at + i]) === w), mine: new Set() }; else if (!best.ids.includes(name.id)) best.ids.push(name.id); if (name.letters === own) best.mine.add(name.id);
     }
     if (best) { const { mine: ours, ...it } = best; return it.ids.length > 1 && ours.size ? { ...it, ids: it.ids.filter((id) => ours.has(id)) } : it; }
   }

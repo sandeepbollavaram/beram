@@ -1133,6 +1133,53 @@ od empty | ବନ୍ଧାକୋବି ସରିଗଲା, ଦୁଇ ତିନ�
 en empty | the cabbage is finished, only two or three are left | out cabbage | -
 en empty | only two dozen bananas are left | -
 `;
+/** Brother, uncle, master; lemons too; "forty? thirty-two!". Written on 27 December 2026, a few minutes after 2 am, after the examiner's exam in Malayalam, Gujarati and Bengali; the sentences are new. */
+const TWENTYEIGHTH = `
+te asked | అన్నయ్యా, రెండు కిలోలు ఇవ్వు | want tomato 2
+hi asked | चाचा, दो किलो दे दो | want tomato 2
+ta asked | அண்ணாச்சி, ரெண்டு கிலோ குடுங்க | want tomato 2
+kn asked | ಯಜಮಾನ್ರೆ, ಎರಡು ಕೆಜಿ ಕೊಡಿ | want tomato 2
+ml asked | ഏട്ടാ, രണ്ട് കിലോ തരൂ | want tomato 2
+mr asked | मामा, दोन किलो द्या | want tomato 2
+gu asked | શેઠ, બે કિલો આપો | want tomato 2
+bn asked | মামা, দু কেজি দিন | want tomato 2
+pa asked | ਚਾਚਾ ਜੀ, ਦੋ ਕਿਲੋ ਦੇ ਦਿਓ | want tomato 2
+od asked | କକା, ଦୁଇ କିଲୋ ଦିଅ | want tomato 2
+en asked | uncle, two kilos please | want tomato 2
+te buying | నిమ్మకాయలూ నాలుగు ఇవ్వండి | want lemon 4
+ta buying | எலுமிச்சையும் நாலு குடுங்க | want lemon 4
+kn buying | ನಿಂಬೆಹಣ್ಣೂ ನಾಲ್ಕು ಕೊಡಿ | want lemon 4
+ml buying | നാരങ്ങയും നാലെണ്ണം തരൂ | want lemon 4
+mr buying | लिंबूही चार द्या | want lemon 4
+gu buying | લીંબુ પણ ચાર આપો | want lemon 4
+bn buying | লেবুও চারটে দিন | want lemon 4
+od buying | ଲେମ୍ବୁ ମଧ୍ୟ ଚାରିଟା ଦିଅ | want lemon 4
+pa buying | ਨਿੰਬੂ ਵੀ ਚਾਰ ਦੇ ਦਿਓ | want lemon 4
+hi buying | नींबू भी चार दे दो | want lemon 4
+te asked | నలభైయా? ముప్పై రెండుకి ఇవ్వండి | price tomato 32 customer
+hi asked | चालीस? बत्तीस में दे दो | price tomato 32 customer
+ta asked | நாப்பதா? முப்பத்திரெண்டுக்கு குடுங்க | price tomato 32 customer
+kn asked | ನಲವತ್ತಾ? ಮೂವತ್ತೆರಡಕ್ಕೆ ಕೊಡಿ | price tomato 32 customer
+ml asked | നാൽപ്പതോ? മുപ്പത്തിരണ്ടിന് തരൂ | price tomato 32 customer
+mr asked | चाळीस? बत्तीसला द्या | price tomato 32 customer
+gu asked | ચાલીસ? બત્રીસમાં આપો | price tomato 32 customer
+bn asked | চল্লিশ? বত্রিশে দিন | price tomato 32 customer
+pa asked | ਚਾਲੀ? ਬੱਤੀ ਵਿੱਚ ਦੇ ਦਿਓ | price tomato 32 customer
+od asked | ଚାଳିଶ? ବତିଶରେ ଦିଅ | price tomato 32 customer
+en asked | forty? give it for thirty two | price tomato 32 customer
+gu asked | થોડું ઘટાડો ને ભાઈ | cheaper tomato
+gu asked | પાંચ રૂપિયા ઘટાડો | price tomato 35 customer | cheaper tomato
+ml asked | വില ഒന്ന് കുറയ്ക്കാമോ | cheaper tomato
+ml asked | ഒന്ന് കുറച്ചു തരൂ ചേട്ടാ | cheaper tomato
+ml offered | മുപ്പത്തേഴു, അതാണ് അവസാനം | price tomato 37 shop
+ml empty | ഇന്ന് അഞ്ച് കിലോ കാരറ്റ് വന്നു ഏട്ടാ | stock carrot 5
+gu offered | ના ભાઈ, પાંત્રીસ નહીં થાય | refuse
+bn asked | কাল তো তিরিশ ছিল, আজ চল্লিশ কেন? | cheaper tomato | price tomato 30 customer
+gu asked | કાલે તો ત્રીસ હતા, આજે ચાલીસ કેમ? | cheaper tomato | price tomato 30 customer
+te asked | నిన్న ముప్పై ఉంది, ఇవాళ నలభై ఎందుకు? | cheaper tomato | price tomato 30 customer
+hi asked | कल तो तीस था, आज चालीस क्यों? | cheaper tomato | price tomato 30 customer
+en asked | yesterday it was thirty, why forty today? | cheaper tomato | price tomato 30 customer
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

@@ -16,7 +16,7 @@
 
 import { alphabet, loose, sound } from './letters.js';
 import { intake, noName } from './intake.js';
-import { apart, goodAt, isEnding, isEnglish, LANGUAGES, meanings, oneWordPair, plainEnglish, together } from './lexicon.js';
+import { apart, goodAt, isEnding, isEnglish, LANGUAGES, meanings, oneWordPair, plainEnglish, together, OTHERS } from './lexicon.js';
 
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
 const FRACTION = { '½': 0.5, '¼': 0.25, '¾': 0.75, '1/2': '½', '1/4': '¼', '3/4': '¾' };
@@ -53,7 +53,7 @@ export function pieces(words, index) {
     const half = has(i, 'part') && !has(i, 'part').guess && has(i + 1, 'unit'); // আধ কেজি is half a kilo, though আদা is ginger
     const thing = mean[i].some((m) => m.k === 'sign' && !m.guess && ['sack', 'aside'].includes(m.s) && m.language === alphabet(texts[i])); // ಚೀಲ is a bag, and only sounds like chilli
     const count = has(i, 'number'), small = english && /^(?:and|an|a|all|of|the)$/i.test(texts[i]); // "and" is no అండా
-    const like = (!count || count.guess) && !half && !thing && !small && !SOME.test(texts[i]) && goodAt(texts, i, index), good = like && !(count && like.guess) ? like : null; // आटा is flour, and only sounds like आठ
+    const like = (!count || count.guess) && !half && !thing && !small && !SOME.test(texts[i]) && goodAt(texts, i, index), word = like && !like.same && like.size === 1 && (OTHERS.has(texts[i].toLowerCase()) || mean[i].some((m) => !m.guess && [alphabet(texts[i]), index.at === 'mr' ? 'mr' : null, 'en'].includes(m.language))), good = like && !word && !(count && like.guess) ? like : null; // आटा is flour, and only sounds like आठ. কাল is yesterday, and only sounds like কলা, the banana
     if (good) { i = put(i, good.size, { k: 'good', id: good.ids.length === 1 ? good.ids[0] : null, ids: good.ids, guess: good.guess }); continue; }
     // the ear has cut a name in two: డోస్ అకాయ్
     const whole = words[i + 1] && !words[i + 1].cut && !mean[i].length && !mean[i + 1].length && goodAt([texts[i] + texts[i + 1]], 0, index);
@@ -184,6 +184,7 @@ export function hear(text, now, shelf, joined = false) {
   const share = content.length ? 1 - of('unknown').length / content.length : 0;
   const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say, complete: goods.length > 0 && say.has('want') && found.every((f) => f.qty > 0) });
 
+  if (say.has('less') && alphabet(text) === 'ml') for (const p of list) if (p.k === 'number' && p.v === 1 && !p.unit && !list[list.indexOf(p) + 1]?.is?.has('rupee')) Object.assign(p, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined }); // ഒന്ന് കുറയ്ക്കാമോ: "just a little less"
   const arrives = list.findIndex((p) => p.is?.has('came') && !p.guess), before = list.findIndex((p) => ['number', 'amount'].includes(p.k) && !p.guess); // "twenty towels came": what stands between the amount and "came" is a name, whatever it sounds like
   if (now.empty && before >= 0 && arrives > before + 1 && !list.slice(before + 1, arrives).some((p) => (p.k === 'good' && !p.guess) || p.cut || (p.is?.has('sack') && !p.guess))) { const row = list.slice(before + 1, arrives).filter((p) => p.k !== 'each' && !(p.k === 'known' && kindsOnly(p, 'fill')) && !(['number', 'amount', 'price'].includes(p.k) && !p.guess)); for (const p of row) { const was = p.is ?? new Set(); Object.assign(p, { k: 'unknown', is: new Set(), v: undefined, qty: undefined, unit: undefined }); for (const s of was) if (!list.some((x) => x.is?.has(s))) say.delete(s); } }
   if (/^got$/i.test(words[0]?.text ?? '') && of('amount').some((a) => a.unit)) say.add('came'); // "got fifteen kilos of carrots"
@@ -226,8 +227,9 @@ export function hear(text, now, shelf, joined = false) {
   const breaths = list.reduce((all, p) => { if (p.cut || !all.length) all.push([]); all.at(-1).push(p); return all; }, []), names = (b, s) => b.some((p) => p.is?.has(s)), idle = (b) => b.every((p) => !COUNTS.has(p.k) && [...(p.kinds ?? [])].every((k) => ['fill', 'sign', 'number', 'pending'].includes(k)) && [...(p.is ?? [])].every((s) => IDLE.has(s))), other = (s) => breaths.some((b) => names(b, s)) && breaths.every((b) => names(b, s) || idle(b)); // "this note is torn, give me another one"
   if (plain && (other('change') || (other('aside') && !of('price').some((p) => p.marked)))) return { ...done([]), nothing: true }; // a bag, a glass of water, change for five hundred: people ask for more than goods
   if (plain && say.has('past') && say.has('less') && !numbers.length) return { ...done([]), nothing: true }; // "last time it was less"
-  if (plain && say.has('past') && numbers.length === 1 && !['want', 'offer', 'give', 'less', 'cannot', 'came', 'set'].some((s) => say.has(s))) { // "last month they were sixty"
-    const id = now.topic, was = numbers[0]; if (id && now.bargained(id) && was < now.price(id) && was > now.price(id) / 3) return done([{ do: 'price', good: id, rupees: was, by: 'customer' }]); return { ...done([]), nothing: true };
+  const then = numbers.length === 2 && now.topic && now.bargained(now.topic) ? numbers.filter((v) => v !== now.price(now.topic)) : numbers; // "yesterday it was thirty, why forty today?"
+  if (plain && say.has('past') && then.length === 1 && !['want', 'offer', 'give', 'less', 'cannot', 'came', 'set'].some((s) => say.has(s))) { // "last month they were sixty"
+    const id = now.topic, was = then[0]; if (id && now.bargained(id) && was < now.price(id) && was > now.price(id) / 3) return done([{ do: 'price', good: id, rupees: was, by: 'customer' }]); return { ...done([]), nothing: true };
   }
   // "last month onions were twenty", "yesterday I took two kilos, half of them were bad": people tell something, nobody buys
   const ended = content.some((p, i) => i > 0 && p.is?.has('past') && (content[i + 1]?.cut ?? true)), rotten = firm('bad'), wish = ['want', 'offer', 'less', 'set', 'no', 'more', 'total', 'code', 'khata', 'only', 'enough', 'mine', ...(ended ? [] : ['give', 'cannot'])].some((s) => (rotten ? firm(s) : say.has(s))); // ले गया था: he took it

@@ -4,10 +4,8 @@
 import { total } from './bill.js';
 import { moment, shelfOf } from './shop.js';
 import { pieces, split } from './hear.js';
-import { LANGUAGES } from './lexicon.js';
+import { OTHERS } from './lexicon.js';
 
-/** What can come as well: a son, the bus, the rain. */
-const OTHERS = new Set(Object.values(LANGUAGES).flatMap((l) => l.others.split(' ')));
 /** The payment code stands on the screen. Now "it has come" and "done" can only be about the money. */
 const shows = ({ bill, upi }) => bill.status === 'paying' && Boolean(upi), SHORT = 5; // words
 /** Words that may stand next to it: about the money, or about nothing. Not a boy, a shop or the power. */
