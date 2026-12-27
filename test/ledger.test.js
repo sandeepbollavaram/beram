@@ -30,3 +30,8 @@ test('at the counter of a real shop nobody wipes out a debt, asks for the debts 
 test('the sample shop may try everything, and where the owner sells, the owner is there', () => {
   const facts = [{ do: 'back', name: 'Sita', rupees: 60 }]; for (const [sample, answers, stays] of [[true, 'always', true], [false, 'always', false], [false, 'never', true]]) assert.equal(strict(openShop({ ...kind, name: 'S', language: 'en', upi: '', date: '2026-12-27', sample, settings: { answers } }), facts)[0].do === 'back', stays, `${sample} ${answers}`);
 });
+test('two thoughts in one sentence: each is read for itself, and the sixty of Sita never becomes the price of tomatoes', async () => {
+  const { understand } = await import('../core/shop.js'), shop = { ...openShop({ ...kind, name: 'S', language: 'en', upi: '', date: '2026-12-27' }), book: { Sita: 60, 'రాములమ్మ': 300 } }, facts = (text) => understand(shop, text).facts.map((f) => Object.values(f).join(' '));
+  assert.deepEqual(facts('Sita has paid sixty, how much does Ramulamma owe?'), ['back Sita 60', 'tell book రాములమ్మ']); assert.deepEqual(facts('Sita paid thirty and Ramulamma paid a hundred'), ['back Sita 30', 'back రాములమ్మ 100']); assert.deepEqual(facts('సీత అరవై ఇచ్చింది, టమాటా నలభై ఐదు చేయండి'), ['back Sita 60', 'tag tomato 45']);
+  assert.equal(facts('two kilos of tomatoes and a kilo of onions').length, 2); for (const [text, name] of [['रामुलम्माची', 'రాములమ్మ'], ['રામુલમ્માએ', 'రాములమ్మ']]) assert.equal(who(text, name, 'Sita'), name, text);
+});

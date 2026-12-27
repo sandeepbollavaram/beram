@@ -7,7 +7,7 @@ import { LANGUAGES } from '../core/lexicon.js';
 import { counter, openShop } from '../core/shop.js';
 import { house } from '../server/house.js';
 import { COLOURS, Picture } from '../server/picture.js';
-import { pressed, screen, slip, words } from '../server/screen.js';
+import { pressed, screen, slip, sumOf, words } from '../server/screen.js';
 import { finds, translated } from '../sim/ear.mjs';
 import { dice } from '../sim/people.js';
 
@@ -52,3 +52,4 @@ test('the ear of the box, turned into JavaScript, finds what the ear of the page
   const box = finds(ear, sound).found.map((x) => [x.from, x.to, !x.nothing]); assert.ok(page.filter((x) => x[2]).length >= 2); assert.deepEqual(box.map((x) => x.map((v) => (v === true || v === false ? v : Math.round(v * 50)))), page.map((x) => x.map((v) => (v === true || v === false ? v : Math.round(v * 50)))));
 });
 test('a finger meets what stands there, with a little room around it', () => { const keys = [[12, 414, 72, 54, 'undo'], [96, 414, 212, 54, 'total']]; assert.equal(pressed(keys, 8, 410), 'undo'); assert.equal(pressed(keys, 200, 460), 'total'); assert.equal(pressed(keys, 200, 300), null); });
+test('no sum is cut off, and none looks smaller than it is', () => { for (const n of [5, 999, 99999, 999999, 1000000, 9989001, 12345678, 123456789, 1234567.5]) { const p = sumOf(n); assert.ok(p.w <= 300, `${n} is ${p.w} wide`); assert.ok(p.dots.some((d) => d > 0)); } assert.ok(sumOf(99999).h > 40, 'the usual sums stay large'); assert.ok(sumOf(9989001).h > 40); });

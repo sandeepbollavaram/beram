@@ -1408,6 +1408,35 @@ en empty | how much does Gopal owe? | - | tell book Gopal
 en paying | write it under the name Fatima please | book Fatima
 en buying | what is your name? | -
 `;
+/** Two thoughts in one sentence: two people of the account book, or the book and the shelf. Written on 27 December 2026, a little after 8 in the morning, before anybody had looked. */
+const THIRTYFOURTH = `
+te empty | సీత అరవై ఇచ్చింది, రాములమ్మ ఎంత బాకీ? | back సీత 60 & tell book రాములమ్మ
+te empty | సీత ముప్పై ఇచ్చింది, రాములమ్మ వంద ఇచ్చింది | back సీత 30 & back రాములమ్మ 100
+hi empty | सीता ने साठ दे दिए, रामुलम्मा का कितना बाकी है? | back సీత 60 & tell book రాములమ్మ
+hi empty | सीता ने तीस रुपये दिए, रामुलम्मा ने सौ दिए | back సీత 30 & back రాములమ్మ 100
+ta empty | சீதா அறுபது குடுத்துட்டாங்க, ராமுலம்மா எவ்வளவு பாக்கி? | back సీత 60 & tell book రాములమ్మ
+ta empty | சீதா முப்பது குடுத்தாங்க, ராமுலம்மா நூறு குடுத்தாங்க | back సీత 30 & back రాములమ్మ 100
+kn empty | ಸೀತಾ ಅರವತ್ತು ಕೊಟ್ಟರು, ರಾಮುಲಮ್ಮ ಎಷ್ಟು ಬಾಕಿ? | back సీత 60 & tell book రాములమ్మ
+kn empty | ಸೀತಾ ಮೂವತ್ತು ಕೊಟ್ಟರು, ರಾಮುಲಮ್ಮ ನೂರು ಕೊಟ್ಟರು | back సీత 30 & back రాములమ్మ 100
+ml empty | സീത അറുപത് തന്നു, രാമുലമ്മ എത്ര തരാനുണ്ട്? | back సీత 60 & tell book రాములమ్మ
+ml empty | സീത മുപ്പത് തന്നു, രാമുലമ്മ നൂറ് തന്നു | back సీత 30 & back రాములమ్మ 100
+mr empty | सीताने साठ दिले, रामुलम्माची किती उधारी आहे? | back సీత 60 & tell book రాములమ్మ
+mr empty | सीताने तीस दिले, रामुलम्माने शंभर दिले | back సీత 30 & back రాములమ్మ 100
+gu empty | સીતાએ સાઠ આપી દીધા, રામુલમ્માના કેટલા બાકી છે? | back సీత 60 & tell book రాములమ్మ
+gu empty | સીતાએ ત્રીસ આપ્યા, રામુલમ્માએ સો આપ્યા | back సీత 30 & back రాములమ్మ 100
+bn empty | সীতা ষাট দিয়েছে, রামুলাম্মার কত বাকি? | back సీత 60 & tell book రాములమ్మ
+bn empty | সীতা ত্রিশ দিয়েছে, রামুলাম্মা একশো দিয়েছে | back సీత 30 & back రాములమ్మ 100
+pa empty | ਸੀਤਾ ਨੇ ਸੱਠ ਦੇ ਦਿੱਤੇ, ਰਾਮੁਲੰਮਾ ਦਾ ਕਿੰਨਾ ਬਾਕੀ ਹੈ? | back సీత 60 & tell book రాములమ్మ
+pa empty | ਸੀਤਾ ਨੇ ਤੀਹ ਦਿੱਤੇ, ਰਾਮੁਲੰਮਾ ਨੇ ਸੌ ਦਿੱਤੇ | back సీత 30 & back రాములమ్మ 100
+od empty | ସୀତା ଷାଠିଏ ଦେଇଛି, ରାମୁଲମ୍ମାର କେତେ ବାକି? | back సీత 60 & tell book రాములమ్మ
+od empty | ସୀତା ତିରିଶ ଦେଇଛି, ରାମୁଲମ୍ମା ଶହେ ଦେଇଛି | back సీత 30 & back రాములమ్మ 100
+en empty | Sita has paid sixty, how much does Ramulamma owe? | back సీత 60 & tell book రాములమ్మ
+en empty | Sita paid thirty and Ramulamma paid a hundred | back సీత 30 & back రాములమ్మ 100
+te empty | సీత అరవై ఇచ్చింది, టమాటా నలభై ఐదు చేయండి | back సీత 60 & tag tomato 45
+en empty | Sita has paid sixty, tomatoes are sold out | back సీత 60 & out tomato
+te empty | సీత అరవై ఇచ్చింది, రాములమ్మ రేపు ఇస్తానంది | back సీత 60 | -
+en empty | Sita has not paid, how much does she owe? | tell book సీత | -
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), thirtyfourth: read(THIRTYFOURTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

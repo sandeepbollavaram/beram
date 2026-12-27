@@ -7,7 +7,7 @@
 import { marginOf, shelfPrice } from './trade.js';
 import { amount, isTel, isUpiId, latin, sum, total, upi } from './bill.js';
 import { clauses, hear } from './hear.js';
-import { ledger } from './ledger.js';
+import { ledger, thoughts } from './ledger.js';
 import { alphabet, loose, sound } from './letters.js';
 import { apart, goodsIndex, LANGUAGES } from './lexicon.js';
 
@@ -42,6 +42,10 @@ export function moment(shop) {
 export function understand(shop, text) {
   const waits = called(shop, text); if (waits) return { ...hear('', moment(shop), shelfOf(shop)), facts: [{ do: 'fetch', n: waits.n }], sure: true, share: 1, complete: true, nothing: false };
   const kept = shop.asked ? null : ledger(text, { people: Object.keys(shop.book), buying: buying(shop), index: shelfOf(shop).index }); if (kept) return { ...hear('', moment(shop), shelfOf(shop)), facts: [kept], intake: true, sure: true, share: 1, complete: true, nothing: false };
+  const several = !shop.asked && Object.keys(shop.book).length > 0 && thoughts(text); if (several) { // the account book and something else in one breath
+    let then = shop; const all = several.map((part) => { const fact = ledger(part, { people: Object.keys(then.book), buying: buying(then), index: shelfOf(then).index }), r = fact ? { facts: [fact], book: true, sure: true, share: 1 } : hear(part, moment(then), shelfOf(then)); if (r.facts.length) then = apply(then, { n: then.n + 1, at: 0, facts: r.facts }); return r; });
+    if (all.some((r) => r.book)) { const clear = all.every((r) => r.book || r.nothing || (r.sure && r.share === 1 && r.facts.length)), facts = all.filter((r) => r.book || (r.sure && r.share === 1)).flatMap((r) => r.facts).filter((f) => f.do !== 'topic'); return { ...hear('', moment(shop), shelfOf(shop)), facts, ...(clear && { intake: true }), sure: true, share: clear ? 1 : 0.7, complete: clear, nothing: false }; }
+  }
   const shelf = shelfOf(shop), whole = hear(text, moment(shop), shelf), parts = whole.intake ? null : clauses(text, shelf.index); if (!parts) return whole;
   let now = shop; const all = []; // each part finds the shop as the part before has left it
   for (const [i, part] of parts.entries()) { const r = hear(part, moment(now), shelf, i > 0); if (!r.sure && !r.nothing) return whole; all.push({ ...r, facts: r.facts.map((f) => (f.do === 'cheaper' && !f.good && now.topic ? { ...f, good: now.topic } : f)) }); if (r.facts.length) now = apply(now, { n: now.n + 1, at: 0, facts: r.facts }); }
