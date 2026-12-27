@@ -17,6 +17,9 @@ const steady = (text) => { let h = 7; for (const c of text) h = (h * 31 + c.code
 let books = null, W = WORDS.te, prices = new Map(), told = null, saying = '', quiet = 0;
 
 // ---------- the four places ----------
+/** உருளைக்கிழங்கு: a long name grows smaller until it fits onto its slate. Once more when its letters have arrived. */
+const narrow = () => { for (const s of $('.tags').querySelectorAll('.long')) { s.style.fontSize = ''; const r = s.clientWidth / s.scrollWidth; if (r > 0 && r < 1) s.style.fontSize = `${Math.floor(15 * r * 9.8) / 10}px`; } };
+document.fonts?.addEventListener('loadingdone', narrow); addEventListener('resize', narrow);
 const clockOf = (at) => new Date(at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 function draw() {
   const { day: { bills }, goods, book, language } = books, first = !prices.size; W = WORDS[language]; document.documentElement.lang = language; $('.sign h1').textContent = books.name; if (!books.sample && !shutter.classList.contains('up')) mark('closed', false); input.placeholder = books.helper ? ALL[language].box.hint[1] : W.hint;
@@ -29,6 +32,7 @@ function draw() {
   $('.given').hidden = !given; $('.given').replaceChildren(W.given, ' ', el('b', '', `₹${rupees(given)}`));
 
   $('.tags').replaceChildren(...goods.map((g) => { const few = g.unit === 'kg' ? 5 : 6, was = prices.get(g.id), now = `${g.price} ${g.stock}`; prices.set(g.id, now); const e = tap(el('button', `tag ${g.stock <= 0 ? 'out' : g.stock < few ? 'low' : ''} ${!first && was !== now ? 'fresh' : ''}`, el('span', nameOf(g, language).length > 8 ? 'long' : '', nameOf(g, language)), el('b', '', small(g.price)), el('i', '', amountOf(g.stock, g.unit, language))), () => slate(g)); e.style.setProperty('--turn', `${steady(g.id) * 3.2}deg`); return e; }), tap(el('button', 'tag new', '+'), fresh));
+  narrow();
   if (first || $('.bring').lang !== language) { const file = el('input'); Object.assign(file, { type: 'file', accept: 'image/*' }); file.addEventListener('change', () => { if (file.files[0]) photo(file.files[0]); file.value = ''; }); $('.bring').lang = language; $('.bring').replaceChildren(el('label', '', W.paper, file), tap(el('button', '', W.market), market)); }
   $('.edits').hidden = !books.edits?.length; $('.edits h3').textContent = W.edits; $('.edits ol').replaceChildren(...(books.edits ?? []).toReversed().map((e) => { const from = (a, b, how) => el('b', '', a === null || a === undefined ? how(b) : `${how(a)} → ${how(b)}`); return el('li', e.hand ?? '', el('time', '', clockOf(e.at)), el('span', '', nameOf(e, language)), ...(e.gone ? [el('s', '', '✕')] : [e.price && from(...e.price, (n) => `₹${rupees(n)}`), e.stock && el('b', '', `${e.fresh ? '' : `${Math.round(e.stock[0] * 100) / 100} → `}${amountOf(e.stock[1], e.unit, language)}`)]).filter(Boolean), el('i', '', W.hands[['owner', 'helper'].indexOf(e.hand) + 1])); }));
   $('.book ol').replaceChildren(...Object.entries(book).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([name, n]) => el('li', '', tap(el('button', '', el('span', '', inLetters(name, language)), el('b', '', `₹${rupees(n)}`)), () => person(name, n)))));
