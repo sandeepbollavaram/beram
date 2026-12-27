@@ -1437,6 +1437,69 @@ en empty | Sita has paid sixty, tomatoes are sold out | back సీత 60 & out 
 te empty | సీత అరవై ఇచ్చింది, రాములమ్మ రేపు ఇస్తానంది | back సీత 60 | -
 en empty | Sita has not paid, how much does she owe? | tell book సీత | -
 `;
+/** Written on 27 December: "two kilos for sixty" is sixty for both, "two kilos at thirty-five" is thirty-five each. Tomatoes cost forty. */
+const THIRTYFIFTH = `
+te asked | రెండు కిలోలు అరవైకి ఇవ్వండి | price tomato 30 customer & want tomato 2
+te empty | అరవై రూపాయలకి రెండు కిలోల టమాటా ఇవ్వండి | price tomato 30 customer & want tomato 2
+te asked | ఐదు కిలోలు నూట యాభైకి ఇవ్వండి | price tomato 30 customer & want tomato 5
+te asked | రెండు కిలోలు ముప్పైకి ఇవ్వండి | price tomato 30 customer & want tomato 2
+hi asked | दो किलो साठ में दे दो | price tomato 30 customer & want tomato 2
+hi empty | साठ रुपये में दो किलो टमाटर दे दो | price tomato 30 customer & want tomato 2
+hi asked | चार किलो एक सौ बीस में दोगे? | price tomato 30 customer & want tomato 4
+hi asked | दो किलो पैंतीस के भाव से दे दो | price tomato 35 customer & want tomato 2
+ta asked | ரெண்டு கிலோ அறுபதுக்கு குடுங்க | price tomato 30 customer & want tomato 2
+ta empty | அறுபது ரூபாய்க்கு ரெண்டு கிலோ தக்காளி குடுங்க | price tomato 30 customer & want tomato 2
+ta asked | ரெண்டு கிலோ வேணும், முப்பதுக்கு குடுங்க | price tomato 30 customer & want tomato 2
+en asked | give me two kilos for sixty | price tomato 30 customer & want tomato 2
+en empty | two kilos of tomatoes for sixty rupees please | price tomato 30 customer & want tomato 2
+en empty | forty rupees for two kilos of tomatoes, please | price tomato 20 customer & want tomato 2
+en asked | I will take two kilos at thirty five | price tomato 35 customer & want tomato 2
+kn asked | ಎರಡು ಕೆಜಿ ಅರವತ್ತಕ್ಕೆ ಕೊಡಿ | price tomato 30 customer & want tomato 2
+kn empty | ಅರವತ್ತು ರೂಪಾಯಿಗೆ ಎರಡು ಕೆಜಿ ಟೊಮೆಟೊ ಕೊಡಿ | price tomato 30 customer & want tomato 2
+kn asked | ಎರಡು ಕೆಜಿ ಮೂವತ್ತೈದಕ್ಕೆ ಕೊಡಿ | price tomato 35 customer & want tomato 2
+ml asked | രണ്ടു കിലോ അറുപതിന് തരുമോ? | price tomato 30 customer & want tomato 2
+ml empty | അറുപതു രൂപയ്ക്ക് രണ്ടു കിലോ തക്കാളി തരൂ | price tomato 30 customer & want tomato 2
+ml asked | രണ്ടു കിലോ മുപ്പത്തഞ്ചിന് തരൂ | price tomato 35 customer & want tomato 2
+mr asked | दोन किलो साठला द्या | price tomato 30 customer & want tomato 2
+mr empty | साठ रुपयांत दोन किलो टोमॅटो द्या | price tomato 30 customer & want tomato 2
+mr asked | दोन किलो पस्तीसला द्या | price tomato 35 customer & want tomato 2
+gu asked | બે કિલો સાઠમાં આપો | price tomato 30 customer & want tomato 2
+gu empty | સાઠ રૂપિયામાં બે કિલો ટામેટા આપો | price tomato 30 customer & want tomato 2
+gu asked | બે કિલો પાંત્રીસમાં આપો | price tomato 35 customer & want tomato 2
+bn asked | দু কেজি ষাট টাকায় দিন | price tomato 30 customer & want tomato 2
+bn empty | ষাট টাকায় দু কেজি টমেটো দিন | price tomato 30 customer & want tomato 2
+bn asked | দু কেজি পঁয়ত্রিশে দিন | price tomato 35 customer & want tomato 2
+pa asked | ਦੋ ਕਿਲੋ ਸੱਠ ਵਿੱਚ ਦੇ ਦਿਓ | price tomato 30 customer & want tomato 2
+pa empty | ਸੱਠ ਰੁਪਏ ਵਿੱਚ ਦੋ ਕਿਲੋ ਟਮਾਟਰ ਦੇ ਦਿਓ | price tomato 30 customer & want tomato 2
+od asked | ଦୁଇ କିଲୋ ଷାଠିଏରେ ଦିଅନ୍ତୁ | price tomato 30 customer & want tomato 2
+od empty | ଷାଠିଏ ଟଙ୍କାରେ ଦୁଇ କିଲୋ ଟମାଟୋ ଦିଅନ୍ତୁ | price tomato 30 customer & want tomato 2
+od asked | ଦୁଇ କିଲୋ ପଇଁତିରିଶରେ ଦିଅନ୍ତୁ | price tomato 35 customer & want tomato 2
+`;
+/** The same question again, with other goods and other numbers, written after the first repair. */
+const THIRTYSIXTH = `
+te empty | మూడు కిలోల ఉల్లిపాయలు తొంభైకి ఇస్తారా? | price onion 30 customer & want onion 3
+te empty | బెండకాయ రెండు కిలోలు ఎనభై రూపాయలకి ఇవ్వండి | price okra 40 customer & want okra 2
+te asked | రెండు కిలోలు డెబ్బై రూపాయలకి ఇస్తాను, తీసుకోండి | price tomato 35 shop & want tomato 2
+hi empty | पाँच किलो आलू सौ रुपये में दे दीजिए | price potato 20 customer & want potato 5
+hi asked | तीन किलो लूँगा, नब्बे में दे दो | price tomato 30 customer & want tomato 3
+hi asked | दो किलो सत्तर में दूँगा, ले लो | price tomato 35 shop & want tomato 2
+hi empty | दो दर्जन केले अस्सी में दे दो | price banana 40 customer & want banana 2
+ta empty | மூணு கிலோ வெங்காயம் தொண்ணூறு ரூபாய்க்கு தருவீங்களா? | price onion 30 customer & want onion 3
+ta empty | ஐம்பது ரூபாய்க்கு பச்சை மிளகாய் குடுங்க | worth chilli 50
+en empty | can I have three kilos of onions for ninety? | price onion 30 customer & want onion 3
+en empty | a hundred rupees for five kilos of potatoes, okay? | price potato 20 customer & want potato 5
+en asked | I can give you two kilos for seventy | price tomato 35 shop & want tomato 2 | price tomato 35 customer & want tomato 2
+en empty | potatoes are fifty today | tag potato 50
+kn empty | ಮೂರು ಕೆಜಿ ಈರುಳ್ಳಿ ತೊಂಬತ್ತಕ್ಕೆ ಕೊಡ್ತೀರಾ? | price onion 30 customer & want onion 3
+ml empty | അഞ്ചു കിലോ ഉരുളക്കിഴങ്ങ് നൂറു രൂപയ്ക്ക് തരുമോ? | price potato 20 customer & want potato 5
+mr empty | तीन किलो कांदा नव्वदला द्या | price onion 30 customer & want onion 3
+gu empty | પાંચ કિલો બટાકા સો રૂપિયામાં આપો | price potato 20 customer & want potato 5
+bn empty | তিন কেজি পেঁয়াজ নব্বই টাকায় দিন | price onion 30 customer & want onion 3
+pa empty | ਪੰਜ ਕਿਲੋ ਆਲੂ ਸੌ ਰੁਪਏ ਵਿੱਚ ਦੇ ਦਿਓ | price potato 20 customer & want potato 5
+od empty | ତିନି କିଲୋ ପିଆଜ ନବେ ଟଙ୍କାରେ ଦିଅନ୍ତୁ | price onion 30 customer & want onion 3
+te empty | టమాటా ఈరోజు కిలో అరవై | tag tomato 60
+hi empty | आज टमाटर साठ रुपये किलो है | tag tomato 60
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), thirtyfourth: read(THIRTYFOURTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), thirtyfourth: read(THIRTYFOURTH), thirtyfifth: read(THIRTYFIFTH), thirtysixth: read(THIRTYSIXTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

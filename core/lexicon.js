@@ -42,9 +42,10 @@ function learn(word, what) {
 }
 for (const l of Object.values(LANGUAGES)) {
   const is = (k, more) => ({ k, language: l.code, ...more });
-  for (const [word, v] of Object.entries(l.numbers)) learn(word, is('number', { v }));
+  const written = (word) => (l.code === 'ml' && word.endsWith('്') ? [word, `${word.slice(0, -1)}ു`] : [word]); // നൂറ് and നൂറു are the same hundred
+  for (const [word, v] of Object.entries(l.numbers)) for (const w of written(word)) if (w === word || (v > 1 && !(w in l.numbers))) learn(w, is('number', { v })); /* but ഒന്നു is "just" */
   for (const [word, v] of Object.entries(l.prices ?? {})) learn(word, is('number', { v, price: true })); // ಮೂವತ್ತೆಂಟಕ್ಕೆ: for thirty-eight
-  for (const [word, v] of Object.entries(l.hundreds)) learn(word, is('hundred', { v }));
+  for (const [word, v] of Object.entries(l.hundreds)) for (const w of written(word)) if (w === word || !(w in l.hundreds)) learn(w, is('hundred', { v }));
   // दीडशे, દોઢસો: one and a half hundred, in one word. साडेतीनशे: three and a half
   const ones = Object.entries(l.numbers).filter(([, v]) => v >= 2 && v <= 9 && Number.isInteger(v));
   const grown = (word, v) => { learn(word, is('number', { v })); for (const end of list(l.ends)) learn(word + end, is('number', { v, price: true })); }; // दीडशेला: for a hundred and fifty
