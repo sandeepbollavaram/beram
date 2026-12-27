@@ -3,7 +3,7 @@ export default {
   name: 'English', letter: 'En',
   box: {
     try: ['Say it or tap it', 'How much is a kilo of tomatoes?', 'Give it for {n}', 'Okay, two kilos', 'That is all', 'Now be the owner'],
-    hint: ['Touch the box and talk as you always do', 'or type here'], enough: 'Listening is used up for today. Typing still works, below.', later: 'I listen again after midnight.', to: 'Sarvam AI writes down what you say, and may keep it', deaf: 'I cannot listen here yet. Please type below.',
+    mic: ['Allow the microphone, up by the address', 'Then touch the box again', 'I find no microphone. Type below.'], hint: ['Touch the box and talk as you always do', 'or type here'], enough: 'Listening is used up for today. Typing still works, below.', later: 'I listen again after midnight.', to: 'Sarvam AI writes down what you say, and may keep it', deaf: 'I cannot listen here yet. Please type below.',
     pay: 'Pretend to pay', again: 'Please say that once more', away: 'Waiting for the internet…', mine: 'My shop',
     film: 'The film', owner: 'Scan with the owner\'s phone', wait: 'One moment…',
   },

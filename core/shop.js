@@ -54,7 +54,7 @@ export function understand(shop, said) {
   const did = (kind) => facts.some((f) => f.do === kind), named = facts.filter((f) => f.do === 'price'), counts = facts.some((f) => !['topic', 'yes', 'no', 'refuse', 'cheaper'].includes(f.do));
   if (facts.length > 1) facts = facts.filter((f) => ({ topic: Boolean(f.much), no: !counts, refuse: !counts || (bargaining(shop) && !named.some((p) => p.by === 'shop')), cheaper: !named.length && !did('only') && !facts.some((x) => x.do === 'want' && x.qty < moment(shop).qty(x.good)), yes: !named.length && bargaining(shop) })[f.do] ?? true); // "I have no change, where can I scan?"
   const join = (key) => all.flatMap((r) => [...r[key]]), words = parts.map((p) => p.split(/\s+/).length), sum = words.reduce((a, b) => a + b, 0);
-  return { ...whole, facts, sure: true, share: all.reduce((a, r, i) => a + r.share * words[i], 0) / sum, numbers: join('numbers'), goods: join('goods'), strange: join('strange'), kinds: new Set(join('kinds')), say: new Set(join('say')), complete: whole.complete && did('want'), nothing: all.every((r) => r.nothing), parts: parts.length };
+  return { ...whole, facts, sure: true, share: all.reduce((a, r, i) => a + r.share * words[i], 0) / sum, numbers: join('numbers'), goods: join('goods'), strange: join('strange'), listed: all.some((r) => r.listed) && all.every((r) => r.listed || !r.strange.length), kinds: new Set(join('kinds')), say: new Set(join('say')), complete: whole.complete && did('want'), nothing: all.every((r) => r.nothing), parts: parts.length };
 }
 /**
  * Whoever stands at the counter may say any price, but only the owner and Beram name one for the shop. Where Beram sells by

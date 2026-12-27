@@ -216,7 +216,8 @@ export function hear(text, now, shelf, joined = false) {
   const numbers = list.filter((p) => ['number', 'price', 'amount'].includes(p.k)).map((p) => p.v ?? p.qty);
   const content = list.filter((p) => !(p.k === 'known' && kindsOnly(p, 'fill')));
   const share = content.length ? 1 - of('unknown').length / content.length : 0;
-  const done = (found, sure = true) => ({ facts: found, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say, complete: goods.length > 0 && say.has('want') && found.every((f) => f.qty > 0) });
+  const listed = strange.length > 0 && of('unknown').every((p) => strange.includes(p)); // only the names of things that this shop does not have are unknown
+  const done = (found, sure = true) => ({ facts: found, listed, sure: sure && !strange.length, share, numbers, goods: goods.map((g) => g.id).filter(Boolean), strange: strange.map((p) => words[p.at].text), kinds, say, complete: goods.length > 0 && say.has('want') && found.every((f) => f.qty > 0) });
 
   if (say.has('less') && alphabet(text) === 'ml') for (const p of list) if (p.k === 'number' && p.v === 1 && !p.unit && !list[list.indexOf(p) + 1]?.is?.has('rupee')) Object.assign(p, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined }); // ഒന്ന് കുറയ്ക്കാമോ: "just a little less"
   if (goods.length && !say.has('cannot') && !say.has('no')) for (const [i, p] of list.entries()) if (p.is?.has('rest') && ['amount', 'number'].includes(list[i + 1]?.k) && !list[i + 1].cut) { p.is = new Set(['again']); say.delete('rest'); say.add('again'); } // બીજું એક કિલો: another kilo
@@ -479,7 +480,8 @@ export function hear(text, now, shelf, joined = false) {
       const back = list.slice(0, i).filter((x) => !kindsOnly(x, 'fill')); // "two kilos of mangoes"
       const alone = !goods.length, left = p.cut && !alone ? null : back.at(-1), right = list[i + 1]?.cut && !alone ? null : list[i + 1], after = list[i + 2]; // "mangoes, two kilos"
       const taken = back.at(-2)?.k !== 'good' || back.at(-3)?.k === 'amount'; // "half a kilo of tomatoes, two kilos of mangoes": the tomatoes have an amount already
-      if ((left?.k === 'amount' && taken) || (!vague && right?.k === 'amount' && !(after?.k === 'good' && !after.cut && list[i + 3]?.k !== 'amount'))) out.push(p);
+      const item = !vague && (p.cut || i === 0) && right && !right.cut && (!after || after.cut) && (right.k === 'each' || (right.k === 'number' && goods.length > 0 && right.v <= 50)); // "a kilo of potatoes, carrots one kilo, beans four": the four belongs to the beans, though this shop has none. The test in a real shop found that
+      if (item || (left?.k === 'amount' && taken) || (!vague && right?.k === 'amount' && !(after?.k === 'good' && !after.cut && list[i + 3]?.k !== 'amount'))) out.push(p);
     });
     return out;
   }

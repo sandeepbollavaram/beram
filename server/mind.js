@@ -145,10 +145,11 @@ export async function think(text, shop, { service = null, by = null, before = []
   if (!told) { // the rules alone, more carefully
     if (shop.asked === 'name') { const name = person(split(text).words.filter((w) => meanings(w.text, shop.language).every((m) => m.guess)).map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]); }
     const book = rules.facts.find((f) => f.do === 'book'); if (book) return own([{ do: 'book', ...(person(book.name, text, shop) && { name: person(book.name, text, shop) }) }]);
-    return own(rules.sure && rules.share >= 0.6 ? rules.facts : []);
+    return own((rules.sure && rules.share >= 0.6) || (rules.listed && simple) ? rules.facts : []);
   }
   const model = (facts) => ({ facts, strange: told.strange, by: facts.length ? 'model' : 'nobody', lang: told.lang, rupees: said.rupees });
   let facts = told.facts.map((f) => (f.do === 'paid' && LATER.test(text) ? { do: 'code' } : f.do === 'person' && shop.asked === 'name' ? { ...f, do: 'book' } : f));
+  if (rules.listed && simple) { facts = facts.map((f) => { const heard = rules.facts.find((r) => r.good === f.good && r.do === f.do && r.qty > 0); return heard ? { ...f, qty: heard.qty } : f; }); if (!told.strange.length && facts.every((f) => rules.facts.some((r) => r.good === f.good))) told.strange = rules.strange; } // the amount of something that we do not have belongs to nothing else
   if (facts.some((f) => f.do === 'person')) facts = facts.filter((f) => f.do !== 'undo'); // "no, the name is Kiran"
   const who = facts.find((f) => f.do === 'person'), open = facts.findIndex((f) => f.do === 'book' && !f.name); if (who && open >= 0) facts = facts.filter((f) => f !== who).map((f) => (f.do === 'book' && !f.name ? { ...f, name: who.name } : f)); // "into the book, the name is Salim"
   if (buying(shop) && by !== 'owner' && !rules.say.has('came')) facts = facts.map((f) => (f.do === 'stock' ? { do: 'want', good: f.good, qty: f.qty } : f)); // in the middle of a sale nobody delivers

@@ -71,6 +71,13 @@ const write = (text, mine = false, passing = false) => { words.textContent = tex
 adopt();
 const silent = () => { clearTimeout(quiet); saying = ''; mark('speaks', false); mic.finder?.strict(false); }, tell = (what) => write(say(what), true, true);
 let tongue = 'te';
+/** A link may say the language: /#te. Else the first language of this browser that is not English, because in India nearly every browser speaks English and its owner something else as well. */
+const wish = () => { const l = location.hash.slice(1); return l in ALL ? l : null; }, own = navigator.languages.map((x) => x.split('-')[0].replace(/^or$/, 'od')).filter((x) => x in ALL);
+function speak(l) { view = null; done = null; paper.tear(); if (wish()) history.replaceState(null, '', `#${l}`); line.anew(l); }
+addEventListener('hashchange', () => { const l = wish(); if (l && view?.sample && view.language !== l) speak(l); });
+/** A shopkeeper in Andhra touched the box for a minute and nothing happened: the browser had closed the microphone, and nobody said so. */
+let leave = null, refused = false; navigator.permissions?.query?.({ name: 'microphone' }).then((p) => { leave = p; p.onchange = () => { if (p.state === 'granted' && refused) listen(true); }; }).catch(() => {});
+const ask = () => write(say('mic')[0], true); function closed(e) { refused = true; if (['NotFoundError', 'NotReadableError', 'OverconstrainedError'].includes(e?.name) || !navigator.mediaDevices) { write(say('mic')[2], true); input.focus(); } else { ask(); words.append(el('small', '', say('mic')[1])); } }
 /** The money for listening is used up until midnight in India: then the box is off, whatever it was doing, and the place to type is there. */
 const day = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 function enough() { full = day(); voice.stop(); clearTimeout(quiet); silent(); listen(false); for (const m of ['on', 'busy', 'lost']) mark(m, false); mark('full', true); write(say('enough', view.language), true); words.append(el('small', '', say('later', view.language))); input.focus(); }
@@ -78,7 +85,7 @@ const line = new Line({
   ready: () => { if (mic.open) line.send({ t: 'listen' }); if (scene.classList.contains('lost')) { mark('lost', false); write(...stood); } },
   away: () => { mark('lost', true); mark('busy', false); tell('away'); },
   shop: () => { if (door) { clearTimeout(door); door = 0; } }, // the code on the screen has done its work
-  view: ({ view: next }) => { const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = say('hint', view.language)[1]; document.querySelectorAll('.tongues button').forEach((b) => { b.classList.toggle('now', b.dataset.l === view.language); if (b.dataset.l === view.language) b.parentNode.scrollTo({ left: b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + b.offsetWidth / 2 }); }); $('.yours').textContent = say('mine', view.language); $('.movie').textContent = say('film', view.language); $('.lift').title = ALL[view.language].call.ring; $('.lift').setAttribute('aria-label', ALL[view.language].call.ring); $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = $('.lift').hidden = !view.sample; draw(); lead(); print().catch(console.error); },
+  view: ({ view: next }) => { if (!view && next.sample && wish() && next.language !== wish()) { speak(wish()); return; } const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = say('hint', view.language)[1]; document.querySelectorAll('.tongues button').forEach((b) => { b.classList.toggle('now', b.dataset.l === view.language); if (b.dataset.l === view.language) b.parentNode.scrollTo({ left: b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + b.offsetWidth / 2 }); }); $('.yours').textContent = say('mine', view.language); $('.movie').textContent = say('film', view.language); $('.lift').title = ALL[view.language].call.ring; $('.lift').setAttribute('aria-label', ALL[view.language].call.ring); $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = $('.lift').hidden = !view.sample; draw(); lead(); print().catch(console.error); },
   words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise
@@ -89,13 +96,13 @@ const line = new Line({
   door: ({ url, key }) => { const { shop } = line; door = setTimeout(shut, 60_000); lead(); show.className = 'show'; show.replaceChildren(code(`${url}/owner#${shop.id}.${key ?? shop.key}`, 'Owner')); tell('owner'); },
   trouble: ({ why }) => { if (why === 'no_key') { deaf = true; greet(); input.focus(); } else if (why === 'enough') enough(); else if (why === 'again') tell('again'); else if (why === 'busy' || why === 'ear_lost') tell('wait'); console.warn('Beram:', why); },
 });
-line.language = (navigator.language ?? 'te').slice(0, 2);
+line.language = wish() ?? own.find((x) => x !== 'en') ?? own[0] ?? 'te';
 const mic = new Mic({
   start: (sound) => { line.send({ t: 'talk' }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over' }),
   noise: () => { line.send({ t: 'noise' }); mark('busy', false); if (maybe) { maybe = null; draw(); } }, level: (v) => scene.style.setProperty('--loud', v.toFixed(2)), gone: () => mark('on', false),
   away: () => { mark('on', false); mark('lost', true); }, back: () => { mark('lost', false); mark('on', true); line.send({ t: 'listen' }); },
 });
-async function listen(on) { if (on && deaf) { greet(); input.focus(); } else if (on && full === day()) enough(); else if (on && !mic.open) { mark('full', false); try { await mic.start(); if (!mic.open) return; line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch { mark('on', false); input.focus(); } } else if (!on && mic.wanted) { mic.stop(); for (const m of ['on', 'busy', 'lost']) mark(m, false); } }
+async function listen(on) { if (on && deaf) { greet(); input.focus(); } else if (on && full === day()) enough(); else if (on && !mic.open) { mark('full', false); if (leave?.state === 'prompt') ask(); try { await mic.start(); if (!mic.open) return; refused = false; line.send({ t: 'listen' }); mark('on', true); if (words.classList.contains('mine') && !saying) write(''); } catch (e) { mark('on', false); closed(e); } } else if (!on && mic.wanted) { mic.stop(); for (const m of ['on', 'busy', 'lost']) mark(m, false); } }
 
 // ---------- hands ----------
 /** Who holds the knob for a second gets the code for the owner's page. */
@@ -110,7 +117,8 @@ $('.box').addEventListener('click', (e) => { if (e.target.closest('.wall')) retu
 phone.addEventListener('click', () => { if (phone.classList.contains('done')) return; phone.classList.add('done'); line.send({ t: 'pay' }); setTimeout(() => { phone.classList.remove('up'); setTimeout(() => phone.classList.remove('done'), 600); }, 1500); });
 $('.type').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', text }); input.value = ''; });
 $('.yours').addEventListener('click', (e) => { if (matchMedia('(max-aspect-ratio: 1/1)').matches) location.assign(`/owner#${line.shop.id}.${line.shop.key}`); else if (door) shut(); else line.send({ t: 'door' }); e.preventDefault(); }); // on a phone the owner is already holding it; on the counter the phone has to read the code
-$('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) { view = null; done = null; paper.tear(); line.anew(l); } });
+$('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) speak(l); });
+addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('input, button, a') && !mic.wanted) { e.preventDefault(); voice.wake?.(); listen(true); } }); // a laptop without a touch screen
 
 /** Where things are on the picture of the box: the upper and the lower part of it, and in the lower part the buttons, the light and the slot. */
 const at = await (await fetch('/pictures/box.json')).json(), all = { x: 0, y: 0, w: at.width, h: at.height };

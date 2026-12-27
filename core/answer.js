@@ -15,6 +15,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   const tell = (act, more = {}, own = []) => ({ facts: own, plan: { act, ...more } });
   if (!last) return strange.length && after.settings.answers === 'always' ? tell('strange', { name: strange[0] }) : null;
 
+  if (strange.length && after.settings.answers === 'always' && facts.every((f) => ['want', 'more', 'only', 'worth'].includes(f.do))) { const rest = answer(before, after, entry); return tell('several', { plans: [{ act: 'strange', name: strange[0] }, ...(rest?.plan ? [rest.plan] : [])], name: true }, rest?.facts ?? []); } // "We have no beans, sorry. 85 so far."
   if (last.nod && JSON.stringify(before.talk) === JSON.stringify(after.talk)) return null;
 
   // two thoughts in one sentence get two answers: "Fatima has paid fifty, tomatoes are sold out"
