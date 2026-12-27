@@ -58,6 +58,7 @@ import { say } from '../core/say.js';
 import { bargaining, shelfOf, tidy } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
 import { chat } from './chat.js';
+import { show } from './show.js';
 import { list, paper } from './paper.js';
 import { numberSlip, pressed, screen, slip } from './screen.js';
 import { plan } from './plan.js';
@@ -244,6 +245,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
       case 'pin': if (office) does(async () => { const why = await rooms.pin(id, m.proof, String(m.pin ?? '')); if (why === 'done') { send({ t: 'pin' }); counters.open(id); } else send({ t: 'trouble', why }); }); break;
       case 'touch': if (thin && Number.isFinite(m.x) && Number.isFinite(m.y)) does(async () => { const facts = pressed((await screen(counters.view(room.shop))).keys, m.x, m.y); if (facts) { const r = await counters.press(id, facts, { k, service: mine }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); } if (k) send({ t: 'done', k }); }); break;
       case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;
+      case 'show': if (room.opening.sample && !thin && !room.shop.bill.lines.length) send({ t: 'show', steps: show(room.shop) }); break;
       case 'plan': if (office) planned().catch((e) => { console.error(e.message); send({ t: 'trouble', why: 'unread' }); }); break;
       case 'bring': bring = office && Object.hasOwn(BRING, m.what) && (m.what === 'list' || ['image/jpeg', 'image/png', 'image/webp'].includes(m.type)) ? { what: m.what, type: m.type, parts: [], size: 0 } : null; break;
       case 'brought': { const it = bring; bring = null; if (it?.size) brought(it); else send({ t: 'trouble', why: 'unread' }); break; }

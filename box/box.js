@@ -67,6 +67,22 @@ async function print() {
 const greet = () => { write(deaf ? say('deaf', view.language) : say('hint', view.language)[0], true); if (!deaf) words.append(el('small', '', say('to', view.language))); };
 const write = (text, mine = false, passing = false) => { words.textContent = text; words.classList.toggle('mine', mine); if (!passing) stood = [text, mine]; };
 
+// ---------- before anybody has touched it ----------
+/** The box plays a small purchase, so that nobody has to explain it (server/show.js). The first touch ends it for good. */
+let hands = matchMedia('(prefers-reduced-motion: reduce)').matches, act = 0, soonest = 0;
+const doze = () => { clearTimeout(soonest); if (!hands) soonest = setTimeout(() => { if (view?.sample && !view.bill.lines.length && !mic.wanted && !document.hidden && !door && full !== day()) line.send({ t: 'show' }); else doze(); }, 4000); };
+async function play(steps) {
+  if (hands || act || !steps.length) return; const me = act = Math.random(), pause = (ms) => new Promise((r) => { setTimeout(r, ms); }); words.setAttribute('aria-live', 'off'); mark('shows', true);
+  for (let round = 0; round < 3; round++) {
+    for (const { text, mine, view: then } of steps) { if (act !== me) return; maybe = then; write(text, mine, true); words.append(el('small', '', say('hint')[0])); draw(); if (then.bill.status === 'paid') { const strip = await printed(then); if (act !== me) return; scene.style.setProperty('--bill', paper.print(strip)); await pause(2600); } await pause(1000 + 45 * text.length); }
+    if (act !== me) return; maybe = null; sweep(); greet(); draw(); await pause(8000); if (act === me) mark('shows', true);
+  }
+  if (act === me) curtain();
+}
+const sweep = () => { paper.tear(); scene.style.setProperty('--bill', 0); mark('shows', false); };
+function curtain() { clearTimeout(soonest); if (!act) return; act = 0; maybe = null; sweep(); words.setAttribute('aria-live', 'polite'); greet(); draw(); }
+for (const e of ['pointerdown', 'keydown', 'focusin']) addEventListener(e, () => { hands = true; curtain(); }, { capture: true });
+
 // ---------- the line ----------
 adopt();
 const silent = () => { clearTimeout(quiet); saying = ''; mark('speaks', false); mic.finder?.strict(false); }, tell = (what) => write(say(what), true, true);
@@ -85,13 +101,14 @@ const line = new Line({
   ready: () => { if (mic.open) line.send({ t: 'listen' }); if (scene.classList.contains('lost')) { mark('lost', false); write(...stood); } },
   away: () => { mark('lost', true); mark('busy', false); tell('away'); },
   shop: () => { if (door) { clearTimeout(door); door = 0; } }, // the code on the screen has done its work
-  view: ({ view: next }) => { if (!view && next.sample && wish() && next.language !== wish()) { speak(wish()); return; } const first = !view || view.language !== next.language; if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = say('hint', view.language)[1]; document.querySelectorAll('.tongues button').forEach((b) => { b.classList.toggle('now', b.dataset.l === view.language); if (b.dataset.l === view.language) b.parentNode.scrollTo({ left: b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + b.offsetWidth / 2 }); }); $('.yours').textContent = say('mine', view.language); $('.movie').textContent = say('film', view.language); $('.lift').title = ALL[view.language].call.ring; $('.lift').setAttribute('aria-label', ALL[view.language].call.ring); $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = $('.lift').hidden = !view.sample; draw(); lead(); print().catch(console.error); },
+  view: ({ view: next }) => { if (!view && next.sample && wish() && next.language !== wish()) { speak(wish()); return; } const first = !view || view.language !== next.language; if (first) doze(); else curtain(); if (door && view && next.bill.lines.length !== view.bill.lines.length) { clearTimeout(door); door = 0; } view = next; maybe = null; if (first) { if (!mic.open) greet(); input.placeholder = say('hint', view.language)[1]; document.querySelectorAll('.tongues button').forEach((b) => { b.classList.toggle('now', b.dataset.l === view.language); if (b.dataset.l === view.language) b.parentNode.scrollTo({ left: b.offsetLeft - b.parentNode.offsetLeft - b.parentNode.clientWidth / 2 + b.offsetWidth / 2 }); }); $('.yours').textContent = say('mine', view.language); $('.movie').textContent = say('film', view.language); $('.lift').title = ALL[view.language].call.ring; $('.lift').setAttribute('aria-label', ALL[view.language].call.ring); $('.movie').href = `/film#${view.language}`; } $('.yours').hidden = $('.movie').hidden = $('.lift').hidden = !view.sample; draw(); lead(); print().catch(console.error); },
   words: ({ text, pace }) => { mic.finder?.pace(pace); if (saying) { voice.stop(); line.send({ t: 'quiet' }); silent(); } mark('busy', true); write(text, false, true); },
   maybe: (m) => { maybe = m.view; draw(); },
   heard: ({ text }) => { mark('busy', false); if (text) write(text); else { write(...stood); if (maybe) { maybe = null; draw(); } } }, // it was only a noise
   meant: () => mic.finder?.meant(),
   say: ({ text, language, rate }) => { write(text, true); if (!rate) return; saying = text; tongue = language; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: ({ silent: none }) => { clearTimeout(quiet); if (none && saying) voice.own(saying, tongue, () => { line.send({ t: 'quiet' }); silent(); }); else quiet = setTimeout(silent, voice.left + 200); },
+  show: ({ steps }) => play(steps),
   slip: async (it) => { slip = true; scene.style.setProperty('--bill', paper.print(await firstSlip({ ...it, language: view.language }))); },
   door: ({ url, key }) => { const { shop } = line; door = setTimeout(shut, 60_000); lead(); show.className = 'show'; show.replaceChildren(code(`${url}/owner#${shop.id}.${key ?? shop.key}`, 'Owner')); tell('owner'); },
   trouble: ({ why }) => { if (why === 'no_key') { deaf = true; greet(); input.focus(); } else if (why === 'enough') enough(); else if (why === 'again') tell('again'); else if (why === 'busy' || why === 'ear_lost') tell('wait'); console.warn('Beram:', why); },

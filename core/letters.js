@@ -24,8 +24,11 @@ const blockOf = (code) => Object.values(BLOCKS).find((start) => code >= start &&
 /** Dots under Hindi letters and invisible joiners change nothing. */
 const clean = (word) => word.normalize('NFD').replace(/[\u093c\u09bc\u0a3c\u0a71\u0abc\u0b3c\u200b-\u200d\ufeff]/g, '').normalize('NFC').replace(/’/g, "'").replaceAll('റ്റ', 'ട്ട');
 
+/** What was worked out for a word once is kept: the names of the goods and the everyday words come again and again. */
+const once = (work, most = 20_000) => { const kept = new Map(); return (word) => { let it = kept.get(word); if (it === undefined) { if (kept.size >= most) kept.clear(); kept.set(word, it = work(word)); } return it; }; };
 /** How a word sounds, in Latin letters. The short a at the end is left out: Hindi does not speak it. */
-export function sound(word) {
+export const sound = once(spell);
+function spell(word) {
   let out = '', waiting = false; // a consonant waits for its vowel
   const vowel = (v) => { if (waiting) out += 'a'; out += v; waiting = false; };
   if (/^[a-z'’]+$/i.test(word)) return word.replace(/’/g, "'").toLowerCase().replace(/ee/g, 'ii').replace(/oo/g, 'uu'); // typed in Latin letters
@@ -44,9 +47,9 @@ export function sound(word) {
 }
 
 /** The same without what speech recognition and people who type often mix up: long and short, hard and soft, double. */
-export const loose = (heard) => heard.toLowerCase()
+export const loose = once((heard) => heard.toLowerCase()
   .replace(/w/g, 'v').replace(/z/g, 'j').replace(/f/g, 'p')
-  .replace(/ai(?=.)/g, 'e').replace(/au(?=.)/g, 'o').replace(/uv(?=[aeio])/g, 'u').replace(/([kgcjtdpbs])h/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/(?<=.)a$/, '');
+  .replace(/ai(?=.)/g, 'e').replace(/au(?=.)/g, 'o').replace(/uv(?=[aeio])/g, 'u').replace(/([kgcjtdpbs])h/g, '$1').replace(/([a-z])\1+/g, '$1').replace(/(?<=.)a$/, ''));
 
 /** "దో కిలో ప్యాజ్" -> "दो किलो प्याज": the words of one language, back in its own letters. */
 export function rewrite(text, wanted) {
@@ -67,7 +70,8 @@ export function rewrite(text, wanted) {
 }
 
 /** The alphabet of most of its letters, or null. */
-export function alphabet(text) {
+export const alphabet = once(script);
+function script(text) {
   const count = {};
   for (const letter of text) {
     const code = letter.codePointAt(0), name = Object.keys(BLOCKS).find((k) => code >= BLOCKS[k] && code < BLOCKS[k] + 0x80);
