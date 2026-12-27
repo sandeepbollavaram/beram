@@ -54,8 +54,10 @@ function lead() {
 }
 next.addEventListener('click', () => {
   if (next.dataset.step !== 'owner') { const text = next.querySelector('b').textContent; next.hidden = true; write(text); voice.wake(); line.send({ t: 'text', text }); setTimeout(lead, 4000); return; }
-  led = true; lead(); const to = `/owner?look#${line.shop.id}.${line.shop.key}`; if (matchMedia('(max-aspect-ratio: 1/1)').matches || !open(to, '_blank')) location.assign(to);
+  led = true; lead(); inside();
 });
+/** The other side of the sample shop: nobody has to scan or fill in anything to try it. */
+function inside() { const to = `/owner?look#${line.shop.id}.${line.shop.key}`; if (matchMedia('(max-aspect-ratio: 1/1)').matches || !open(to, '_blank')) location.assign(to); }
 /** The bill comes out in front and hangs over the edge of the counter. The scene moves up to show it. The next customer tears it off. */
 async function print() {
   const b = view.bill, mine = `${b.no} ${b.status}`, up = (mm) => scene.style.setProperty('--bill', mm);
@@ -133,7 +135,7 @@ function finger(at) {
 $('.box').addEventListener('click', (e) => { if (e.target.closest('.wall')) return; if (held < 0) { held = 0; return; } if (door) { shut(); return; } if (finger(e.target)) return; if (e.target.closest('.mute')) listen(!mic.wanted); else if (e.target.closest('.knob') && mic.open) { mic.finder?.anybody(); line.send({ t: 'press', facts: [{ do: 'next' }] }); } else listen(true); });
 phone.addEventListener('click', () => { if (phone.classList.contains('done')) return; phone.classList.add('done'); line.send({ t: 'pay' }); setTimeout(() => { phone.classList.remove('up'); setTimeout(() => phone.classList.remove('done'), 600); }, 1500); });
 $('.type').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', text }); input.value = ''; });
-$('.yours').addEventListener('click', (e) => { if (matchMedia('(max-aspect-ratio: 1/1)').matches) location.assign(`/owner#${line.shop.id}.${line.shop.key}`); else if (door) shut(); else line.send({ t: 'door' }); e.preventDefault(); }); // on a phone the owner is already holding it; on the counter the phone has to read the code
+$('.yours').addEventListener('click', (e) => { if (view?.sample) { inside(); return; } if (matchMedia('(max-aspect-ratio: 1/1)').matches) location.assign(`/owner#${line.shop.id}.${line.shop.key}`); else if (door) shut(); else line.send({ t: 'door' }); e.preventDefault(); }); // on a phone the owner is already holding it; on the counter the phone has to read the code
 $('.tongues').addEventListener('click', (e) => { const l = e.target.dataset.l; if (l) speak(l); });
 addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('input, button, a') && !mic.wanted) { e.preventDefault(); voice.wake?.(); listen(true); } }); // a laptop without a touch screen
 

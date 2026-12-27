@@ -25,7 +25,7 @@ function draw() {
   const { day: { bills }, goods, book, language } = books, first = !prices.size; W = WORDS[language]; document.documentElement.lang = language; $('.sign h1').textContent = books.name; if (!books.sample && !shutter.classList.contains('up')) mark('closed', false); input.placeholder = books.helper ? ALL[language].box.hint[1] : W.hint;
   for (const [s, k] of [['.day', 'day'], ['.goods', 'goods'], ['.book', 'book'], ['.back', 'back']]) $(`${s} h2`).textContent = W[k];
 
-  mark('helper', Boolean(books.helper));
+  mark('helper', Boolean(books.helper)); $('footer .knob').dataset.say = W.tell; $('.own').hidden = !books.sample; $('.own').textContent = W.own;
   const sum = (list) => list.reduce((a, b) => a + b.total, 0), most = Math.max(100, ...bills.map((b) => b.total)), given = Math.round(bills.flatMap((b) => b.lines).reduce((a, l) => a + Math.max(0, l.first - l.price) * l.qty, 0) + bills.reduce((a, b) => a + b.off, 0));
   $('.day .sum').replaceChildren(...small(sum(bills))); $('.ways').replaceChildren(...['cash', 'phone', 'book'].map((how) => { const e = el('span', '', `${{ cash: W.cash, phone: W.phone, book: W.owed }[how]} ${rupees(sum(bills.filter((b) => b.how === how)))}`); e.dataset.how = how; return e; }));
   const wire = $('.wire'), old = wire.children.length; for (const b of bills.slice(old)) { const s = tap(el('button', 'slip', rupees(b.total)), () => bill(b)); s.dataset.how = b.how; s.style.setProperty('--h', 40 + 130 * Math.sqrt(b.total / most)); s.style.setProperty('--turn', `${steady(`${b.no}${b.total}`) * 5}deg`); wire.append(s); } if (bills.length < old) wire.replaceChildren(); if (bills.length !== old) wire.scrollLeft = 1e6; wire.hidden = !bills.length;
@@ -175,6 +175,9 @@ const line = new Line({
 }, { owner: true });
 line.language = (navigator.language ?? 'te').slice(0, 2); if (!books && WORDS[line.language]) { W = WORDS[line.language]; document.documentElement.lang = line.language; }
 const mic = new Mic({ start: (sound) => { line.send({ t: 'talk' }); line.sound(sound); }, more: (sound) => line.sound(sound), end: () => line.send({ t: 'over', by: 'owner' }), noise: () => line.send({ t: 'noise' }), gone: () => mark('on', false), away: () => mark('on', false), back: () => { mark('on', true); line.send({ t: 'listen' }); } });
-$('.knob').addEventListener('click', async () => { if (mic.wanted) { mic.stop(); mark('on', false); write(''); return; } try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); write(W.hint, true); } catch { input.focus(); } });
+$('.knob').addEventListener('click', async () => { if (mic.wanted) { mic.stop(); mark('on', false); write(''); return; } try { await mic.start(); line.send({ t: 'listen' }); mark('on', true); write(W.hint, true); } catch (e) { mark('on', false); refusedMic = true; clearTimeout(told); write(ALL[books?.language ?? line.language]?.box.mic[e?.name === 'NotFoundError' ? 2 : 0] ?? '', true); } });
+/** The browser has kept the microphone shut, and now it is open: go on. */
+let refusedMic = false; navigator.permissions?.query?.({ name: 'microphone' }).then((p) => { p.onchange = () => { if (p.state === 'granted' && refusedMic && !mic.wanted) { refusedMic = false; $('.knob').click(); } }; }).catch(() => {});
+$('.own').addEventListener('click', () => { close(); scrollTo({ top: 0, behavior: 'smooth' }); board.focus(); });
 $('.next').addEventListener('click', (e) => { e.currentTarget.hidden = true; voice.wake(); write(W.try); line.send({ t: 'text', by: 'owner', text: W.try }); });
 $('footer form').addEventListener('submit', (e) => { e.preventDefault(); const text = input.value.trim(); if (text) line.send({ t: 'text', by: 'owner', text }); input.value = ''; });

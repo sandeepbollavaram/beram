@@ -84,3 +84,7 @@ dialog { width: min(100vw, 520px); max-width: none; max-height: 86dvh; margin: a
 }
 /* the smallest phones */
 @media (max-width: 375px) { .more { grid-template-columns: minmax(0, 1fr) 42px 60px 42px; font-size: 15px; line-height: 1.25; } }
+/* "Say it" stands on the brass itself, so that nobody has to guess what the button is for. The way to a shop of one's own is on top, not behind the box. */
+.knob { position: relative; } .knob::after { content: attr(data-say); position: absolute; left: 50%; top: calc(100% - 13px); transform: translateX(-50%); padding: 1px 9px 2px; border-radius: 9px; background: var(--sun); color: #13213b; font-size: 13px; font-weight: 700; line-height: 1.35; white-space: nowrap; } .on .knob::after { visibility: hidden; }
+.own { justify-self: start; margin-top: 14px; padding: 9px 18px 10px; border-radius: 9px; border: 2px solid var(--sun); color: var(--sun); font-weight: 700; font-size: 17px; line-height: 1.2; } .own[hidden] { display: none; }
+body:not(.on) footer:has(.words:not(:empty)) .next { visibility: hidden; }
