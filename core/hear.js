@@ -500,6 +500,8 @@ export function bareName(name) {
   for (const [end, own] of Object.entries(of)) { const bare = name.slice(0, -end.length); if (name.endsWith(end) && bare.length > 2 && !/[\u094d\u09cd\u0a4d\u0acd\u0b4d\u0d4d]$/.test(bare)) return bare + own; } // મીના is a name, no મી
   return name;
 }
+/** "How much is it?" */
+export const asks = (text, index) => /[?？]/.test(text) || pieces(split(text).words, index).some((p) => !p.guess && (p.is?.has('ask') || p.is?.has('many')));
 /** A word that nobody knows, or one that only resembles a known word: రాధ is a name, రాదు is "no". */
 const perhapsName = (p) => p.k === 'unknown' || Boolean(p.guess);
 const kindsOnly = (p, kind) => p.kinds?.size > 0 && !p.is?.size && [...p.kinds].every((k) => k === kind);

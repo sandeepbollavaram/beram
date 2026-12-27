@@ -18,3 +18,6 @@ test('neither when the language model hangs it on the last one', async () => {
 });
 test('one thing that the shop does not have, and nothing else: it says so', async () => { const s = await stall('te'); assert.match(await s.say('బీన్స్ కేజీ'), /బీన్స్/); assert.equal(lines(s), ''); });
 test('a closed microphone is explained in every language', () => { for (const [l, w] of Object.entries(ALL)) { assert.equal(w.box.mic.length, 3, l); for (const text of w.box.mic) assert.ok(text.length > 8 && text.length < 60, `${l} ${text}`); } });
+test('the sum is said once, and again when somebody asks, and nobody pays by saying "like that"', async () => {
+  const s = await stall('te'); await s.say('టమాటా కేజీ'); assert.match(await s.say('అంతే, బిల్లు చూపించండి'), /40/); assert.equal(await s.say('ఇది స్కాన్ చేస్తే బిల్లు వస్తుంది'), null); assert.match(await s.say('మొత్తం ఎంత?'), /40/); assert.equal(await s.say('అట్లా'), null); assert.equal(s.bill().status, 'paying');
+});

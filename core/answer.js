@@ -3,6 +3,7 @@
 // and a plan of what to say. It never goes below the lowest price the owner allows.
 
 import { amount, sum, total } from './bill.js';
+import { asks } from './hear.js';
 import { buying, shelfOf } from './shop.js';
 
 const NOTED = new Set(['back', 'tell', 'tag', 'stock', 'out', 'floor', 'person', 'new', 'sacks', 'private']); // what an owner says and Beram only confirms
@@ -15,7 +16,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   const tell = (act, more = {}, own = []) => ({ facts: own, plan: { act, ...more } });
   if (!last) return strange.length && after.settings.answers === 'always' ? tell('strange', { name: strange[0] }) : null;
 
-  if (strange.length && after.settings.answers === 'always' && facts.every((f) => ['want', 'more', 'only', 'worth'].includes(f.do))) { const rest = answer(before, after, entry); return tell('several', { plans: [{ act: 'strange', name: strange[0] }, ...(rest?.plan ? [rest.plan] : [])], name: true }, rest?.facts ?? []); } // "We have no beans, sorry. 85 so far."
+  if (strange.length && after.settings.answers === 'always' && facts.every((f) => ['want', 'more', 'only', 'worth'].includes(f.do))) { const rest = answer(before, after, entry); return tell('several', { plans: [{ act: 'strange', name: strange.length > 1 ? strange.slice(0, 3) : strange[0] }, ...(rest?.plan ? [rest.plan] : [])], name: true }, rest?.facts ?? []); } // "We have no beans, sorry. 85 so far."
   if (last.nod && JSON.stringify(before.talk) === JSON.stringify(after.talk)) return null;
 
   // two thoughts in one sentence get two answers: "Fatima has paid fifty, tomatoes are sold out"
@@ -56,6 +57,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   const id = after.topic, g = good(id), t = after.talk[id], did = (kind) => facts.some((f) => f.do === kind);
   const wishes = [...new Set(facts.filter((f) => f.do === 'price' && f.by === 'customer' && after.talk[f.good]?.open).map((f) => f.good))]; // "tomatoes for thirty and a kilo of potatoes": every wish gets an answer, wherever it stands
   if (wishes.length && (wishes.length > 1 || wishes[0] !== id)) { const all = wishes.map((w) => bargain(w, good(w), after.talk[w], line(w), false)); return { facts: all.flatMap((a, i) => (a.facts[0].do === 'refuse' ? [{ do: 'price', good: wishes[i], rupees: a.plan.price, by: 'shop' }] : a.facts)), plan: all.at(-1).plan }; }
+  if (did('code') && before.bill.status === 'paying' && total(before.bill) === total(bill) && entry.said && !asks(entry.said, shelfOf(after).index)) return null; // the sum has been said and the code is there: it is not said again at every word
   if (did('code') || (last.do === 'no' && bill.status === 'paying')) return bill.lines.length ? tell('total', { sum: total(bill) }) : null;
   if (did('round') && bill.ask) {
     const least = bill.lines.reduce((all, l) => all + Math.min(amount(l), Math.round(l.qty * lowest(good(l.good)))), 0);

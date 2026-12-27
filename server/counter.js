@@ -67,9 +67,10 @@ export function counters({ rooms, state = null }) {
       const { after, plan, saved } = await write(id, (now) => ({ said: text, by, ...(hand && { hand }), ...(k && { k }), facts: office ? meant.facts : strict(now, meant.facts, by), ...(meant.strange.length && { strange: meant.strange }) }));
       if (service && after.goods.length > shop.goods.length) christen(id, after.goods.at(-1), service).catch(console.error);
       const did = meant.facts.some((f) => !f.nod);
-      if (!plan) return { text: null, language, did, saved };
+      const adds = meant.facts.every((f) => ['want', 'more', 'worth'].includes(f.do)) ? meant.facts.length : 0, missing = after.settings.answers === 'always' ? meant.strange : [];
+      if (!plan) return { text: null, language, did, saved, adds, missing };
       const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn);
-      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, own: named(plan), did, saved };
+      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, own: named(plan), did, saved, adds, missing };
     },
     /** A button, or the owner's page. */
     async press(id, facts, { by = null, k = null, service = null, proved = false, hand = null } = {}) {
@@ -104,7 +105,7 @@ export function counters({ rooms, state = null }) {
         if (!part) continue;
         const list = pieces(split(part).words, shelfOf(shop).index), rules = understand(shop, part);
         if (['number', 'loose'].includes(list.at(-1)?.k) || rules.share < 1 || !rules.sure || paid(part, shop)) continue;
-        const facts = rules.facts.filter((f) => ['want', 'more', 'only', 'worth', 'price', 'code', 'ask'].includes(f.do)); if (!facts.length) continue;
+        const facts = rules.facts.filter((f) => ['want', 'more', 'only', 'worth', 'price', 'ask'].includes(f.do)); if (!facts.length) continue; // no payment code yet: "that's all" is also said while people only explain something
         const then = view(apply(shop, { n: shop.n + 0.5, at: 0, facts })), now = new Map(shop.bill.lines.map((l) => [l.good, l]));
         for (const l of then.bill.lines) { const old = now.get(l.good); if (!old || old.qty !== l.qty || old.price !== l.price) l.pencil = true; }
         return { view: then };

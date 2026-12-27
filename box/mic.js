@@ -34,7 +34,7 @@ export class Finder {
   meant() { if (this.top !== null) this.near = this.near === null ? this.top : this.near + (this.top - this.near) * (this.top > this.near ? 0.5 : 0.15); }
   /** Somebody has touched the box: whoever speaks now is the right one, however softly. */
   anybody() { this.near = null; }
-  /** While Beram speaks only a clearly louder voice counts. */
+  /** While Beram speaks only a clearly louder voice counts, and the ear learns nothing about the room: in a real shop it had taken a customer who went on with her list for the noise of the street, and was deaf for her afterwards. */
   strict(on) { this.firm = on ? 7 : 0; }
 
   /** Where did this voice begin? Back over softer syllables and a short breath, as long as somebody speaks about as loud. */
@@ -56,7 +56,7 @@ export class Finder {
     let whole = 0; const parts = [0, 0, 0];
     for (const x of frame) { const y = this.clean(x); whole += y * y; this.bands.forEach((b, i) => { parts[i] += b.pass(y) ** 2; }); }
     const loud = loudness(whole), now = parts.map(loudness);
-    const over = this.bands.map((b, i) => { b.room ??= Math.min(now[i], -44); b.room += (now[i] - b.room) * (now[i] < b.room ? 0.12 : this.speaking ? 0.0002 : 0.012); return now[i] - Math.max(b.room, -68); }).sort((a, b) => b - a);
+    const over = this.bands.map((b, i) => { b.room ??= Math.min(now[i], -44); b.room += (now[i] - b.room) * (now[i] < b.room ? 0.12 : this.speaking || this.firm ? 0.0002 : 0.012); return now[i] - Math.max(b.room, -68); }).sort((a, b) => b - a);
     this.peak = Math.max(this.peak - 0.05, loud);
     const least = Math.max(-58 + this.firm, this.usual + this.above + (this.speaking ? 0 : 2) + this.firm, this.near === null ? -99 : this.near - (this.speaking ? this.hold : this.far) + this.firm / 2);
     const voice = loud > least && (over[0] + over[1]) / 2 > (this.speaking ? this.stay : this.rise) + this.firm && !(this.speaking && loud < this.peak - this.depth);
@@ -64,7 +64,7 @@ export class Finder {
 
     this.kept.push(frame); this.louds.push(loud); if (this.kept.length > this.back + 8) { this.kept.shift(); this.louds.shift(); }
     if (!this.speaking) {
-      if (this.louds.length > this.lead + 8) this.usual += this.louds.at(-this.lead - 9) > this.usual ? 0.2 : -0.05; // four of five moments of the room are softer than this
+      if (this.louds.length > this.lead + 8 && !this.firm) this.usual += this.louds.at(-this.lead - 9) > this.usual ? 0.2 : -0.05; // four of five moments of the room are softer than this
       this.hits.push(voice); if (this.hits.length > 8) this.hits.shift();
       const before = this.louds.slice(-24, -8);
       if (this.hits.filter(Boolean).length >= 5 && Math.max(...this.louds.slice(-8)) - Math.min(...before) >= this.jump) { const from = this.first(); this.speaking = true; this.voiced = 5; this.on.start(join(this.kept.slice(from))); }

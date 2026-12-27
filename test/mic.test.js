@@ -44,3 +44,8 @@ test('somebody who stands further away is talking to somebody else', () => {
 test('while Beram speaks only a loud voice counts', () => {
   const soft = join(silence(2000), voice(900, 0.008), silence(1500)); assert.equal(listen(soft).length, 1); assert.equal(listen(soft, (f, when) => { if (when === 'begin') f.strict(true); }).length, 0);
 });
+test('a customer who goes on while Beram speaks is not taken for the noise of the room', () => {
+  const sound = join(silence(3000), voice(1500, 0.1), silence(700), mix(voice(4500, 0.05), join(silence(125), voice(4375, 0.05))), voice(1500, 0.05), silence(1500)); /* the customer, and Beram's own voice in between */ let now = 0, late = -99; const turns = [], f = new Finder({ start: () => turns.push(now), more() {}, end: () => f.meant(), noise() {} });
+  for (let i = 0; i < sound.length; i += 512) { now = (i / RATE) * 1000; const firm = now > 5000 && now < 9500; f.strict(firm); f.push(sound.subarray(i, i + 512)); if (firm) late = Math.max(late, f.usual); }
+  assert.ok(turns.some((x) => x > 9000), 'and hears the customer afterwards'); assert.ok(late < -45, `after four seconds the ear thinks the room is as loud as ${late.toFixed(0)}`);
+});

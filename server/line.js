@@ -66,6 +66,7 @@ import { VOICE_RATE } from './sarvam.js';
 
 const BY = new Set(['owner', 'customer']);
 const STILL = 900; // others talk on in the background, but at the counter no new word has come: the sentence is over
+const LISTING = 1100; // whoever is counting up what they need goes on after a breath. The bill grows at once, only Beram's voice waits
 const BREATH = 1200; // "two kilos …" "… of tomatoes"
 const LATELY = 60_000; // what was said longer ago has nothing to do with this sentence
 const TALK = 300_000; // so long a talk is remembered
@@ -83,7 +84,7 @@ const PRESS = new Set(['confirm', 'stop', 'undo', 'next', 'code', 'paid', 'book'
  */
 export function session(line, { rooms, counters, service = null, sample, claim = null, door = null, limits = {}, only = null, spoken = { get: () => null, keep() {} }, report = () => {}, clock = Date.now, remember = () => {}, resume = null }) {
   let bring = null, planning = false, id = null, room = null, mine = null, ear = null, office = false, helping = false, knocking = null, used = clock(), turn = null, last = null, saying = { text: '', until: 0, stop: () => {} }, cut = null, work = Promise.resolve();
-  const waiting = [], said = [], talk = []; // turns whose sentence has not come yet; what was said lately; and the same with Beram's own answers, see chat.js
+  const unsaid = [], waiting = [], said = [], talk = []; // turns whose sentence has not come yet; what was said lately; and the same with Beram's own answers, see chat.js
   let thin = false, was = null, drawing = Promise.resolve(), shows = '';
   /** A thin box: every view becomes a picture, and a bill that has just been closed becomes a strip of paper. One after the other. */
   const draws = (message) => { drawing = drawing.then(async () => {
@@ -177,10 +178,13 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (!t.typed && last && t.at - last.ended < (limits.breath ?? BREATH) && last.numbers && !last.goods && goods && !numbers) { if (last.changed) await counters.press(id, [{ do: 'undo' }], { hand: hand() }); text = `${last.text} ${text}`; } // one sentence, with a breath in between
     const n = room.shop.n, shown = own(text); send({ t: 'heard', text: shown, ms: clock() - t.ended }); others({ t: 'heard', text: shown });
     const reply = await counters.sentence(id, text, { by: t.by, k: t.k, before: said, shop: room.shop, service: helper, office, hand: hand() });
-    last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms()); remembered('counter', shown);
+    const listing = reply.adds && !t.typed && (reply.adds > 1 || (last?.adds && t.at - last.ended < 5000)); last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n, adds: reply.adds }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms()); remembered('counter', shown);
     if (reply.saved && t.k) send({ t: 'done', k: t.k }); // what is not on the disk yet stays with the device as well
     if (reply.did && !t.typed) send({ t: 'meant' });
-    if (reply.text && !(t.ago > STALE)) speak(reply.text, reply.language, /\s/.test(text.trim()) ? 0 : 650, reply.own); else if (!reply.did && cut) repeat(); else if (!reply.did && t.by !== 'owner') gossip(reply.language, t).catch((e) => console.error(e.message)); if (reply.text || reply.did) cut = null; // after a single word people mostly go on: "all right … two kilos"
+    if (reply.text && !(t.ago > STALE)) { // what the shop does not have is told in any case, if not now, then with the next answer
+      const names = unsaid.filter((x) => !reply.missing.includes(x)), all = [...names, ...reply.missing], whole = names.length ? `${say({ act: 'strange', name: names }, reply.language)} ${reply.text}` : reply.text;
+      unsaid.push(...reply.missing.filter((x) => !unsaid.includes(x))); speak(whole, reply.language, listing ? limits.listing ?? LISTING : /\s/.test(text.trim()) ? 0 : 650, reply.own || names.length > 0).then((told) => { if (told !== false) for (const x of all) if (unsaid.includes(x)) unsaid.splice(unsaid.indexOf(x), 1); }).catch((e) => console.error(e.message));
+    } else if (!reply.did && cut) repeat(); else if (!reply.did && t.by !== 'owner') gossip(reply.language, t).catch((e) => console.error(e.message)); if (reply.text || reply.did) cut = null; // after a single word people mostly go on: "all right … two kilos"
   }
   /** It was not about the bill. Perhaps somebody has greeted the shop, or asked something that a shopkeeper would answer. */
   async function gossip(language, t) {
@@ -189,9 +193,9 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   }
   /** own: somebody's name is in it, so nobody else may have the sound of it. */
   async function speak(text, language, pause, own = false, repeated = false, passing = false) {
-    if (!room.shop.settings.voice) { send({ t: 'say', text }); return; }
+    if (!room.shop.settings.voice) { send({ t: 'say', text }); return true; }
     saying.stop(); let on = true; const now = saying = { text: '', until: 0, stop: () => { on = false; }, again: repeated ? null : { text, language, own } }, key = `${language} ${text}`, known = Promise.resolve(spoken.get(key, own)).catch(() => null), kept = [];
-    await new Promise((r) => { setTimeout(r, pause); }); const old = await known; if (!on || (pause && (turn || waiting.length))) return;
+    await new Promise((r) => { setTimeout(r, pause); }); const old = await known; if (!on || (pause && (turn || waiting.length))) return false;
     remembered('Beram', text, passing); now.text = text; now.until = clock() + 1500; send({ t: 'say', text, language: LANGUAGES[language].speech, rate: VOICE_RATE });
     let begun = 0, long = 0;
     try {
@@ -199,7 +203,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
       if (on && !old) spoken.keep(key, kept, own);
     } catch (e) { console.error(e.message); }
     if (on && !begun) now.until = clock() + 90 * text.length; // the device speaks for itself: do not listen to it
-    send({ t: 'said', ...(on && !begun && { silent: true }) });
+    send({ t: 'said', ...(on && !begun && { silent: true }) }); return true;
   }
 
   /** The box has found its owner: every device gets its new key, the box says hello and prints the number of the shop. */
