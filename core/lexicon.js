@@ -160,7 +160,7 @@ function fits(spoken, name, own, ENDINGS) {
   if (stem.length > 3 && spoken.startsWith(stem) && (ENDINGS.has(bare) || ENDINGS.has(end))) return 0;
   if (stem.length === 3 && spoken.startsWith(stem) && (/^[aeiou]?$/.test(end) || own.has(end) || (bare && own.has(bare)))) return 0; // Kiran is not खीरा with an ending
   if (stem.length === 2 && name.length === 3 && spoken.startsWith(name) && spoken.length > 3 && own.has(spoken.slice(3))) return 0; // আলুর: of the potato
-  const long = name.replace(/kay$/, '').length, most = long >= 8 ? 2 : long >= 5 ? 1 : 0;
+  const long = name.replace(/kay$/, '').length, most = long >= 8 ? 2 : long >= 6 ? 1 : 0; // કરે is "does", করব "will do", and neither is a bitter gourd
   return most && spoken[0] === name[0] && distance(spoken, name, most) <= most ? 1 : null;
 }
 /** How many letters differ, or more than `most`. */
@@ -175,7 +175,11 @@ export function distance(a, b, most) {
   return row[b.length];
 }
 /** The product that begins at word `at`: by its name, by the last word of its name, or by something close to it. Two that fit are both returned: "apples" -> which ones? */
-export function goodAt(words, at, index) {
+export function goodAt(words, at, index) { // the same three words are looked up many times while a sentence is understood
+  const seen = index.seen ??= new Map(), key = words.slice(at, at + 3).join(' '); let found = seen.get(key); if (found === undefined) { if (seen.size > 4000) seen.clear(); seen.set(key, found = seek(words, at, index)); }
+  return found && { ...found, ids: [...found.ids] };
+}
+function seek(words, at, index) {
   const said = words.slice(at, at + 3).map((w) => loose(sound(/[\u0980-\u09ff]{3}ও$/u.test(w) && !meanings(w, index.at).length ? w.slice(0, -1) : w))), /* লেবুও: lemons too */ mine = apart(words[at]), harder = mine ? [] : said.map(harden), may = (name) => (mine ? name.letters === mine || LOANS.has(name.letters) : !OWN_ONLY.has(name.letters));
   const own = alphabet(words[at]); // गुड़ is jaggery in Hindi letters, whatever గుడ్డు is in Telugu
   for (const [slack, part, hard] of [[0, false, false], [0, true, false], [1, false, false], [0, false, true]]) {
@@ -184,7 +188,7 @@ export function goodAt(words, at, index) {
       if (best && name.size < best.size) break; if (!may(name) || (mine && hard)) continue;
       if (name.size > said.length || Boolean(name.part) !== part || Boolean(name.hard) !== hard) continue;
       const marks = name.words.map((w, i) => (mine && name.letters !== mine ? (said[i] === w ? 0 : null) : fits((hard ? harder : said)[i], w, name.own, name.ends))); // a borrowed name fits exactly or not at all: ബിന്ദു is a woman, no भिंडी
-      if (marks.some((m) => m === null || m > slack)) continue;
+      if (marks.some((m) => m === null || m > slack)) continue; if (slack && name.letters !== own && name.words.join('').length < 7) continue; // காலைல is "in the morning", and only almost करेला: a short name in other letters has to fit
       if ((slack || hard) && meanings(words[at], index.at).length) continue; // a word that means something else is not misheard goods
       if (!best) best = { ids: [name.id], size: name.size, guess: slack > 0 || hard, same: name.full.every((w, i) => sound(words[at + i]) === w), mine: new Set() }; else if (!best.ids.includes(name.id)) best.ids.push(name.id); if (name.letters === own) best.mine.add(name.id);
     }

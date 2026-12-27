@@ -70,7 +70,7 @@ const YOUNG = { ml, gu, bn, pa, od, mr };
 Object.assign(TALK, YOUNG);
 
 /** What an owner may bring that the shop did not have. */
-const FRESH = [['కాశ్మీరీ యాపిల్', 'कश्मीरी सेब', 'காஷ்மீர் ஆப்பிள்', 'kashmiri apple', 'ಕಾಶ್ಮೀರಿ ಸೇಬು'], ['ద్రాక్ష', 'अंगूर', 'திராட்சை', 'grapes', 'ದ್ರಾಕ್ಷಿ'], ['బొప్పాయి', 'पपीता', 'பப்பாளி', 'papaya', 'ಪಪ್ಪಾಯಿ'], ['కాకరకాయ', 'करेला', 'பாகற்காய்', 'bitter gourd', 'ಹಾಗಲಕಾಯಿ'], ['బీట్‌రూట్', 'चुकंदर', 'பீட்ரூட்', 'beetroot', 'ಬೀಟ್ರೂಟ್'], ['అల్లం', 'अदरक', 'இஞ்சி', 'ginger', 'ಶುಂಠಿ']];
+const FRESH = [['కాశ్మీరీ యాపిల్', 'कश्मीरी सेब', 'காஷ்மீர் ஆப்பிள்', 'kashmiri apple', 'ಕಾಶ್ಮೀರಿ ಸೇಬು'], ['ద్రాక్ష', 'अंगूर', 'திராட்சை', 'grapes', 'ದ್ರಾಕ್ಷಿ'], ['బొప్పాయి', 'पपीता', 'பப்பாளி', 'papaya', 'ಪಪ್ಪಾಯಿ'], ['గుమ్మడికాయ', 'कद्दू', 'பூசணிக்காய்', 'pumpkin', 'ಕುಂಬಳಕಾಯಿ'], ['పుట్టగొడుగు', 'मशरूम', 'காளான்', 'mushroom', 'ಅಣಬೆ'], ['దానిమ్మ', 'अनार', 'மாதுளை', 'pomegranate', 'ದಾಳಿಂಬೆ']];
 
 /** A morning at the counter: some customers, and the owner in between. -> { language, steps: [{ said, by, truth }] } */
 export function morning(seed, shelf, { customers = 2, only = null } = {}) {

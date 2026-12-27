@@ -139,9 +139,9 @@ test('the owner sees the books, and what is said there is for the shop, not for 
   say('సరే 2 కిలోలు'); await until(() => p.bill()?.length); say('క్యాష్ ఇచ్చాడు'); const { bills } = (await until(() => all.at(-1).day.bills.length && all.at(-1))).day; assert.equal(bills[0].lines[0].first, 40); assert.ok(bills[0].lines[0].said.includes('30కి ఇస్తారా?')); owner.send({ t: 'open', name: 'Mine', language: 'te' }); await wait(100); assert.equal(owner.shop.id, p.line.shop.id, 'without a disk there is no shop of one\'s own'); owner.close();
 });
 test('while somebody counts up what they need, the bill grows and Beram waits; what it does not have is told at the end', async () => {
-  const s = await pretend({ says: ['టమాటా కేజీ, బీన్స్ కేజీ, బంగాళాదుంప కేజీ.', 'ఉల్లిపాయ కేజీ, క్యారెట్ కేజీ.'] }), p = await phone(await start(track(app({ service: s.service })))), told = () => p.all.filter((m) => m.t === 'say').map((m) => m.text);
+  const s = await pretend({ says: ['టమాటా కేజీ, పుట్టగొడుగులు కేజీ, బంగాళాదుంప కేజీ.', 'ఉల్లిపాయ కేజీ, క్యారెట్ కేజీ.'] }), p = await phone(await start(track(app({ service: s.service })))), told = () => p.all.filter((m) => m.t === 'say').map((m) => m.text);
   p.talk(); await until(() => p.bill()?.length === 2); assert.deepEqual(told(), []); await wait(300); p.talk(); await until(() => p.bill()?.length === 4); await until(() => told().length); await wait(200);
-  assert.equal(told().length, 1); assert.match(told()[0], /బీన్స్.*160/); // 40 + 30 + 35 + 55, said once
+  assert.equal(told().length, 1); assert.match(told()[0], /పుట్టగొడుగులు.*160/); // 40 + 30 + 35 + 55, said once
 });
 test('a single thing is answered at once', async () => {
   const s = await pretend({ says: ['టమాటా కేజీ ఇవ్వండి.'] }), p = await phone(await start(track(app({ service: s.service })))); p.talk(); await until(() => p.bill()?.length === 1); const at = Date.now(); await until(() => p.all.some((m) => m.t === 'say')); assert.ok(Date.now() - at < 700);

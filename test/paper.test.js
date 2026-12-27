@@ -12,7 +12,7 @@ const is = (line, good, qty, unit) => { const r = row(line, shop); assert.deepEq
 
 test('rows of a bill become goods of the shop, in any language', () => {
   is({ name: 'Onion (big)', quantity: 50, unit: 'kg' }, 'onion', 50, 'kg'); is({ name: 'ఉల్లిగడ్డ', quantity: 20, unit: 'కిలో' }, 'onion', 20, 'kg'); is({ name: 'Ladies Finger', quantity: 500, unit: 'g' }, 'okra', 0.5, 'kg'); is({ name: 'भिंडी', quantity: 5, unit: 'Kg.' }, 'okra', 5, 'kg');
-  is({ name: 'నిమ్మకాయ', quantity: 100 }, 'lemon', 100, 'piece'); is({ name: 'Lemon', quantity: 5, unit: 'dozen' }, 'lemon', 60, 'piece'); is({ name: 'Beans', quantity: 8, unit: 'kg' }, null, 8, 'kg');
+  is({ name: 'నిమ్మకాయ', quantity: 100 }, 'lemon', 100, 'piece'); is({ name: 'Lemon', quantity: 5, unit: 'dozen' }, 'lemon', 60, 'piece'); is({ name: 'Mushrooms', quantity: 8, unit: 'kg' }, null, 8, 'kg'); is({ name: 'Beans', quantity: 8, unit: 'kg' }, 'beans', 8, 'kg');
 });
 test('bags count when somebody knows what is in one', () => { is({ name: 'Onion', quantity: 2, unit: 'bag', pack: 50 }, 'onion', 100, 'kg'); is({ name: 'Potato 40 kg', quantity: 3, unit: 'bag' }, 'potato', 120, 'kg'); is({ name: 'Onion', quantity: 2, unit: 'bag' }, 'onion', null, 'kg'); is({ name: 'Tomato', quantity: 3, unit: 'bunch' }, 'tomato', null, 'kg'); });
 test('what the owner has paid is shown, and never becomes the price of the shop', () => { const r = row({ name: 'Tomato', quantity: 25, unit: 'kg', rate: 24 }, shop); assert.equal(r.cost, 600); assert.ok(!('price' in r) && !('rupees' in r)); });

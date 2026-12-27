@@ -204,7 +204,7 @@ buying | రెండు డజన్ల అరటిపండ్లు, ఒక 
 buying | టమాటా మూడు కిలోలు చేద్దాం | want tomato 3 | only tomato 3
 buying | అన్నట్టు, ఉల్లిపాయ ఇంకో రెండు కిలోలు | more onion 2 | want onion 3
 buying | ఆ ఉల్లిపాయ తీసేయండి, ఇంట్లో ఉన్నాయి | drop onion
-buying | కాకరకాయ ఉందా అన్నా? | -
+buying | కాకరకాయ ఉందా అన్నా? | ask bittergourd | -
 buying | ఇంక చాలు, బిల్ వేసేయ్ | code
 paying | వంద రూపాయలిస్తా, సరిపెట్టుకో | round 100
 paying | ఫోన్‌లో కొట్టేశాను చూడండి | paid phone
