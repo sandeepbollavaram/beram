@@ -23,6 +23,8 @@ const PLEASE = /^(?:ନା|না|ਨਾ|ના)$/u, ASKS = /(?:ନ୍ତୁ|ଦ
 const I_GIVE = /^(?:ఇస్తాను|ఇస్తా|ఇస్తాం|दूँगा|दूंगा|दूँगी|दूंगी|देंगे|தரேன்|தர்றேன்|குடுக்கிறேன்|குடுக்குறேன்|ಕೊಡ್ತೀನಿ|ಕೊಡ್ತೇನೆ|ಕೊಡುತ್ತೇನೆ|തരാം|देतो|देते|देईन|આપીશ|આપું|দেব|দেবো|দিচ্ছি|ਦੇਵਾਂਗਾ|ਦੇਵਾਂਗੀ|ਦਿਆਂਗਾ|ਦਿਆਂਗੀ|ଦେବି|ଦେଉଛି)$/u;
 /** "I take two rupees off", says the shop. "Take two rupees off", says the customer. */
 const I_CUT = /తగ్గిస్తా|कर दूँगा|कर दूंगा|कर दूँगी|कर दूंगी|कम करता|कम करती|குறைச்சுக்கறேன்|குறைச்சுக்குறேன்|குறைக்கிறேன்|குறைக்குறேன்|ಮಾಡ್ತೀನಿ|ಮಾಡ್ತೇನೆ|ಮಾಡುತ್ತೇನೆ|കുറച്ചു തരാം|കുറച്ച് തരാം|കുറയ്ക്കാം(?!ോ)|कमी करतो|कमी करते|कमी करेन|કરીશ|ઘટાડીશ|কমিয়ে দেব|কমাব|কমিয়ে দিচ্ছি|ਘਟਾ ਦਿਆਂਗ|ਘਟਾ ਦੇਵਾਂਗ|ਘੱਟ ਕਰ ਦਿਆਂਗ|କମାଇ ଦେବି|କମ୍ କରିଦେବି/u;
+/** "Not so": what somebody says who corrects themselves. */
+const NOT_SO = /^(?:కాదు|కాదులే|వద్దు|नहीं|नही|ना|नाही|नको|இல்ல|இல்லை|வேணாம்|ಅಲ್ಲ|ಇಲ್ಲ|ಬೇಡ|അല്ല|ഇല്ല|വേണ്ട|નહીં|નહિ|ના|না|নয়|ਨਹੀਂ|ਨਾ|ନୁହେଁ|ନା|ନାହିଁ|no|not|sorry|wait)$/iu;
 const WORD = /\d+(?:,\d{2,3})*(?:\.\d+)?|[½¼¾]|[\p{L}\p{M}\u200c\u200d]+(?:['’][\p{L}]+)?/gu;
 const FRACTION = { '½': 0.5, '¼': 0.25, '¾': 0.75, '1/2': '½', '1/4': '¼', '3/4': '¾' };
 const ARTICLE = /^(ఒక|एक|ஒரு|ಒಂದು|ഒരു|একটা|এক|ਇੱਕ|એક|ଏକ|one)$/i; // "a half kilo", "some five kilos"
@@ -112,7 +114,7 @@ export function pieces(words, index) {
     if (v === null && !shift) return null;
     v = (v ?? 1) + (shift ? shift.v * (v >= 100 ? 100 : 1) : 0);
     const before = /^an?$/i.test(texts[from - 1] ?? '') ? out.at(-2) : out.at(-1);
-    if (before?.is?.has('before')) price = by = true; // "for forty", "for a hundred"
+    if (before?.is?.has('before') && !(/^(?:kilos|kgs|kilograms|grams|gms|litres|liters|dozens|bunches|packets|packs|pieces)$/i.test(texts[i] ?? '') && /^for$/i.test(texts[from - 1] ?? ''))) price = by = true; // "for forty", "for a hundred"
     if (sign(i, 'rupee') && !words[i].cut) {
       const word = texts[i], genitive = /ల$/.test(word) || /க்கு$/.test(word), of = /^(का|की|के|of|worth)$/i.test(texts[i + 1] ?? '');
       return { k: 'price', v, sure: true, marked: by || /(కి|కు|க்கு|ಗೆ|യ്ക്ക്|ക്ക്|টাকায়|টাকায়|টাকাতে|માં|ରେ|ांना|ाला)$/.test(word), worth: genitive || of, size: i + 1 - from };
@@ -128,6 +130,18 @@ export function pieces(words, index) {
 }
 
 const VERB = ['want', 'offer', 'no', 'came', 'add', 'out', 'total', 'code', 'phone', 'give', 'cannot', 'less', 'ask', 'khata', 'do', 'set', 'mine', 'away', 'enough', 'cost', 'same'], RULING = ['came', 'add', 'out', 'no', 'do', 'set', 'least'];
+/** "One kilo of carrots, no no, two kilos, and a dozen bananas" -> "two kilos of carrots, and a dozen bananas": what somebody says last counts. */
+export function corrected(text, index) {
+  const { words, plain } = split(text); if (!words.some((w) => NOT_SO.test(w.text))) return text;
+  const list = pieces(words, index), much = (p) => p && (p.k === 'amount' || p.k === 'each') && p.unit, from = (p) => words[p.at].start, to = (p) => { const w = words[p.at + p.size - 1]; return w.start + w.text.length; }, not = (p) => NOT_SO.test(words[p.at].text);
+  for (const [i, first] of list.entries()) {
+    if (!much(first)) continue; const thing = [i - 1, i + 1, i + 2].find((x) => list[x]?.k === 'good' && !list.slice(Math.min(x, i) + 1, Math.max(x, i) + 1).some((p) => p.cut)); if (thing === undefined) continue;
+    let at = Math.max(i, thing) + 1, said = false; const no = at; while (list[at] && (not(list[at]) || kindsOnly(list[at], 'fill'))) said = not(list[at++]) || said;
+    const last = list[at]; let next = at + 1; while (list[next] && !list[next].cut && kindsOnly(list[next], 'fill')) next++; if (!said || !much(last) || (list[next]?.k === 'good' && !list[next].cut)) continue; // "no, one kilo of onions" is something new
+    return corrected(`${plain.slice(0, from(first))}${plain.slice(from(last), to(last))}${plain.slice(to(first), from(list[no]))}${plain.slice(to(last))}`.replace(/([,.;])\s*(?=[,.;])/g, ''), index);
+  }
+  return text;
+}
 /**
  * "Drop the onions, make the tomatoes three kilos and tell me the total": where one thing ends and the next begins.
  * A part must be able to stand alone. In "ten kilos of onions, five kilos of okra came" the verb at the end rules both.
@@ -169,8 +183,21 @@ function whose(text) {
   return null;
 }
 const COUNTS = new Set(['good', 'number', 'price', 'amount', 'each', 'loose']), IDLE = new Set(['want', 'give', 'offer', 'ask', 'and', 'but', 'nod', 'sigh', 'mine', 'do', 'past', 'more']); // what may stand beside a bag without a word about the goods
+/** "I will come at six", in every language: the hour is no price and no weight. */
+const I_COME = /(?:^|[^\p{L}\p{M}])(?:వస్తాను|వస్తా|వస్తాం|వచ్చి|आऊँगा|आऊंगा|आऊँगी|आऊंगी|आता हूँ|आती हूँ|आएँगे|आएंगे|வர்றேன்|வரேன்|வருவேன்|வந்து|ಬರ್ತೀನಿ|ಬರ್ತೇನೆ|ಬರುತ್ತೇನೆ|ಬಂದು|വരാം|വരും|വന്ന്|येतो|येते|येईन|येऊन|આવીશ|આવું છું|આવીને|আসব|আসবো|আসছি|এসে|ਆਵਾਂਗਾ|ਆਵਾਂਗੀ|ਆਉਂਦਾ|ਆ ਕੇ|ଆସିବି|ଆସୁଛି|ଆସି|(?:i|we)(?: will|'ll| can|'m| am)? (?:come|coming|be there|be back|reach|drop by|pick))(?![\p{L}\p{M}])/iu;
+function hours(list, words, written) {
+  const breaths = list.reduce((all, p) => { if (p.cut || !all.length) all.push([]); all.at(-1).push(p); return all; }, []);
+  for (const [i, b] of breaths.entries()) { const next = breaths[i + 1]?.[0], said = written.slice(words[b[0].at].start, next ? words[next.at].start : undefined); if (I_COME.test(said) && !b.some((p) => p.k === 'good' || p.k === 'each' || (p.k === 'amount' && p.unit) || p.is?.has('rupee'))) for (const p of b) if (['number', 'price', 'amount'].includes(p.k)) mute(p); }
+}
+const mute = (p) => Object.assign(p, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined, qty: undefined });
+/** "House number twelve", "my number is 98480…", "the second street": nobody wants twelve kilos of anything there. */
+function numbersThatAreNames(list) {
+  const plain = (p) => p && ['number', 'price', 'amount'].includes(p.k) && !p.unit, idle = (p) => p && kindsOnly(p, 'fill') && !p.cut;
+  for (const [i, p] of list.entries()) if (p.is?.has('door')) { let at = i + 1; while (idle(list[at])) at++; if (plain(list[at]) && (!list[at].cut || (list[at].v ?? list[at].qty) > 999)) { do mute(list[at++]); while (plain(list[at]) && !list[at].cut); } else if (plain(list[i - 1]) && !p.cut) mute(list[i - 1]); }
+}
 export function hear(text, now, shelf, joined = false) {
   const { words, plain: written, question } = split(text), list = pieces(words, shelf.index), good = (id) => shelf.goods.get(id);
+  if (/(?:^|[^a-z])(?:i|we)(?:'ve| have)? c[oa]me (?:for|to)(?![a-z])/i.test(written)) for (const p of list) if (p.is?.has('came')) mute(p); // "I have come for two kilos" is no delivery
   let some = false; // "some tomatoes": the word stands before the product, or right behind it, and is no "less" and no "nothing else"
   for (const [i, p] of list.entries()) if (SOME.test(words[p.at].text)) {
     const next = list.slice(i + 1).find((x) => !(x.k === 'known' || x.k === 'unknown' || x.is?.has('want'))), before = list[i - 1];
@@ -180,6 +207,7 @@ export function hear(text, now, shelf, joined = false) {
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
   if (say.has('became') && !say.has('less') && (say.has('ask') || say.has('many') || (!of('unknown').length && !(say.has('yes') && now.topic && now.theirs(now.topic) !== undefined)))) say.add('total'); // "what has it come to?", but not "this note has come apart", and ಆಯ್ತು after a wish is "agreed"
   for (const p of list) if (['number', 'price', 'amount'].includes(p.k) && !p.unit && list[list.indexOf(p) + 1]?.is?.has('people')) { p.k = 'known'; p.kinds = new Set(['fill']); } // "enough for four people", "one minute": such a number is no price and no amount
+  numbersThatAreNames(list); hours(list, words, written);
   if ((say.has('cannot') || kinds.has('pending')) && !say.has('want') && (say.has('out') || now.empty)) for (const [i, p] of list.entries()) if ((p.k === 'number' || p.k === 'amount') && (p.v ?? p.qty) === 1 && (!p.unit || p.unit === 'piece')) { const rest = list.slice(i + 1), end = rest.findIndex((x) => x.cut); if ((end < 0 ? rest : rest.slice(0, end)).some((x) => x.is?.has('cannot') || x.kinds?.has('pending'))) Object.assign(p, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined, qty: undefined }); } // "finished, not one is left"
   sumOff();
   const goods = of('good'), facts = [], strange = strangers();

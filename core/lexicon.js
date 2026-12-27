@@ -60,6 +60,7 @@ for (const l of Object.values(LANGUAGES)) {
   }
   for (const [s, words] of Object.entries(l.signs)) for (const word of list(words)) { learn(word, is('sign', { s })); if (/ाओ$/.test(word)) learn(word.replace(/ाओ$/, 'ावु'), is('sign', { s })); } // a Telugu ear hears जाओ as జావు
   for (const k of ['money', 'cash', 'gave', 'joined', 'pending', 'alone', 'fill', 'took']) for (const word of list(l[k])) learn(word, is(k));
+  for (const word of list(l.door)) learn(word, is('sign', { s: 'door' })); // house number twelve, the second street: a number that is a name
   for (const word of list(l.came)) learn(word, is('landed')); // money that has arrived, says the owner
   for (const word of list(l.wired)) learn(word, is('wired')); // sent through the phone, nothing else can be meant
   for (const word of list(l.sent)) learn(word, is('sent')); // or was sent, says the customer
@@ -146,6 +147,7 @@ export function goodsIndex(goods, at = null) {
       names.push({ ...one, words: one.words.map(harden), hard: true });
       const bent = words.at(-1).replace(/ம்$/, 'த்து'); if (bent !== words.at(-1)) { const its = [...one.words.slice(0, -1), loose(sound(bent))]; names.push({ ...one, words: its }, { ...one, words: its.map(harden), hard: true }); } // வெங்காயத்துக்கு: for the onion
     }
+    if (one.letters === 'gu' && /ં$/.test(name)) names.push({ ...one, words: [...one.words.slice(0, -1), loose(sound(words.at(-1).slice(0, -1)))], full: [...one.full.slice(0, -1), sound(words.at(-1).slice(0, -1))] }); // ટામેટાં is as often written ટામેટા
     if (one.size > 1) names.push({ ...one, words: one.words.slice(-1), full: one.full.slice(-1), size: 1, part: true }); // Kashmiri apple: "apples"
   }
   return Object.assign(names.sort((a, b) => b.size - a.size || b.words.join('').length - a.words.join('').length), { at });

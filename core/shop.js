@@ -6,7 +6,7 @@
 
 import { marginOf, shelfPrice } from './trade.js';
 import { amount, isTel, isUpiId, latin, sum, total, upi } from './bill.js';
-import { clauses, hear } from './hear.js';
+import { corrected, clauses, hear } from './hear.js';
 import { ledger, thoughts } from './ledger.js';
 import { alphabet, loose, sound } from './letters.js';
 import { apart, goodsIndex, LANGUAGES } from './lexicon.js';
@@ -39,7 +39,8 @@ export function moment(shop) {
     total: bill.status === 'paying' ? total(bill) : 0, asked: shop.asked, sacks: shop.asked === 'sacks' ? shop.sacks : null,
   };
 }
-export function understand(shop, text) {
+export function understand(shop, said) {
+  const text = corrected(said, shelfOf(shop).index);
   const waits = called(shop, text); if (waits) return { ...hear('', moment(shop), shelfOf(shop)), facts: [{ do: 'fetch', n: waits.n }], sure: true, share: 1, complete: true, nothing: false };
   const kept = shop.asked ? null : ledger(text, { people: Object.keys(shop.book), buying: buying(shop), index: shelfOf(shop).index }); if (kept) return { ...hear('', moment(shop), shelfOf(shop)), facts: [kept], intake: true, sure: true, share: 1, complete: true, nothing: false };
   const several = !shop.asked && Object.keys(shop.book).length > 0 && thoughts(text); if (several) { // the account book and something else in one breath
