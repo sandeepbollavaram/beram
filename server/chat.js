@@ -35,8 +35,18 @@ ${sure ? '' : `Examples (any language):
 నమస్తే అండి -> {"to":"shop","say":"నమస్తే అండి, రండి రండి!"}
 `}Answer with JSON only: {"to":"","say":""}`;
 
-/** talk: [{ who: 'Beram' | 'counter', text }], the newest last. -> one sentence, or null */
+/** A greeting or thanks. "Hello?" is not among them: that is said into a phone. */
+const HAIL = /(?<![\p{L}\p{M}])(?:నమస్కార|నమస్తే|థాంక్|థ్యాంక్|ధన్యవాద|శుభోదయ|नमस्ते|नमस्कार|राम राम|धन्यवाद|शुक्रिया|थैंक|प्रणाम|सलाम|आभार|வணக்கம்|நன்றி|தேங்க்|ನಮಸ್ಕಾರ|ನಮಸ್ತೆ|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್|നമസ്കാര|നമസ്തേ|നന്ദി|താങ്ക്|નમસ્તે|નમસ્કાર|કેમ છો|આભાર|થેંક|જય શ્રી|নমস্কার|ধন্যবাদ|থ্যাংক|সালাম|আদাব|ਸਤ ਸ੍ਰੀ|ਸਤਿ ਸ੍ਰੀ|ਨਮਸਤੇ|ਧੰਨਵਾਦ|ਸ਼ੁਕਰੀਆ|ନମସ୍କାର|ଧନ୍ୟବାଦ|namaste|namaskar|vanakkam|good (?:morning|afternoon|evening)|thanks|thank you)/iu;
+/**
+ * Could the newest line be meant for Beram at all? Whoever greets, thanks or asks may be, and whoever answers a remark that
+ * Beram has just made. What people tell each other is not: "it always goes like that", said a shopkeeper about the box, and
+ * the box answered. Asked before any model, so that a talk among people costs nothing.
+ */
+export function hailed(talk) { const last = talk.at(-1), before = talk.at(-2); return Boolean(last) && (/[?？]/.test(last.text) || HAIL.test(last.text) || Boolean(before?.who === 'Beram' && before.chat)); }
+
+/** talk: [{ who: 'Beram' | 'counter', text, chat }], the newest last. chat: Beram has said it in passing, not about the bill. -> one sentence, or null */
 export async function chat(talk, shop, language, service) {
+  if (!hailed(talk)) return null;
   const shelf = shelfOf(shop), there = shop.goods.filter((g) => g.stock > 0).slice(0, 40), lines = talk.slice(-8).map((x) => `${x.who}: ${x.text}`).join('\n');
   const odds = service.judge ? (await service.judge(`TALK:\n${lines}`, WHOM, TO).catch(() => null))?.odds.shop ?? null : null; if (odds !== null && odds < LIKELY) return null;
   const { text } = await service.mind([{ role: 'system', content: MANNER(shop, language, odds >= SURE) }, { role: 'user', content: `GOODS: ${there.map((g) => nameOf(g, language)).join(', ')}\nTALK:\n${lines}` }], { patience: 3500, most: 120 });

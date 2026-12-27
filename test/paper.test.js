@@ -22,7 +22,7 @@ test('a spoken list: one line for each thing, amounts at the beginning stay', as
   assert.deepEqual(await said('- టమాటా 40 కిలోలు\n2. ఉల్లిపాయ 2 బస్తాలు\n5 కిలోలు పచ్చిమిర్చి.\n\n'), ['టమాటా 40 కిలోలు', 'ఉల్లిపాయ 2 బస్తాలు', '5 కిలోలు పచ్చిమిర్చి']); assert.deepEqual(await said(''), []);
 });
 test('when the judge says it was for the family, nobody asks what to answer', async () => {
-  let asked = 0; const talk = [{ who: 'counter', text: 'చిన్నూ, రా' }], service = (odds, to) => ({ judge: async () => ({ odds: { shop: odds }, rupees: 0 }), mind: async () => { asked++; return { text: JSON.stringify({ to, say: 'నమస్తే అండి!' }), rupees: 0 }; } });
+  let asked = 0; const talk = [{ who: 'counter', text: 'చిన్నూ, వస్తావా?' }], service = (odds, to) => ({ judge: async () => ({ odds: { shop: odds }, rupees: 0 }), mind: async () => { asked++; return { text: JSON.stringify({ to, say: 'నమస్తే అండి!' }), rupees: 0 }; } });
   assert.equal(await chat(talk, shop, 'te', service(0.2, 'shop')), null); assert.equal(asked, 0);
   assert.equal(await chat(talk, shop, 'te', service(0.97, 'family')), 'నమస్తే అండి!'); assert.equal(await chat(talk, shop, 'te', service(0.7, 'family')), null); assert.equal(await chat(talk, shop, 'te', service(0.7, 'shop')), 'నమస్తే అండి!');
   assert.equal(await chat(talk, shop, 'te', { ...service(0, 'shop'), judge: async () => { throw new Error('away'); } }), 'నమస్తే అండి!'); // without the judge the language model decides alone

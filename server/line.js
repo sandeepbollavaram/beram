@@ -125,7 +125,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   /** Please say that again! Unless it is written down already: the line broke before the device was told. */
   const again = (k) => { if (k && (rooms.knows(id, k) || !rooms.forget(id, k, send))) return; send({ t: 'trouble', why: 'again', ...(k && { k }) }); };
   /** Beram remembers a talk for some minutes. */
-  const remembered = (who, text) => { const now = clock(); talk.push({ who, text, at: now }); while (talk.length > 10 || now - talk[0].at > TALK) talk.shift(); };
+  const remembered = (who, text, chat = false) => { const now = clock(); talk.push({ who, text, at: now, ...(chat && { chat }) }); while (talk.length > 10 || now - talk[0].at > TALK) talk.shift(); };
   const nod = (text) => { const list = pieces(split(text).words, shelfOf(room.shop).index); return list.length > 0 && list.every((p) => p.is?.has('nod') || p.is?.has('sigh')); }; // "aa." So the ear writes down a noise
   const echo = (text) => { // the microphone hears Beram
     if (clock() > saying.until + 500 || !saying.text) return false;
@@ -185,14 +185,14 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   /** It was not about the bill. Perhaps somebody has greeted the shop, or asked something that a shopkeeper would answer. */
   async function gossip(language, t) {
     const { chat: may, answers } = room.shop.settings; if (!mine || mine.empty() || !may || answers !== 'always' || office || t.ago > STALE) return;
-    const n = talk.length, text = await chat(talk, room.shop, language, mine); if (text && room && talk.length === n && !turn && !waiting.length) await speak(text, language, 0, true); // somebody has gone on speaking: then it is too late
+    const n = talk.length, text = await chat(talk, room.shop, language, mine); if (text && room && talk.length === n && !turn && !waiting.length) await speak(text, language, 0, true, false, true); // somebody has gone on speaking: then it is too late
   }
   /** own: somebody's name is in it, so nobody else may have the sound of it. */
-  async function speak(text, language, pause, own = false, repeated = false) {
+  async function speak(text, language, pause, own = false, repeated = false, passing = false) {
     if (!room.shop.settings.voice) { send({ t: 'say', text }); return; }
     saying.stop(); let on = true; const now = saying = { text: '', until: 0, stop: () => { on = false; }, again: repeated ? null : { text, language, own } }, key = `${language} ${text}`, known = Promise.resolve(spoken.get(key, own)).catch(() => null), kept = [];
     await new Promise((r) => { setTimeout(r, pause); }); const old = await known; if (!on || (pause && (turn || waiting.length))) return;
-    remembered('Beram', text); now.text = text; now.until = clock() + 1500; send({ t: 'say', text, language: LANGUAGES[language].speech, rate: VOICE_RATE });
+    remembered('Beram', text, passing); now.text = text; now.until = clock() + 1500; send({ t: 'say', text, language: LANGUAGES[language].speech, rate: VOICE_RATE });
     let begun = 0, long = 0;
     try {
       for await (const part of old ?? (mine && !mine.empty() ? mine.voice(text, LANGUAGES[language].speech) : [])) { if (!on || !line.open) break; begun ||= clock(); long += part.length / 2 / VOICE_RATE * 1000; now.until = begun + long; send(part); kept.push(part); }
