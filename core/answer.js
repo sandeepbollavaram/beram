@@ -5,6 +5,7 @@
 import { amount, sum, total } from './bill.js';
 import { buying, shelfOf } from './shop.js';
 
+const NOTED = new Set(['back', 'tell', 'tag', 'stock', 'out', 'floor', 'person', 'new', 'sacks', 'private']); // what an owner says and Beram only confirms
 const lowest = (g) => (g.floor > 0 ? Math.min(g.floor, g.price) : g.price);
 
 /** before, after: the shop around the last entry. -> { facts, plan } or null, if there is nothing to say. */
@@ -16,6 +17,10 @@ export function answer(before, after, entry, { strange = [] } = {}) {
 
   if (last.nod && JSON.stringify(before.talk) === JSON.stringify(after.talk)) return null;
 
+  // two thoughts in one sentence get two answers: "Fatima has paid fifty, tomatoes are sold out"
+  if (entry.said && facts.length > 1 && facts.length < 5 && !buying(after) && facts.every((f) => NOTED.has(f.do)) && facts.filter((f) => f.do === 'new').length < 2) {
+    const plans = facts.map((f) => answer(before, after, { ...entry, facts: [f] })?.plan).filter((p, i, all) => p && all.findIndex((q) => JSON.stringify(q) === JSON.stringify(p)) === i); if (plans.length > 1) return tell('several', { plans, ...(plans.some((p) => p.name) && { name: true }) });
+  }
   // what the shop itself was told
   if (last.do === 'money') { // the owner's phone has reported something
     if (bill.status === 'paid' && before.bill.status !== 'paid') return tell('settled', { sum: last.rupees });

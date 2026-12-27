@@ -35,3 +35,9 @@ test('two thoughts in one sentence: each is read for itself, and the sixty of Si
   assert.deepEqual(facts('Sita has paid sixty, how much does Ramulamma owe?'), ['back Sita 60', 'tell book రాములమ్మ']); assert.deepEqual(facts('Sita paid thirty and Ramulamma paid a hundred'), ['back Sita 30', 'back రాములమ్మ 100']); assert.deepEqual(facts('సీత అరవై ఇచ్చింది, టమాటా నలభై ఐదు చేయండి'), ['back Sita 60', 'tag tomato 45']);
   assert.equal(facts('two kilos of tomatoes and a kilo of onions').length, 2); for (const [text, name] of [['रामुलम्माची', 'రాములమ్మ'], ['રામુલમ્માએ', 'రాములమ్మ']]) assert.equal(who(text, name, 'Sita'), name, text);
 });
+test('two thoughts get two answers, one after the other; the same answer is said once', async () => {
+  const rooms = shops({ store: null }), desk = counters({ rooms }), { id } = await rooms.create({ ...kind, name: 'S', language: 'en', upi: '', sample: true }); const say = async (text, more) => (await desk.sentence(id, text, { shop: rooms.look(id), ...more })).text;
+  await desk.press(id, [{ do: 'person', name: 'Fatima' }, { do: 'person', name: 'Sita' }], { by: 'owner' }); Object.assign(rooms.look(id).book, { Fatima: 80, Sita: 60 });
+  assert.equal(await say('Fatima has paid fifty, tomatoes are sold out'), 'Fatima paid 50, 30 still open. No more tomato, noted.'); assert.equal(await say('Sita has paid sixty, how much does Fatima owe?'), 'Sita owes nothing now. Fatima owes 30 rupees.');
+  const real = await rooms.create({ ...kind, name: 'R', language: 'en', upi: '', sample: false }); await desk.press(real.id, [{ do: 'person', name: 'Sita' }], { by: 'owner' }); const r = await desk.sentence(real.id, 'Sita has paid sixty, tomatoes are sold out', { shop: rooms.look(real.id) }); assert.equal(r.text, "That is for the owner, on the owner's phone.");
+});

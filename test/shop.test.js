@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isUpiId, latin, total } from '../core/bill.js';
+import { isUpiId, total } from '../core/bill.js';
+import { roman } from '../core/roman.js';
 import { paid } from '../core/money.js';
 import { apply, counter, openShop, replay, understand } from '../core/shop.js';
 import { goods, play } from '../sim/play.js';
@@ -51,4 +52,4 @@ test('three hundred invented mornings, and not one wrong rupee', () => {
   const wrong = []; for (let seed = 70_001; seed <= 70_300; seed++) { const story = morning(seed, goods), done = play(story); if (done.wrong) wrong.push(`${seed}: ${done.wrong.k}`); }
   assert.deepEqual(wrong, []);
 });
-test('the name in the payment code, in Latin letters', () => { assert.deepEqual(['శ్రీ లక్ష్మి కూరగాయలు', 'श्री गणेश', 'Raju & Sons'].map(latin), ['Sri Laksmi Kuragayalu', 'Sri Ganes', 'Raju & Sons']); });
+test('the name in the payment code, in Latin letters', () => { assert.deepEqual(['శ్రీ లక్ష్మి కూరగాయలు', 'श्री गणेश', 'Raju & Sons'].map((n) => roman(n)), ['Sri Lakshmi Kuragayalu', 'Sri Ganesh', 'Raju & Sons']); });

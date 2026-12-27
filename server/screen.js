@@ -1,7 +1,7 @@
 // What a thin box shows and prints: the counter as a picture of 320 x 480 dots, the bill as a strip of 384. And where a
 // finger may press. The words were drawn before, see hardware/type.mjs; what nobody has drawn stands there in Latin letters.
 
-import { latin as inLatin } from '../core/bill.js';
+import { roman as inLatin } from '../core/roman.js';
 import { qr } from '../core/qr.js';
 import { AMBER, GREEN, INK, LINE, ON_GREEN, Picture, RED, WHITE } from './picture.js';
 import FIGURES from './type/latin.js';
