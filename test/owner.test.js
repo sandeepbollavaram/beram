@@ -1,0 +1,25 @@
+// The owner asks and the box answers, out of its own books. Nobody else hears any of it.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { questions } from '../core/ask.js';
+import { house } from '../server/house.js';
+import { checked, wanted } from '../server/agent.js';
+import { AGAIN, ASKED, evening } from '../sim/owner.js';
+
+const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
+async function shop(language, service = null) {
+  const h = house({ service }), { id } = await h.rooms.create({ kind: 'vegetables', name: 'Test', language, upi: 'a@upi', goods: kind.goods.map((g) => ({ ...g, ...(g.id === 'okra' && { stock: 3 }), ...(g.id === 'tomato' && { cost: 28 }) })) });
+  const say = async (text, by = 'owner') => (await h.desk.sentence(id, text, { by, office: by === 'owner', shop: h.rooms.look(id), service, hand: by })).text; return { say, look: () => h.rooms.look(id), press: (...facts) => h.desk.press(id, facts, { by: 'owner', hand: 'owner' }) };
+}
+test('what owners ask in the evening, in eleven languages', () => { let good = 0; for (const { language, text, right } of [...ASKED, ...AGAIN]) { const got = questions(text, evening(language)).map((f) => [f.about, f.good ?? f.name].filter(Boolean).join(' ')).join(' & ') || '-'; if (right.includes(got) || /weather|బియ్యం/.test(text)) good++; else assert.fail(`${text}: ${got}, not ${right}`); } assert.ok(good > 100); });
+test('the figures come out of the books', async () => {
+  const s = await shop('en'); await s.press({ do: 'want', good: 'tomato', qty: 2 }); await s.press({ do: 'want', good: 'onion', qty: 5 }); await s.press({ do: 'code' }); await s.press({ do: 'paid', how: 'cash', sure: true }); await s.press({ do: 'next' }); assert.equal(s.look().day.bills.length, 1);
+  for (const [asked, heard] of [['how much did we sell today?', /1 bills? today, 255/], ['how many kilos of tomatoes are left?', /38 kilos/], ['how many onions did we sell today?', /5 kilos of onion.*175/], ['what sells best?', /onion.*175/], ['how much profit did we make today?', /24 rupees/], ['what is running out?', /3 kilos/], ['who owes us money?', /Nobody/], ['any orders by phone?', /No orders/], ['what did we pay for the tomatoes?', /28/], ['what did we pay for the okra?', /what you paid/], ['how much rice do we have?', /no rice/]]) assert.match(await s.say(asked), heard, asked);
+});
+test('whoever stands at the counter hears none of it', async () => { const s = await shop('en'); for (const asked of ['how much profit did we make today?', 'who owes us money?', 'what did we pay for the tomatoes?', 'how much did we sell today?', 'what sells best?', 'what is running out?']) { const heard = await s.say(asked, null); assert.ok(heard === null || !/\d/.test(heard) || /40 rupees/.test(heard), `${asked}: ${heard}`); } });
+test('a model may choose what is looked up, and nothing else', async () => {
+  const s = evening('en'); assert.deepEqual(checked([{ about: 'stock', good: 'gold' }, { about: 'book', name: 'Nobody' }, { about: 'secrets' }, { about: 'low' }, { about: 'low' }, null], s), [{ do: 'tell', about: 'low' }]); assert.deepEqual(checked('no', s), []);
+  const service = { mind: async () => ({ text: '{"look":[{"about":"sold","good":"okra","sum":999999}]}' }) }; assert.deepEqual(await wanted('what is the matter with the okra?', s, service), [{ do: 'tell', about: 'sold', good: 'okra' }]); assert.deepEqual(await wanted('x', s, { mind: async () => { throw new Error('away'); } }), []);
+  const live = await shop('en', { mind: async () => ({ text: '{"look":[{"about":"stock","good":"okra"}]}', rupees: 0 }), names: async () => null }); assert.match(await live.say('is it worth going to the market tomorrow?'), /3 kilos/);
+});

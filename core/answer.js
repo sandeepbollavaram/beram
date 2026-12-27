@@ -4,6 +4,7 @@
 
 import { amount, sum, total } from './bill.js';
 import { asks } from './hear.js';
+import { amountOf, inLetters, nameOf } from './say.js';
 import { buying, shelfOf } from './shop.js';
 
 const NOTED = new Set(['back', 'tell', 'tag', 'stock', 'out', 'floor', 'person', 'new', 'sacks', 'private']); // what an owner says and Beram only confirms
@@ -90,9 +91,23 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   }
 }
 
+const MANY = 8; // so many products the box counts up before it says how many more there are
+/** What the owner has asked for, out of the books. */
 function report(shop, { about, good: id, name }, tell) {
   if (about === 'today') return tell('today', { qty: String(shop.day.bills.length), sum: shop.day.bills.reduce((all, b) => all + b.total, 0) });
   if (about === 'stock' && id) { const g = shelfOf(shop).goods.get(id); return tell('left', { good: g, qty: g.stock }); }
   if (about === 'book' && name) return shop.book[name] > 0 ? tell('owes', { name, sum: shop.book[name] }) : tell('nothing', { name });
+  if (about === 'none') return tell('strange', { name });
+  const { goods } = shelfOf(shop), l = shop.language, called = (x) => `${nameOf(x, l)} ${amountOf(x.stock, x.unit, l)}`, g = goods.get(id), whole = Math.round, sales = new Map(); // what went over the counter today, product by product
+  for (const b of shop.day.bills) for (const x of b.lines) { const s = sales.get(x.good) ?? { qty: 0, sum: 0 }; s.qty += x.qty; s.sum += amount(x); sales.set(x.good, s); }
+  if (about === 'price' && g) return tell('price', { good: g, price: g.price });
+  if (about === 'cost' && g) return g.cost > 0 ? tell('cost', { good: g, price: g.cost }) : tell('nocost');
+  if (about === 'sold' && g) { const s = sales.get(id); return s ? tell('sold', { good: g, qty: s.qty, sum: whole(s.sum) }) : tell('unsold', { good: g }); }
+  if (about === 'best') { const [top] = [...sales].sort((a, b) => b[1].sum - a[1].sum); return top && goods.has(top[0]) ? tell('best', { good: goods.get(top[0]), qty: top[1].qty, sum: whole(top[1].sum) }) : tell('today', { qty: '0', sum: 0 }); }
+  if (about === 'profit') { const known = [...sales].filter(([x]) => goods.get(x)?.cost > 0); return known.length ? tell('profit', { sum: whole(known.reduce((a, [x, s]) => a + s.sum - s.qty * goods.get(x).cost, 0)) }) : sales.size ? tell('nocost') : tell('today', { qty: '0', sum: 0 }); }
+  if (about === 'low') { const few = shop.goods.filter((x) => x.stock < (x.unit === 'kg' ? 5 : 6)); return few.length ? tell('low', { name: few.map(called).join(', ') }) : tell('plenty'); }
+  if (about === 'debts') { const all = Object.entries(shop.book).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]); return all.length ? tell('debts', { sum: all.reduce((a, [, n]) => a + n, 0), qty: String(all.length), name: inLetters(all[0][0], l), price: all[0][1] }) : tell('nodebts'); }
+  if (about === 'orders') return shop.orders.length ? tell('orders', { qty: String(shop.orders.length) }) : tell('noorders');
+  if (about === 'all') { const there = shop.goods.filter((x) => x.stock > 0), first = there.slice(0, MANY); return tell('several', { plans: [{ act: 'list', name: first.map(called).join(', ') }, ...(there.length > MANY ? [{ act: 'rest', qty: String(there.length - MANY) }] : [])] }); }
   return null;
 }
