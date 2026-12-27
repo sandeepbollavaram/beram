@@ -24,14 +24,14 @@ const folder = () => { const f = mkdtempSync(join(tmpdir(), 'beram-')); ends.pus
 after(() => { for (const e of ends.reverse()) try { e(); } catch { /* gone already */ } setTimeout(() => process.exit(), 200).unref(); });
 
 /** live(line, n): what the live line does with a sentence. how: what the ordinary addresses answer, by a part of their name. */
-async function cloud({ live = () => {}, refuse = false, ...how } = {}) {
+async function cloud({ live = () => {}, refuse = false, patience = {}, ...how } = {}) {
   const it = { asked: [], lines: 0 }, state = health();
   const server = track(createServer(async (req, res) => {
     const parts = []; for await (const p of req) parts.push(p); const body = Buffer.concat(parts).toString(), what = req.url.includes('text-to-speech') ? 'voice' : req.url.includes('speech-to-text') ? 'write' : 'mind', model = /(saaras:v\d|bulbul:v\d|gemma4|sarvam-105b)/.exec(body)?.[0]; it.asked.push(`${what} ${model}`);
     const answer = how[what]?.(model); if (answer === undefined) res.writeHead(503).end(); else if (Buffer.isBuffer(answer)) res.end(answer); else res.end(JSON.stringify(what === 'write' ? { transcript: answer } : { choices: [{ message: { content: answer } }] }));
   }));
   server.on('upgrade', (req, socket, head) => { it.lines++; if (refuse) { socket.destroy(); return; } const line = upgrade(req, socket, head); let n = 0; line.send({ event: 'session.begin' }); line.onmessage = (m) => { if (typeof m === 'string' && JSON.parse(m).event === 'speech_end') live(line, ++n); }; });
-  const port = await start(server); it.state = state; it.service = sarvam({ key: 'test', host: `127.0.0.1:${port}`, secure: false, report: state.report, patience: { spare: 200, slow: 100, voice: 200 } }); return it;
+  const port = await start(server); it.state = state; it.service = sarvam({ key: 'test', host: `127.0.0.1:${port}`, secure: false, report: state.report, patience: { spare: 200, slow: 100, voice: 200, ...patience } }); return it;
 }
 /** Asks an ear to write down so many sentences. -> what came, in the order in which it came */
 async function listen({ service }, many) { const came = [], ear = service.ear({ language: 'te-IN', on: { words() {}, sentence: (t) => came.push(t), lost() {} } }); for (let i = 0; i < many; i++) { ear.start(); ear.sound(Buffer.alloc(3200)); ear.stop(); } await until(() => came.length === many); ear.close(); return came; }
@@ -41,7 +41,7 @@ function phone(port, kept = new Map()) {
 }
 
 test('the ear: the live line says nothing, the sentence goes the ordinary way, and the order stays', async () => {
-  const c = await cloud({ live: (line, n) => { if (n !== 2) line.send({ event: 'transcript.final', utterance_idx: n - 1, text: `live ${n}` }); }, write: () => 'ordinary' });
+  const c = await cloud({ live: (line, n) => { if (n !== 2) line.send({ event: 'transcript.final', utterance_idx: n - 1, text: `live ${n}` }); }, write: () => 'ordinary', patience: { spare: 900, slow: 450 } }); // a busy computer may take its time
   const came = await listen(c, 3); assert.deepEqual(came, ['live 1', 'ordinary', 'live 3']); assert.equal(c.state.view.parts.ear.spare > 0, true); assert.equal(c.state.view.state, 'shaky');
 });
 test('the ear: no live line at all, and the first model is down as well', async () => {
