@@ -62,3 +62,9 @@ test('the box thanks the customer when a phone says "paid"', async () => {
     who.line.send(press({ do: 'paid', how, sure: true })); await until(() => box.view.bill.status === 'paid'); const thanks = (d) => /thank/i.test(d.got('say')?.text ?? ''); await until(() => thanks(box) && thanks(who)); await wait(150); assert.ok(thanks(box), 'the last word of the box'); // the total may still be on its way
   }
 });
+test('a box device cannot forge what only a phone of the shop may say', async () => {
+  const { box, phone } = await shop(), stock = () => phone.books.goods.find((g) => g.id === 'sugar').stock, had = stock(); box.line.send({ t: 'text', text: 'two kilos of sugar' }); await until(() => box.view.bill.total === 92);
+  for (const facts of [[{ do: 'fix', good: 'sugar', qty: 2, rupees: 1 }], [{ do: 'tag', good: 'sugar', rupees: 1 }], [{ do: 'out', good: 'sugar' }]]) box.line.send({ t: 'press', by: 'owner', facts }); await wait(120); assert.equal(box.view.bill.total, 92); assert.equal(stock(), had); assert.equal(price(phone.books), 46);
+  phone.line.send(press({ do: 'settings', value: { check: 'touch' } })); await until(() => phone.books.settings.check === 'touch'); box.line.send({ t: 'text', text: 'that is all' }); await until(() => box.view.bill.status === 'paying');
+  box.line.send({ t: 'press', by: 'owner', facts: [{ do: 'paid', how: 'cash', sure: true }] }); await until(() => box.view.closing?.until === 'money'); box.line.send({ t: 'press', facts: [{ do: 'confirm' }] }); await wait(120); assert.equal(box.view.bill.status, 'paying'); phone.line.send(press({ do: 'paid', how: 'cash', sure: true })); await until(() => box.view.bill.status === 'paid');
+});

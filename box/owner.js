@@ -44,7 +44,7 @@ function settings() {
     books.code && el('p', 'id', el('span', '', W.id), el('b', '', books.code)), field(W.name, books.name, (i) => i.value.trim() && set({ name: i.value.trim() })), field('UPI', books.upi, (i) => { const upi = i.value.trim(); if (upi !== '' && !UPI.test(upi)) i.focus(); else if (books.sample) set({ upi }); else if (upi !== books.upi) { i.value = books.upi; prove(el('p', 'all', el('span', '', 'UPI'), upi || '–'), (proof) => line.send({ t: 'press', by: 'owner', facts: [{ do: 'settings', value: { upi } }], proof })); } }),
     books.was && Date.now() - books.was.at < 30 * 86_400_000 && el('p', 'was', `${W.before}: ${books.was.upi}`),
     field(W.margin, s.margin ?? '', (i) => (/^\d{0,3}$/.test(i.value.trim()) ? set({ margin: i.value.trim() ? Number(i.value) : null }) : i.focus())), turn(W.intake, s.intake ?? books.sample, { intake: !(s.intake ?? books.sample) }),
-    turn(W.speaks, s.voice, { voice: !s.voice }), turn(W.bargains, s.answers === 'always', { answers: s.answers === 'always' ? 'never' : 'always' }), turn(W.chats, s.chat !== false, { chat: s.chat === false }), turn(W.waits, s.check === 'moment', { check: s.check === 'moment' ? 'none' : 'moment' }),
+    turn(W.speaks, s.voice, { voice: !s.voice }), turn(W.bargains, s.answers === 'always', { answers: s.answers === 'always' ? 'never' : 'always' }), turn(W.chats, s.chat !== false, { chat: s.chat === false }), turn(W.touch, s.check === 'touch', { check: s.check === 'touch' ? 'moment' : 'touch' }), turn(W.waits, s.check === 'moment', { check: s.check === 'moment' ? 'none' : 'moment' }),
     el('div', 'tongues', ...LETTERS.map(([l, name]) => tap(el('button', l === books.language ? 'now' : '', name), () => set({ language: l })))),
     el('div', 'lights', ...['ear', 'mind', 'voice', 'disk'].map((p, i) => el('span', health[p] ?? 'off', el('i'), W.parts[i]))),
     books.sample ? tap(el('button', 'do', W.own), () => { close(); scrollTo({ top: 0, behavior: 'smooth' }); board.focus(); }) : tap(el('button', 'do', W.counter), () => line.send({ t: 'door' })), tap(el('button', 'do quiet', W.tie), connect), !books.sample && tap(el('button', 'do quiet', W.pin), () => choose(null)),
@@ -151,9 +151,9 @@ $('.close').addEventListener('click', () => dialog.close()); dialog.addEventList
 
 // ---------- the line, and the owner's voice ----------
 /** The code stands on the box and somebody is paying: whoever has seen the money says so with one touch. It counts at once, a customer's "I have sent it" does not. */
-function came({ sample, bill }) {
+function came({ sample, bill, closing }) {
   const box = $('.come'), due = !sample && bill.status === 'paying' && bill.total > 0; box.hidden = !due; if (!due) return;
-  box.replaceChildren(...['phone', 'cash'].map((how) => { const b = tap(el('button', how, `₹${rupees(bill.total)} ${W[how]} ✓`), () => { box.hidden = true; press({ do: 'paid', how, sure: true }); }); b.type = 'button'; return b; }));
+  box.replaceChildren(...['phone', 'cash'].map((how) => { const b = tap(el('button', how, `₹${rupees(bill.total)} ${W[how]} ✓`), () => { box.hidden = true; press({ do: 'paid', how, sure: true }); }); b.type = 'button'; return b; }), ...(closing?.how === 'book' && closing.name ? [Object.assign(tap(el('button', 'owes', `₹${rupees(bill.total)} ${closing.name} ✓`), () => { box.hidden = true; press({ do: 'book', name: closing.name, sure: true }); }), { type: 'button' })] : []));
 }
 const mark = (name, on) => document.body.classList.toggle(name, on), write = (text, mine = false) => { words.textContent = text; words.classList.toggle('mine', mine); }, silent = () => { clearTimeout(quiet); saying = ''; mic.finder?.strict(false); };
 const scanned = location.hash.length > 1 && location.search !== '?look'; adopt('beram-owner'); // somebody who only looks around does not stand in front of a closed shop

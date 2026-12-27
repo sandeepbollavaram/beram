@@ -64,14 +64,14 @@ npx wrangler deploy
 
 - **Rules first, then the model.** What the rules do not know every word of goes to Sarvam-105B, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
 - **Everything is a line in a journal.** The bill is what the journal adds up to, so "undo" crosses out a line, and every line knows the sentences it came from ([core/shop.js](core/shop.js)).
-- **Every shop has a room of its own**, with its own database ([cloud/worker.js](cloud/worker.js)), a readable shop ID and different keys for the counter, the owner and the helpers. A helper never gets the sales or the buying prices, and the UPI ID changes only with a PIN. A customer's "I have paid" closes no bill, only the shop's word or one touch on the owner's phone does. Whoever stands at the counter wipes out no debt, and hears neither the debts of others nor the sales of the day ([test/ledger.test.js](test/ledger.test.js)). The owner sees every price and stock-in of the day, with the time and whose phone it came from ([test/paid.test.js](test/paid.test.js), [test/edits.test.js](test/edits.test.js), [test/helper.test.js](test/helper.test.js), [test/pin.test.js](test/pin.test.js)).
+- **Every shop has a room of its own**, with its own database ([cloud/worker.js](cloud/worker.js)), a readable shop ID and different keys for the counter, the owner and the helpers. A helper never gets the sales or the buying prices, and the UPI ID changes only with a PIN. A customer's "I have paid" closes no bill, only the shop's word or one touch on the owner's phone does; an owner who wants it strict lets nothing but the touch count. Whoever stands at the counter wipes out no debt, takes back no paid bill and no price of the owner, brings in no goods, and hears neither the debts of others nor the sales of the day ([test/stranger.test.js](test/stranger.test.js), [test/ledger.test.js](test/ledger.test.js)). The owner sees every price and stock-in of the day, with the time and whose phone it came from ([test/paid.test.js](test/paid.test.js), [test/edits.test.js](test/edits.test.js), [test/helper.test.js](test/helper.test.js), [test/pin.test.js](test/pin.test.js)).
 - **Every part has a spare.** Without Wi-Fi the words wait and count once. Without the model the rules go on. Without a voice the screen is enough.
 
 [The long version, with the owner's side and what happens when something fails](docs/how.md).
 
 ## Is it right?
 
-**230 automatic tests, all pass.** Beyond them:
+**240 automatic tests, all pass.** Beyond them:
 
 - Invented customers bargain through thousands of mornings, and every bill, price and debt has to be right at the end. The last 10,000 were.
 - 1,565 sentences as people really say them, in all eleven languages: 1,559 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.

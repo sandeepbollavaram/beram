@@ -26,7 +26,7 @@ test('no language model is asked about it', async () => {
   const r = await think('I got 50 shirts at 300 rupees each', open(), { by: 'owner', service: { mind: async () => { throw new Error('asked'); } } }); assert.deepEqual(r.facts, [{ do: 'new', name: 'shirts', qty: 50, unit: 'piece', cost: 300 }]);
 });
 test('at the box of a real shop a stranger makes nothing cheaper, unless the owner allows it', () => {
-  const text = 'I got 20 kgs of tomatoes worth 5 rupees', real = tell(open(), text); assert.equal(real.tomato.price, 40); assert.equal(real.tomato.stock, 60); assert.equal(tell(open({ settings: { intake: true } }), text).tomato.price, 7); assert.equal(tell(open(), text, 'owner').tomato.price, 7);
+  const text = 'I got 20 kgs of tomatoes worth 5 rupees', real = tell(open(), text); assert.equal(real.tomato.price, 40); assert.equal(real.tomato.stock, 40, 'the owner has not allowed stock-in at the box'); assert.equal(tell(open({ settings: { intake: true } }), text).tomato.price, 7); assert.equal(tell(open(), text, 'owner').tomato.price, 7);
 });
 test('the owner changes the price once, and the margin is remembered', () => {
   let r = tell(open(), 'I got 20 kilos of tomatoes at 20', 'owner'), shop = apply(r.shop, { n: 9, at: 2, by: 'owner', facts: [{ do: 'tag', good: 'tomato', rupees: 30 }] }); r = tell(shop, 'I got 20 kilos of tomatoes at 30', 'owner'); assert.equal(r.tomato.price, 45);

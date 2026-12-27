@@ -59,14 +59,15 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
 
   // ---------- the shop ----------
   const cross = (journal) => { for (const e of journal) for (const n of e.off ?? []) { const x = journal.find((y) => y.n === n); if (x) x.crossed = true; } };
-  const sumUp = (it) => { let shop = it.opening; it.edits = []; for (const e of it.journal) if (!e.crossed && !e.off) { const next = apply(shop, e); it.edits.push(...edits(shop, next, e)); shop = next; } if (shop === it.opening) shop = { ...shop }; shop.n = Math.max(shop.n, last(it)); return shop; }, last = (it) => it.journal.at(-1)?.n ?? it.opening.n;
+  const ends = (a, b) => a.bill.status !== 'paid' && b.bill.status === 'paid';
+  const sumUp = (it) => { let shop = it.opening; it.edits = []; it.closed = 0; for (const e of it.journal) if (!e.crossed && !e.off) { const next = apply(shop, e); it.edits.push(...edits(shop, next, e)); if (ends(shop, next)) it.closed = e.n; shop = next; } if (shop === it.opening) shop = { ...shop }; shop.n = Math.max(shop.n, last(it)); return shop; }, last = (it) => it.journal.at(-1)?.n ?? it.opening.n;
   const tell = (id, message, except) => { for (const w of open.get(id)?.watchers ?? []) if (w !== except) w(message); };
   /** What the phone of a sample shop keeps, together with the journal, so that another server can go on. */
   const seed = ({ kind, name, language, upi, goods, settings, book, day }) => ({ kind, name, language, upi, goods, settings, book, date: day.date });
   /** A new date: yesterday's bills stay in their journal, the shelf and the account book go on. -> what has to be written down */
   function turn(id, it) {
     const date = today(clock()); if (it.shop.day.date === date) return [];
-    it.opening = { ...it.shop, n: 0, day: { date, bills: [] }, closing: null, asked: null }; it.journal = []; it.edits = []; it.shop = it.opening;
+    it.opening = { ...it.shop, n: 0, day: { date, bills: [] }, closing: null, asked: null }; it.journal = []; it.edits = []; it.closed = 0; it.shop = it.opening;
     if (it.opening.sample) tell(id, { t: 'opening', opening: seed(it.opening) });
     return [keep(id, it)];
   }
@@ -82,12 +83,13 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
   function alone(id, what) { const it = open.get(id), next = it.queue.then(() => what(it)); it.queue = next.catch(() => {}); return next; }
   function enterOne(id, it, made) {
     const before = it.shop, entry = { n: last(it) + 1, at: clock().getTime(), ...made };
+    const passer = !it.opening.sample && before.settings.answers === 'always' && !entry.hand && entry.by !== 'owner', theirs = (e) => !passer || (e.n > (it.closed ?? 0) && !e.hand && e.by !== 'owner'); // whoever stands at the counter takes back what was said there for this bill: no paid bill, and nothing that came from a phone
     if (entry.facts.at(-1)?.do === 'undo') { // cross out the last thing somebody did, together with what Beram said about it
-      const from = it.journal.findLastIndex((e) => !e.crossed && !e.off && !['beram', 'phone'].includes(e.by) && !['confirm', 'stop'].includes(e.facts[0]?.do) && changes(e) && (it.opening.sample || !e.facts.some((f) => f.do === 'settings'))); // what the owner has set is not taken back at the counter
-      if (from >= 0) { entry.off = it.journal.slice(from).filter((e) => !e.crossed && !e.off && !['order', 'quote'].includes(e.facts[0]?.do)).map((e) => e.n); // an order by phone stays
+      const from = it.journal.findLastIndex((e) => !e.crossed && !e.off && !['beram', 'phone'].includes(e.by) && !['confirm', 'stop'].includes(e.facts[0]?.do) && changes(e) && theirs(e) && (it.opening.sample || !e.facts.some((f) => f.do === 'settings'))); // what the owner has set is not taken back at the counter
+      if (from < 0 && passer) entry.facts = [{ do: 'private' }]; if (from >= 0) { entry.off = it.journal.slice(from).filter((e) => !e.crossed && !e.off && !['order', 'quote'].includes(e.facts[0]?.do) && theirs(e)).map((e) => e.n); // an order by phone stays
       cross([...it.journal, entry]); }
     }
-    it.journal.push(entry); if (entry.off) it.shop = sumUp(it); else { it.shop = apply(before, entry); it.edits.push(...edits(before, it.shop, entry)); }
+    it.journal.push(entry); if (entry.off) it.shop = sumUp(it); else { it.shop = apply(before, entry); it.edits.push(...edits(before, it.shop, entry)); if (ends(before, it.shop)) it.closed = entry.n; }
     if (it.opening.sample) tell(id, { t: 'entry', entry: { ...entry, crossed: undefined } });
     return entry;
   }
@@ -152,6 +154,8 @@ export function shops({ store = null, clock = () => new Date(), report = () => {
     knows: (id, k) => open.get(id)?.journal.some((e) => e.k === k) ?? false,
     /** Number k is in the hands of `who`: the newest line it has come on. */
     begin(id, k, who) { const it = open.get(id); if (!it || !k) return; it.gone?.delete(k); it.hands ??= new Map(); it.hands.delete(k); it.hands.set(k, who); if (it.hands.size > 300) it.hands.delete(it.hands.keys().next().value); },
+    /** Is this sentence in other hands? A box that changes to a fresh line has sent it there as well. */
+    elsewhere(id, k, who) { const now = open.get(id)?.hands?.get(k); return Boolean(k && now && now !== who); },
     /** Somebody is asked to say number k once more, so what may still come of the first time does not count. -> false: a newer line has it, the old one has nothing to say about it any more */
     forget(id, k, who) { const it = open.get(id); if (!it || it.hands?.get(k) !== who) return false; (it.gone ??= new Set()).add(k); return true; },
 

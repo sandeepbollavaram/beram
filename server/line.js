@@ -150,7 +150,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   function repeat() { const it = cut; cut = null; if (it && clock() - it.at < CUT && !turn && !waiting.length) speak(it.text, it.language, 0, it.own, true); }
   function sentence(text) {
     const t = waiting.shift(); if (!t || (t.noise && !(text && t.text))) { if (t) repeat(); return; } // the ear of the device called it a noise, because it was short. But whoever has said real words has said something
-    if (!text || echo(text) || (nod(text) && (t.rest || t.noise || !bargaining(room.shop)))) { if (!t.rest) { send({ t: 'heard', text: '' }); others({ t: 'heard', text: '' }); if (text === null) again(t.k); send({ t: 'done', k: t.k }); } repeat(); return; }
+    if (!text || echo(text) || (nod(text) && (t.rest || t.noise || !bargaining(room.shop)))) { if (!t.rest) { send({ t: 'heard', text: '' }); others({ t: 'heard', text: '' }); if (text === null) again(t.k); if (rooms.knows(id, t.k) || !rooms.elsewhere(id, t.k, send)) send({ t: 'done', k: t.k }); } repeat(); return; } // "done" is said by whoever holds the sentence, or when it is written down
     does(() => take(text, t), () => take(text, t, null));
   }
   /** The owner has brought a photo or a spoken list. Reading it takes some seconds; the shop goes on meanwhile. */
@@ -174,7 +174,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
   async function take(text, t, helper = mine) {
     if (t.k && rooms.knows(id, t.k)) { send({ t: 'heard', text: '' }); send({ t: 'done', k: t.k }); return; } // sent twice
     const shelf = shelfOf(room.shop), list = pieces(split(text).words, shelf.index), goods = list.some((p) => p.k === 'good'), numbers = list.some((p) => ['number', 'amount', 'price', 'each'].includes(p.k));
-    if (!t.typed && last && t.at - last.ended < (limits.breath ?? BREATH) && last.numbers && !last.goods && goods && !numbers) { if (last.changed) await counters.press(id, [{ do: 'undo' }]); text = `${last.text} ${text}`; } // one sentence, with a breath in between
+    if (!t.typed && last && t.at - last.ended < (limits.breath ?? BREATH) && last.numbers && !last.goods && goods && !numbers) { if (last.changed) await counters.press(id, [{ do: 'undo' }], { hand: hand() }); text = `${last.text} ${text}`; } // one sentence, with a breath in between
     const n = room.shop.n, shown = own(text); send({ t: 'heard', text: shown, ms: clock() - t.ended }); others({ t: 'heard', text: shown });
     const reply = await counters.sentence(id, text, { by: t.by, k: t.k, before: said, shop: room.shop, service: helper, office, hand: hand() });
     last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms()); remembered('counter', shown);
@@ -223,7 +223,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     if (m.t === 'hi' && !room) { hello(m).catch((e) => { console.error(e); line.close(1011); }); return; }
     if (knocking && m.t === 'number') { const pass = knocking; does(async () => { const here = rooms.at(id), key = await rooms.recover(id, m.number); if (!key) { send({ t: 'trouble', why: 'wrong_number' }); return; } for (const tell of [...here.owners, ...here.helpers]) tell.shut(); here.knocks.get(pass)?.(key); }); return; }
     if (!room) return; if (['talk', 'listen', 'text'].includes(m.t)) { if (hand()) room.pocket = mouth; else room.mouth = mouth; }
-    const k = Number(m.k) || null, may = office || !room.owner, by = BY.has(m.by) && (m.by !== 'owner' || may) ? m.by : null, free = (f) => may || !OWNER.has(f.do) || (helping && room.shop.settings.trust && HELP.has(f.do) && f.cost === undefined); // may: everything that only the owner may do, and to say that it is the owner who speaks
+    const k = Number(m.k) || null, may = office || !room.owner, by = BY.has(m.by) && (m.by !== 'owner' || may) ? m.by : null, free = (f) => may || (!OWNER.has(f.do) && !(f.do === 'fix' && f.rupees !== undefined) && !(f.do === 'out' && !helping)) || (helping && room.shop.settings.trust && HELP.has(f.do) && f.cost === undefined); // may: everything that only the owner may do, and to say that it is the owner who speaks
     switch (m.t) {
       case 'listen': if (mine?.empty()) send({ t: 'trouble', why: 'enough' }); else listen(); break; // told at once, not after the first sentence
       case 'talk': begin({ k, ago: Number(m.ago) || 0 }); break;
@@ -236,7 +236,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
         // where the money goes needs a proof, and every phone of the owner hears of it
         const { upi: old, sample } = room.shop, money = m.facts.find((f) => f.do === 'settings' && f.value.upi !== undefined && f.value.upi !== old)?.value.upi, proved = money !== undefined && !sample && Boolean(m.proof) && await rooms.proves(id, m.proof);
         if (money !== undefined && !sample && !proved) { send({ t: 'trouble', why: m.proof ? 'wrong_pin' : 'pin', ...(k && { k }) }); return; }
-        const r = await counters.press(id, m.facts.map(tidy), { by, k, service: mine, proved, hand: hand() }); if (proved) for (const w of room.owners) w({ t: 'changed', upi: money, before: old }); if (r.saved && k) send({ t: 'done', k }); if (r.text && hand() && m.facts.some((f) => f.do === 'paid')) { counters.aloud(id, r.plan); send({ t: 'say', text: r.text }); } else if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
+        const r = await counters.press(id, m.facts.map(tidy).map((f) => { if (f.do !== 'paid' || !f.sure || hand() || room.shop.sample) return f; const { sure, ...rest } = f; return rest; }), { by, k, service: mine, proved, hand: hand() }); if (proved) for (const w of room.owners) w({ t: 'changed', upi: money, before: old }); if (r.saved && k) send({ t: 'done', k }); if (r.text && hand() && m.facts.some((f) => ['paid', 'book'].includes(f.do))) { counters.aloud(id, r.plan); send({ t: 'say', text: r.text }); } else if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); }); else if (k) send({ t: 'done', k }); break;
       case 'pin': if (office) does(async () => { const why = await rooms.pin(id, m.proof, String(m.pin ?? '')); if (why === 'done') { send({ t: 'pin' }); counters.open(id); } else send({ t: 'trouble', why }); }); break;
       case 'touch': if (thin && Number.isFinite(m.x) && Number.isFinite(m.y)) does(async () => { const facts = pressed((await screen(counters.view(room.shop))).keys, m.x, m.y); if (facts) { const r = await counters.press(id, facts, { k, service: mine }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); } if (k) send({ t: 'done', k }); }); break;
       case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;

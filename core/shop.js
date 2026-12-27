@@ -66,6 +66,7 @@ export function strict(shop, facts, by = null) {
   for (const f of facts) {
     const g = good(f.good);
     if (alone && !shop.sample && (f.do === 'back' || f.do === 'person' || (f.do === 'tell' && f.about !== 'stock'))) { out.push({ do: 'private' }); continue; } // whoever stands at the counter wipes out no debt, and hears neither the debts of others nor what the shop has earned
+    if (alone && !shop.sample && !trusted && (['new', 'sacks', 'out'].includes(f.do) || (f.do === 'stock' && !(f.perhaps && g && !buying(shop) && f.qty <= (HAND[g.unit] ?? 5))))) { out.push({ do: 'private' }); continue; } // "fifty soaps came at two rupees", and then one soap please
     if (['code', 'paid', 'book'].includes(f.do) || (alone && ['yes', 'worth'].includes(f.do) && !f.nod)) { if (wish && !['worth', 'paid'].includes(f.do)) continue; stands(); } // "fifteen, that is all": first the price, then the bill
     if (!alone) out.push(f);
     else if (f.do === 'price' && g) out.push(f.rupees === now.price(f.good) ? f : now.empty && f.by === 'shop' && f.rupees > g.price ? f : { ...f, by: 'customer' });
@@ -103,7 +104,7 @@ export function product(g) {
   return { id, unit, price, stock, ...(floor > 0 && { floor }), ...(cost > 0 && { cost }), ...(margin !== undefined && { margin }), names: own, also: also.filter(word).slice(0, 20) };
 }
 /** tel: the owner's phone. line: the number at which Beram picks up when the owner cannot */
-const tel = (x) => x === '' || isTel(x), SETTINGS = { tel, line: tel, name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo, phone: yesNo, chat: yesNo, intake: yesNo, trust: yesNo, margin: (x) => x === null || (number(x) && x <= 400) };
+const tel = (x) => x === '' || isTel(x), SETTINGS = { tel, line: tel, name: word, language: (x) => Object.hasOwn(LANGUAGES, x), upi: (x) => x === '' || isUpiId(x), check: one('moment', 'ask', 'none', 'touch'), print: yesNo, answers: one('always', 'alone', 'never'), voice: yesNo, phone: yesNo, chat: yesNo, intake: yesNo, trust: yesNo, margin: (x) => x === null || (number(x) && x <= 400) };
 const FIELDS = { do: word, tel, good: word, id: word, name: word, unit: one(...UNITS), qty: number, rupees: number, how: one('cash', 'phone', 'book'), way: one('cash', 'phone'), by: one('shop', 'customer', 'both'), about: one('today', 'stock', 'book'), sure: yesNo, landed: yesNo, ref: (x) => typeof x === 'string' && /^\d{4,22}$/.test(x), nod: yesNo, perhaps: yesNo, much: yesNo, cost: number, margin: number, goods: (x) => Array.isArray(x) && x.length < 9 && x.every(word), n: number, lines: (x) => Array.isArray(x) && x.length < 61 && x.every((l) => word(l?.good) && number(l.qty) && number(l.price)) };
 /** A fact from outside (a button, the journal a phone has kept): every field is known and of its own kind. -> fact or null */
 export function tidy(fact) {
@@ -206,14 +207,14 @@ function step(shop, f, entry) {
     case 'paid':
       if (!buying(shop)) break;
       shop.bill.status = 'paying'; for (const t of Object.values(shop.talk)) t.open = false;
-      if (f.how === 'phone' && !f.landed && !f.sure && (shop.settings.phone || (shop.settings.answers === 'always' && shop.settings.check !== 'none'))) { shop.closing = { how: 'phone', name: null, total: total(shop.bill), n: entry.n, until: 'money' }; settle(shop, entry); break; } // the customer says so. The owner's phone will tell, or somebody from the shop: nobody pays with words
-      if (shop.settings.check === 'none' || f.sure) close(shop, f, entry); else shop.closing = { how: f.how, name: f.name ?? null, total: total(shop.bill), n: entry.n };
+      if (shop.settings.check === 'touch' ? !f.sure && !entry.hand && entry.by !== 'owner' : f.how === 'phone' && !f.landed && !f.sure && (shop.settings.phone || (shop.settings.answers === 'always' && shop.settings.check !== 'none'))) { shop.closing = { how: f.how, name: f.name ?? null, total: total(shop.bill), n: entry.n, until: 'money' }; settle(shop, entry); break; } // the customer says so. The owner's phone will tell, or somebody from the shop: nobody pays with words. 'touch': and only a phone of the shop closes a bill, whatever is said at the counter
+      if (['none', 'touch'].includes(shop.settings.check) || f.sure) close(shop, f, entry); else shop.closing = { how: f.how, name: f.name ?? null, total: total(shop.bill), n: entry.n };
       break;
-    case 'confirm': if (shop.closing) close(shop, shop.closing, entry); break;
+    case 'confirm': if (shop.closing && (shop.sample || !shop.closing.until || entry.hand || entry.by === 'owner')) close(shop, shop.closing, entry); break;
     case 'stop': shop.closing = null; break;
     case 'book':
       if (!buying(shop)) { if (f.name) step(shop, { do: 'person', name: f.name }, entry); break; }
-      if (f.name) step(shop, { do: 'paid', how: 'book', name: f.name }, entry); else { shop.bill.status = 'paying'; shop.asked = 'name'; }
+      if (f.name) step(shop, { do: 'paid', how: 'book', name: f.name, ...(f.sure && { sure: true }) }, entry); else { shop.bill.status = 'paying'; shop.asked = 'name'; }
       break;
     case 'money': { // the owner's phone reports it
       if (f.ref && shop.arrived.some((a) => a.ref === f.ref)) break; // the same message twice

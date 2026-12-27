@@ -22,7 +22,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
     if (after.arrived.length === before.arrived.length || after.arrived.at(-1)?.used) return null;
     return buying(after) ? tell('other', { price: last.rupees, sum: total(bill) }) : tell('arrived', { sum: last.rupees });
   }
-  if (after.closing?.until && !before.closing?.until) return tell('waiting', { sum: after.closing.total });
+  if (after.closing?.until && !before.closing?.until) return tell(after.closing.how === 'phone' ? 'waiting' : 'private', { sum: after.closing.total });
   if (after.closing && !before.closing) return tell('check', { how: after.closing.how, sum: after.closing.total, name: after.closing.name, ask: after.settings.check === 'ask' });
   if (after.asked === 'name' && before.asked !== 'name') return tell('whose');
   if (bill.status === 'paid' && before.bill.status !== 'paid') return tell('thanks');

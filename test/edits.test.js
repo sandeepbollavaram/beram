@@ -16,7 +16,7 @@ test('a price, a delivery and a new product are written down with the device the
 });
 test('what is sold is no change; what is taken back is gone from the list; "sold out" is one', async () => {
   const it = await shop(), { id, desk, rooms } = it; await desk.press(id, [{ do: 'want', good: 'lemon', qty: 2 }]); await desk.press(id, [{ do: 'code' }]); await desk.press(id, [{ do: 'paid', how: 'cash', sure: true }], { hand: 'owner' }); assert.equal(rooms.look(id).bill.status, 'paid'); assert.deepEqual(plain(id, rooms), []);
-  await desk.press(id, [{ do: 'tag', good: 'tomato', rupees: 99 }], { hand: 'owner' }); await desk.press(id, [{ do: 'undo' }]); assert.deepEqual(plain(id, rooms), []); const had = it.stock('okra');
+  await desk.press(id, [{ do: 'tag', good: 'tomato', rupees: 99 }], { hand: 'owner' }); await desk.press(id, [{ do: 'undo' }], { by: 'owner', hand: 'owner' }); assert.deepEqual(plain(id, rooms), []); const had = it.stock('okra');
   await desk.press(id, [{ do: 'out', good: 'okra' }], { hand: 'helper' }); assert.deepEqual(plain(id, rooms), [{ hand: 'helper', good: 'okra', stock: [had, 0] }]);
 });
 test('the box says thank you when the owner touches "paid"', async () => {
