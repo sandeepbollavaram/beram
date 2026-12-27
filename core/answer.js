@@ -76,13 +76,14 @@ export function answer(before, after, entry, { strange = [] } = {}) {
 
   /** The customer has named a price, or only sighed. Half way, then half of the rest, never below the owner's limit. Whoever asks for less than that gets one step, and the next one only for a better offer. For less than half of the price the shop does not move at all. */
   function bargain(product, g, t, l, sigh) {
+    const all = l && facts.some((f) => f.do === 'price' && f.good === product && f.many === l.qty), both = (price) => (all ? { both: { qty: l.qty, sum: amount({ ...l, price }) } } : {}); // "two kilos for sixty" hears the price of both
     const mine = t.shop ?? g.price, low = Math.min(lowest(g), mine), theirs = sigh ? null : t.offers.at(-1), rounds = t.offers.length;
-    const agree = (price) => tell(l ? 'dealt' : 'deal', { good: g, price }, [{ do: 'price', good: product, rupees: price, by: 'both' }]);
+    const agree = (price) => tell(l ? 'dealt' : 'deal', { good: g, price, ...both(price) }, [{ do: 'price', good: product, rupees: price, by: 'both' }]);
     if (theirs !== null && theirs >= mine) return agree(mine);
     if (theirs !== null && theirs >= low && (rounds > 3 || mine - theirs <= 2)) return agree(theirs);
     const stubborn = theirs !== null && theirs < low && (theirs * 2 < mine || (rounds > 3 && theirs <= t.offers.at(-3))), next = Math.ceil((Math.max(theirs ?? low, low) + mine) / 2);
-    if (next < mine && !stubborn) return tell('counter', { good: g, price: next }, [{ do: 'price', good: product, rupees: next, by: 'shop' }]);
-    return tell('firm', { good: g, price: mine }, [{ do: 'refuse' }]);
+    if (next < mine && !stubborn) return tell('counter', { good: g, price: next, ...both(next) }, [{ do: 'price', good: product, rupees: next, by: 'shop' }]);
+    return tell('firm', { good: g, price: mine, ...both(mine) }, [{ do: 'refuse' }]);
   }
 }
 

@@ -21,6 +21,7 @@ const lakhs = (x) => (typeof x === 'number' && x >= 100_000 ? x.toLocaleString('
 export function say(plan, language, turn = 0) {
   const w = own(WORDS, language), { act, good } = plan;
   if (act === 'several') return plan.plans.map((p) => say(p, language, turn)).join(' ');
+  if (plan.both) return `${amountOf(plan.both.qty, good.unit, language)}: ${say({ ...plan, price: plan.both.sum, both: null }, language, turn)}`; // "2 kilos: I can do 76."
   if (act === 'priced') return `${say({ ...plan, act: 'stock' }, language, turn)} ${say({ ...plan, act: 'tag' }, language, turn)}`; // so much has come, and that is the price now
   if (act === 'howmany') return `${say({ ...plan, act: 'price' }, language, turn)} ${say({ act: 'much' }, language, turn)}`; // what it costs, and how much of it
   const list = act === 'check' ? [`${w.check[plan.how]}${plan.ask ? ` ${w.sure}` : ''}`] : act === 'price' && !['kg', 'litre'].includes(good?.unit) ? w.priceEach : act === 'sacks' && good?.unit !== 'kg' ? w.sacksEach : w[act];
