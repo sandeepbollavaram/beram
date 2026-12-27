@@ -39,6 +39,6 @@ export function app({ phone = null, service = null, folder = null, limits = {}, 
       if (req.method === 'GET' && req.url === '/health') res.writeHead(200, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(state.view)); else if (req.method === 'GET') file(req.url, res, req.headers.range); else if (req.method === 'POST' && ['/money', '/order', '/call/line'].includes(req.url.split('?')[0])) post(req, res, new URL(req.url, 'http://beram')).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); }); else res.writeHead(405).end();
     } catch { res.writeHead(400).end(); }
   });
-  server.on('upgrade', (req, socket, head) => { if (new URL(req.url, 'http://beram').pathname !== '/line') { socket.destroy(); return; } const line = upgrade(req, socket, head); if (line) home.answer(line, { door: door(req) }); });
+  server.on('upgrade', (req, socket, head) => { if (new URL(req.url, 'http://beram').pathname !== '/line') { socket.destroy(); return; } const line = upgrade(req, socket, head); if (line) home.answer(line, { door: door(req), here: `http${req.headers['x-forwarded-proto'] === 'https' || req.socket.encrypted ? 's' : ''}://${req.headers.host}` }); });
   return server;
 }

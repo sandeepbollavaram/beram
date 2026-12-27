@@ -25,6 +25,7 @@ const IDEA = {
   price: any('ధర', 'రేటు', 'दाम', 'भाव', 'रेट', 'விலை', 'ಬೆಲೆ', 'വില', 'किंमत', 'ભાવ', 'দাম', 'ਭਾਅ', 'ਮੁੱਲ', 'ଦାମ', '\\b(?:price|rate|cost)\\b'),
 };
 const PLACE = any('షాపు', 'దుకాణ', 'दुकान', 'கடை', 'ಅಂಗಡಿ', 'കട', 'દુકાન', 'দোকান', 'ਦੁਕਾਨ', 'ଦୋକାନ', '\\bshop');
+export const SECRET = new Set(['today', 'profit', 'best', 'debts']); // only for the owner. In a sample shop everybody is the owner
 /** -> [{ do: 'tell', about, good, name }], or [] if this is no question to the books. */
 export function questions(text, shop) {
   if (!ASKS.test(text)) return []; const index = shelfOf(shop).index, { words } = split(text), list = pieces(words, index), is = (idea) => IDEA[idea].test(text), tell = (about, more = {}) => ({ do: 'tell', about, ...more });
@@ -32,7 +33,7 @@ export function questions(text, shop) {
   const goods = [...new Set(list.filter((p) => p.k === 'good' && p.id && !p.guess).map((p) => p.id))].slice(0, 3), name = personIn(words, Object.keys(shop.book));
   if (is('profit')) return [tell('profit')]; if (is('orders')) return [tell('orders')]; if (name && !goods.length) return [tell('book', { name })];
   if (goods.length) { const about = is('sold') ? 'sold' : is('cost') && !is('price') ? 'cost' : is('left') && !is('price') ? 'stock' : is('price') ? 'price' : null; return about ? goods.map((good) => tell(about, { good })) : []; }
-  if (is('sold') || (is('day') && is('deal'))) return [tell(is('most') ? 'best' : 'today')]; if (is('low')) return [tell('low')]; if (is('debts')) return [tell('debts')];
+  if (is('sold') || (is('day') && is('deal'))) return [tell(is('most') ? 'best' : 'today')]; if (is('low')) return [tell('low')]; if (is('debts') && !/\bI owe\b/i.test(text)) return [tell('debts')];
   if (!is('left')) return []; const other = list.filter((p) => p.k === 'unknown' && !isEnglish(words[p.at].text) && !/^(?:do|does|is|are|there|any)$/i.test(words[p.at].text) && !ASKS.test(words[p.at].text) && !Object.values(IDEA).some((r) => r.test(words[p.at].text))).map((p) => words[p.at].text);
   return !other.length || PLACE.test(text) ? [tell('all')] : other.length === 1 ? [tell('none', { name: other[0] })] : []; // "how much rice is there?", and the shop has none
 }

@@ -12,7 +12,7 @@
 2. "Give it for 35." *All right, 38 for you.*
 3. "Okay, two kilos." *That is 76 rupees. What else?*
 4. "That is all." The payment code appears. Touch *Pretend to pay*, and the printed slip comes out. (This is a sample shop. Open your own under *My shop*, and the code carries your UPI ID.)
-5. *Now be the owner*: your bill is there, with every sentence it came from. "I got 20 kilos of tomatoes worth 25 rupees": the stock grows, and the price becomes 33.
+5. *Now be the owner*: your bill is there, with every sentence it came from. "I got 20 kilos of tomatoes worth 25 rupees": the stock grows, and the price becomes 33. Then touch *Talk to the box* and ask the box itself: "How much did we sell today?" "How many kilos of onions are left?"
 
 Then change the language (there are eleven), or [call the shop](https://beram.bollavaramsandeep.workers.dev/call): a voice agent picks up, and your order appears on the box. Rather watch? [The film, three minutes](https://beram.bollavaramsandeep.workers.dev/film), or [one real call, 47 seconds](https://beram.bollavaramsandeep.workers.dev/film/call.mp4).
 
@@ -65,16 +65,17 @@ npx wrangler deploy
 - **Rules first, then the model.** What the rules do not know every word of goes to Sarvam-105B, and every number, name and product in its answer must have been said ([server/mind.js](server/mind.js)).
 - **Everything is a line in a journal.** The bill is what the journal adds up to, so "undo" crosses out a line, and every line knows the sentences it came from ([core/shop.js](core/shop.js)).
 - **Every shop has a room of its own**, with its own database ([cloud/worker.js](cloud/worker.js)), a readable shop ID and different keys for the counter, the owner and the helpers. A helper never gets the sales or the buying prices, and the UPI ID changes only with a PIN. A customer's "I have paid" closes no bill, only the shop's word or one touch on the owner's phone does; an owner who wants it strict lets nothing but the touch count. Whoever stands at the counter wipes out no debt, takes back no paid bill and no price of the owner, brings in no goods, and hears neither the debts of others nor the sales of the day ([test/stranger.test.js](test/stranger.test.js), [test/ledger.test.js](test/ledger.test.js)). The owner sees every price and stock-in of the day, with the time and whose phone it came from ([test/paid.test.js](test/paid.test.js), [test/edits.test.js](test/edits.test.js), [test/helper.test.js](test/helper.test.js), [test/pin.test.js](test/pin.test.js)).
+- **The owner needs no page.** Whoever does not read scans the box, puts a finger on the phone, and asks: what is left, what is running out, what sold best, what was earned, who owes. Every figure comes out of the books, never out of a model ([core/ask.js](core/ask.js), [server/finger.js](server/finger.js)). A stranger hears that this is private.
 - **Every part has a spare.** Without Wi-Fi the words wait and count once. Without the model the rules go on. Without a voice the screen is enough.
 
 [The long version, with the owner's side and what happens when something fails](docs/how.md).
 
 ## Is it right?
 
-**279 automatic tests, all pass.** Beyond them:
+**291 automatic tests, all pass.** Beyond them:
 
 - Invented customers bargain through thousands of mornings, and every bill, price and debt has to be right at the end. The last 10,000 were.
-- 1,724 sentences as people really say them, in all eleven languages: 1,717 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.
+- 1,835 sentences as people really say them, in all eleven languages: 1,827 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.
 - Hard customers ("fifteen rupees, final!") tried 891 talks to press the price below the owner's limit. None gets through.
 - A storm cuts the lines and stops the server while 100 shops are selling. No bill is lost or counted twice.
 
@@ -91,6 +92,6 @@ A plate with a screen, a foot with the printer in it, one plug, and a circuit bo
 - In the film the shop is drawn and the narrators are computer voices (Bulbul, one for each language). What the screen of the box and the owner's phone show there was filmed on the real page.
 - A private trial version was built on 23 and 24 December 2026, to learn how live speech recognition behaves at a counter. It is not public. All code here is written new from 25 December on.
 - The box on the page is a picture of our 3D model with a living screen in it. There is no device yet.
-- Nobody has sold anything with it yet. No real shop, no real payment, and the loud shops were made by a computer: the first five shops come next.
+- On 27 December it stood in one real shop, on a laptop. Much went wrong there; what we saw is repaired, and the second visit is still to come. Nobody has paid a real rupee through it yet.
 - Seven of the eleven languages began on 26 December. Their words were written without a native speaker at the table, checked by voices, translations and invented customers. If something sounds odd in yours, please tell us.
 - The sample shop, its name and its prices are made up.

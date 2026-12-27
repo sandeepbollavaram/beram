@@ -9,6 +9,7 @@ export default {
   },
   call: { ring: 'Call the shop', end: 'Hang up', rest: 'The phone is resting. Please come to the counter.' },
   owner: {
+    near: 'Talk to the box', finger: 'Put your finger here', once: 'Next time only your finger', anything: 'Now ask the box anything', enough: 'Enough', fingers: 'Fingers', away: 'The box is not open yet. Open it with this code.',
     try: 'I got 20 kilos of tomatoes worth 25 rupees',
     plan: 'What should I buy tomorrow?', thinking: 'Looking at today\'s sales and tomorrow\'s calendar…', plenty: 'There is enough of everything for tomorrow.', onto: 'Put it on the list',
     orders: 'Phone orders', fetch: 'Bring to the counter',

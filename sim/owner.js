@@ -6,7 +6,7 @@
 // orders: what was ordered by phone. cost tomato: what was paid for it. price tomato. all: everything on the shelf.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { apply, openShop } from '../core/shop.js';
+import { openShop } from '../core/shop.js';
 import { questions } from '../core/ask.js';
 
 const read = (text) => text.trim().split('\n').map((l) => { const [language, text_, ...right] = l.split(' | '); return { language, text: text_, right }; });
@@ -130,4 +130,3 @@ en | did anybody call and order something? | orders
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
 export function evening(language) { let s = openShop({ ...kind, name: 'Test', language, upi: 'a@upi', date: '2026-12-27' }); s = { ...s, book: { [language === 'te' ? 'సీత' : 'Sita']: 60, Ramesh: 240 } }; return s; }
 if (process.argv[1] === fileURLToPath(import.meta.url)) { let good = 0; const list = process.argv[2] === 'again' ? AGAIN : ASKED; for (const { language, text, right } of list) { const s = evening(language), got = questions(text, s).map((f) => [f.about, f.good ?? f.name].filter(Boolean).join(' ')).join(' & ') || '-'; if (right.includes(got)) good++; else console.log(`${language}  ${text}\n    right: ${right.join(' | ')}   Beram: ${got}`); } console.log(`\n${good} of ${list.length} right`); }
-void apply;

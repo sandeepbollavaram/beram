@@ -8,12 +8,12 @@ const KEEP = 600_000; // milliseconds: so long a spoken sentence waits for a lin
 const SILENT = 4000, IDLE = 15_000; // nobody has answered for so long: the line is dead. So long without a word: ask
 
 /**
- * A link like /owner#shop.key brings a device into a shop. The shop that was here before is remembered. The owner's page keeps
+ * A link like /owner#shop.key brings a device into a shop. A phone of the owner that scans its own box keeps its key: it only says that it stands in front of it. The shop that was here before is remembered. The owner's page keeps
  * its key in a place of its own: somebody may use one tablet for the counter and for the books.
  */
 export function adopt(place = 'beram') {
   const [, id, key] = /^#([\w-]{8,40})\.([\w-]{10,60})$/.exec(location.hash) ?? []; if (!id) return;
-  try { const old = JSON.parse(localStorage.getItem(place)); if (old?.id && old.id !== id && !old.copy) localStorage.setItem(`${place}-before`, JSON.stringify([{ id: old.id, key: old.key }, ...(JSON.parse(localStorage.getItem(`${place}-before`)) ?? [])].slice(0, 9))); if (old?.id !== id || old.key !== key) localStorage.setItem(place, JSON.stringify({ id, key })); } catch { /* private window */ }
+  try { const old = JSON.parse(localStorage.getItem(place)); if (old?.id && old.id !== id && !old.copy) localStorage.setItem(`${place}-before`, JSON.stringify([{ id: old.id, key: old.key }, ...(JSON.parse(localStorage.getItem(`${place}-before`)) ?? [])].slice(0, 9))); if (old?.id !== id || old.key !== key) localStorage.setItem(place, JSON.stringify(place !== 'beram' && old?.id === id && !old.copy ? { id, key: old.key, pass: key } : { id, key })); } catch { /* private window */ }
   history.replaceState(null, '', location.pathname);
 }
 const anyName = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -33,6 +33,7 @@ export class Line {
   set shop(shop) { this.keep(shop); }
   keep(shop, place = 'beram') { this.memory = shop; try { (this.storage ?? localStorage).setItem(place, JSON.stringify(shop)); } catch { /* private window: then the shop lasts as long as the page */ } }
   note({ t, id, key, opening, entry, owner, why }) {
+    if (t === 'view' && this.owner && this.shop.pass) { const { pass, ...rest } = this.shop; this.keep(rest, 'beram-owner'); } // the box has been scanned, once is enough
     if (t === 'shop') { if (this.owner && !owner) this.keep(null, 'beram-owner'); this.keep({ id, key, ...(opening && { copy: { opening, journal: [] } }) }, owner ? 'beram-owner' : 'beram'); this.name = null; } else if (t === 'opening') this.shop = { ...this.shop, copy: { opening, journal: [] } };
     else if (t === 'entry') { const shop = this.shop; if (shop.copy) { shop.copy.journal.push(entry); this.shop = shop; } } else if (why === 'taken') { this.name = null; this.shop = {}; }
   }

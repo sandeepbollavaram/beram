@@ -7,7 +7,7 @@ import { pieces, split } from '../core/hear.js';
 import { apply, counter as view, shelfOf, strict, understand } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
 import { paid } from '../core/money.js';
-import { ASKS, questions } from '../core/ask.js';
+import { ASKS, questions, SECRET } from '../core/ask.js';
 import { wanted } from './agent.js';
 import { names, think } from './mind.js';
 import { shopCode } from './shops.js';
@@ -27,7 +27,7 @@ export function counters({ rooms, state = null }) {
   function books(id) {
     const shop = rooms.look(id), said = rooms.said(id), goods = shelfOf(shop).goods, { name, language, upi, sample, settings, book, day } = shop;
     return {
-      name, kind: shop.kind, language, upi, sample, settings, book, ...(!sample && { code: shopCode(id), pin: rooms.hasPin(id), was: shop.was, helpers: rooms.aides(id) }), edits: rooms.edits(id).slice(-60), goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, cost, margin, names }) => ({ id: g, unit, price, stock, floor, names, ...(cost && { cost }), ...(margin !== undefined && { margin }) })),
+      name, kind: shop.kind, language, upi, sample, settings, book, ...(!sample && { code: shopCode(id), pin: rooms.hasPin(id), was: shop.was, helpers: rooms.aides(id), fingers: rooms.fingers(id).length }), edits: rooms.edits(id).slice(-60), goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, cost, margin, names }) => ({ id: g, unit, price, stock, floor, names, ...(cost && { cost }), ...(margin !== undefined && { margin }) })),
       day: { date: day.date, bills: day.bills.map((b) => ({ no: b.no, at: b.at, total: b.total, off: b.off, how: b.how, name: b.name, lines: b.lines.map((l) => ({ ...l, from: undefined, names: goods.get(l.good)?.names ?? { en: l.good }, said: l.from.map((n) => said.get(n)).filter(Boolean) })) })) },
       health: Object.fromEntries(Object.entries(state?.view.parts ?? {}).map(([part, p]) => [part, p.state])),
     };
@@ -62,11 +62,11 @@ export function counters({ rooms, state = null }) {
     view, books, shelf,
     /** A sentence. office: it was said on the owner's page, far from the customers. -> { text, language, own } to be spoken, or null. own: a name is in it */
     async sentence(id, text, { by = null, k = null, before = [], shop, service = null, office = false, hand = null }) {
-      const books = office || by === 'owner' ? questions(text, shop) : [], meant = books.length ? { facts: books, strange: [], lang: null } : await think(text, shop, { service, by, before }); if ((office || by === 'owner') && !meant.facts.length && service?.mind && ASKS.test(text)) meant.facts = await wanted(text, shop, service); if (office) meant.facts = meant.facts.filter((f) => !(f.do === 'price' && meant.facts.some((w) => ['want', 'more'].includes(w.do) && w.good === f.good))).map((f) => { // nobody buys here: "thirty kilos of potatoes, eighteen a kilo" has come, even if the noise has swallowed that word
+      const boss = office || by === 'owner', asked = questions(text, shop), secret = !boss && shop.settings.answers === 'always' && asked.some((f) => SECRET.has(f.about)), books = boss || (secret && shop.sample) ? asked : secret ? [{ do: 'private' }] : [], meant = books.length ? { facts: books, strange: [], lang: null } : await think(text, shop, { service, by, before }); if (boss && !meant.facts.length && service?.mind && ASKS.test(text)) meant.facts = await wanted(text, shop, service); if (office) meant.facts = meant.facts.filter((f) => !(f.do === 'price' && meant.facts.some((w) => ['want', 'more'].includes(w.do) && w.good === f.good))).map((f) => { // nobody buys here: "thirty kilos of potatoes, eighteen a kilo" has come, even if the noise has swallowed that word
         const paid = ['want', 'more'].includes(f.do) && meant.facts.find((p) => p.do === 'price' && p.good === f.good); return paid ? { do: 'stock', good: f.good, qty: f.qty, cost: paid.rupees } : f; }).map((f) => (f.do === 'price' ? { do: 'tag', good: f.good, rupees: f.rupees } : ['want', 'more'].includes(f.do) ? { do: 'stock', good: f.good, qty: f.qty } : f));
       const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
       tongues.set(id, language);
-      const { after, plan, saved } = await write(id, (now) => ({ said: text, by, ...(hand && { hand }), ...(k && { k }), facts: office ? meant.facts : strict(now, meant.facts, by), ...(meant.strange.length && { strange: meant.strange }) }));
+      const { after, plan, saved } = await write(id, (now) => ({ said: text, by, ...(hand && { hand }), ...(k && { k }), facts: office ? meant.facts : strict(now, by === 'owner' && hand ? meant.facts.map((f) => (['paid', 'book'].includes(f.do) ? { ...f, sure: true } : f)) : meant.facts, by), ...(meant.strange.length && { strange: meant.strange }) }));
       if (service && after.goods.length > shop.goods.length) christen(id, after.goods.at(-1), service).catch(console.error);
       const did = meant.facts.some((f) => !f.nod);
       const adds = meant.facts.every((f) => ['want', 'more', 'worth'].includes(f.do)) ? meant.facts.length : 0, missing = after.settings.answers === 'always' ? meant.strange : [];
