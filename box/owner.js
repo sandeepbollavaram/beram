@@ -139,7 +139,7 @@ function person(name, owes) {
 }
 function bill(b) {
   const l = books.language; show(el('h3', '', new Date(b.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })), ...b.lines.map((x, i) => el('div', 'line', el('b', '', nameOf(x, l)), el('b', '', `₹${rupees(x.amount)}`), el('em', '', `${amountOf(x.qty, x.unit, l)} × `, x.first !== x.price && el('s', '', String(x.first)), String(x.price)), el('span'), ...x.said.filter((t) => !b.lines[i + 1]?.said.includes(t)).map((t) => el('q', '', t)))), // one sentence, three things: it stands under the last of them
-    ...(b.part ? [el('p', 'line', el('b', '', W[b.part.how]), el('b', '', `₹${rupees(b.part.rupees)}`)), el('p', 'line', el('b', '', inLetters(b.name, l)), el('b', '', `₹${rupees(b.total - b.part.rupees)}`))] : []),
+    ...(b.part ? [el('p', 'line', el('b', '', W[b.part.how]), el('b', '', `₹${rupees(b.part.rupees)}`)), el('p', 'line', el('b', '', b.how === 'book' ? inLetters(b.name, l) : W[b.how]), el('b', '', `₹${rupees(b.total - b.part.rupees)}`))] : []),
     el('p', 'all', el('span', '', b.part ? '' : b.how === 'book' ? inLetters(b.name, l) : { cash: W.cash, phone: W.phone }[b.how]), `₹${rupees(b.total)}`));
 }
 /**
@@ -180,7 +180,7 @@ $('.close').addEventListener('click', () => dialog.close()); dialog.addEventList
 function came({ sample, bill, closing }) {
   const box = $('.come'), due = !sample && bill.status === 'paying' && bill.total > 0; box.hidden = !due; if (!due) return;
   if (bill.part && closing?.name) { box.replaceChildren(Object.assign(tap(el('button', 'owes', `₹${rupees(bill.part.rupees)} ${W[bill.part.how]} + ₹${rupees(bill.total - bill.part.rupees)} ${closing.name} ✓`), () => { box.hidden = true; press({ do: 'confirm' }); }), { type: 'button' })); return; } // paid in two halves
-  box.replaceChildren(...['phone', 'cash'].map((how) => { const b = tap(el('button', how, `₹${rupees(bill.total)} ${W[how]} ✓`), () => { box.hidden = true; press({ do: 'paid', how, sure: true }); }); b.type = 'button'; return b; }), ...(closing?.how === 'book' && closing.name ? [Object.assign(tap(el('button', 'owes', `₹${rupees(bill.total)} ${closing.name} ✓`), () => { box.hidden = true; press({ do: 'book', name: closing.name, sure: true }); }), { type: 'button' })] : []));
+  box.replaceChildren(...['phone', 'cash'].map((how) => { const b = tap(el('button', how, `₹${rupees(how === 'phone' ? bill.due || bill.total : bill.total)} ${W[how]} ✓`), () => { box.hidden = true; press({ do: 'paid', how, sure: true }); }); b.type = 'button'; return b; }), ...(closing?.how === 'book' && closing.name ? [Object.assign(tap(el('button', 'owes', `₹${rupees(bill.total)} ${closing.name} ✓`), () => { box.hidden = true; press({ do: 'book', name: closing.name, sure: true }); }), { type: 'button' })] : []));
 }
 const mark = (name, on) => document.body.classList.toggle(name, on), write = (text, mine = false) => { words.textContent = text; words.classList.toggle('mine', mine); }, silent = () => { clearTimeout(quiet); saying = ''; mic.finder?.strict(false); };
 const scanned = location.hash.length > 1 && location.search !== '?look'; adopt('beram-owner'); // somebody who only looks around does not stand in front of a closed shop

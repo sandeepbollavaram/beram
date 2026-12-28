@@ -11,7 +11,7 @@
 1. "How much is a kilo of tomatoes?" *40 rupees a kilo.*
 2. "Give it for 35." *All right, 38 for you.*
 3. "Okay, two kilos." *That is 76 rupees. What else?*
-4. "That is all." The payment code appears. (Or: "Sixty by UPI, the rest on Ramesh's account." Then the code asks for 60, and the book remembers the rest.) Touch *Pretend to pay*, and the printed slip comes out. (This is a sample shop. Open your own under *My shop*, and the code carries your UPI ID.)
+4. "That is all." The payment code appears. (Or: "Sixty by UPI, the rest on Ramesh's account." Then the code asks for 60, and the book remembers the rest. "Sixty in cash, the rest by GPay" works as well.) Touch *Pretend to pay*, and the printed slip comes out. (This is a sample shop. Open your own under *My shop*, and the code carries your UPI ID.)
 5. *Now be the owner*: your bill is there, with every sentence it came from. "I got 20 kilos of tomatoes worth 25 rupees": the stock grows, and the price becomes 33. Then touch *Talk to the box* and ask the box itself: "How much did we sell today?" "How many kilos of onions are left?"
 
 Then change the language (there are eleven), or [call the shop](https://beram.bollavaramsandeep.workers.dev/call): a voice agent picks up, and your order appears on the box. Rather watch? [The film, three minutes](https://beram.bollavaramsandeep.workers.dev/film), or [one real call, 47 seconds](https://beram.bollavaramsandeep.workers.dev/film/call.mp4).
@@ -88,7 +88,7 @@ npx wrangler deploy
 
 ## Is it right?
 
-**309 automatic tests, all pass.** Beyond them:
+**313 automatic tests, all pass.** Beyond them:
 
 - Invented customers bargain through thousands of mornings, and every bill, price and debt has to be right at the end. The last 10,000 were.
 - 1,835 sentences as people really say them, in all eleven languages: 1,827 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.

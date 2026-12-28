@@ -35,6 +35,20 @@ export const AGAIN = [
   ['en', 'forty on GPay and the remaining on Sita\'s account', 40, 'phone', 'Sita'], ['en', 'I can only pay seventy in cash today, the rest later', 70, 'cash', null], ['en', 'she paid forty, write the balance under Sita', 40, null, 'Sita'], ['en', 'keep the rest', '-'], ['en', 'two hundred, and the rest back please', '-'],
   ['te', 'మిగతా కూరగాయలు రేపు తీసుకుంటా', '-'], ['hi', 'बाकी सब्ज़ी कल ले जाऊँगा', '-'], ['ta', 'மீதி காய் நாளைக்கு வாங்கிக்கறேன்', '-'], ['te', 'సీత బాకీ ఎంత?', '-'],
 ];
+/** Both halves are paid now, one in cash and one by phone. [language, sentence, how much of the 115 is cash], or "-". Written before looking. */
+export const BOTH = [
+  ['te', 'అరవై క్యాష్, మిగతాది ఫోన్ పే చేస్తా', 60], ['te', 'అరవై ఫోన్ పే, మిగతాది క్యాష్ ఇస్తా', 55], ['te', 'యాభై క్యాష్, అరవై ఐదు జీపే', 50], ['hi', 'साठ कैश, बाकी फ़ोनपे', 60], ['hi', 'साठ जीपे करता हूँ, बाकी नकद ले लो', 55], ['hi', 'पचास कैश और पैंसठ गूगल पे', 50],
+  ['ta', 'அறுபது கேஷ், மீதி ஜிபே', 60], ['ta', 'அறுபது போன்பே பண்றேன், மீதி கேஷ்', 55], ['kn', 'ಅರವತ್ತು ಕ್ಯಾಶ್, ಉಳಿದಿದ್ದು ಫೋನ್‌ಪೇ', 60], ['kn', 'ಅರವತ್ತು ಜಿಪೇ, ಬಾಕಿ ನಗದು', 55], ['ml', 'അറുപത് ക്യാഷ്, ബാക്കി ജിപേ', 60], ['ml', 'അറുപത് ഫോൺപേ, ബാക്കി ക്യാഷ് തരാം', 55],
+  ['mr', 'साठ रोख, बाकी जीपे करतो', 60], ['mr', 'साठ फोनपे, उरलेले रोख देतो', 55], ['gu', 'સાઠ રોકડા, બાકી જીપે', 60], ['gu', 'સાઠ ફોનપે, બાકીના રોકડા', 55], ['bn', 'ষাট টাকা ক্যাশ, বাকিটা ফোনপে', 60], ['bn', 'ষাট জিপে করছি, বাকিটা নগদ', 55],
+  ['pa', 'ਸੱਠ ਕੈਸ਼, ਬਾਕੀ ਫ਼ੋਨਪੇ', 60], ['pa', 'ਸੱਠ ਜੀਪੇ, ਬਾਕੀ ਨਕਦ', 55], ['od', 'ଷାଠିଏ କ୍ୟାସ, ବାକି ଫୋନପେ', 60], ['od', 'ଷାଠିଏ ଜିପେ, ବାକି ନଗଦ', 55],
+  ['en', 'sixty in cash, the rest by GPay', 60], ['en', 'I will PhonePe sixty and give the rest in cash', 55], ['en', 'fifty cash and sixty-five by UPI', 50], ['en', 'half in cash and half by GPay', 58], ['en', 'cash or GPay?', '-'], ['en', 'fifty cash and fifty by UPI', '-'], ['te', 'క్యాష్ లేదు, ఫోన్ పే చేస్తా', '-'], ['hi', 'पाँच सौ का नोट है, बाकी फ़ोनपे कर दो', '-'],
+];
+/** The same in new words, before looking. */
+export const MORE = [
+  ['te', 'నా దగ్గర నలభై క్యాష్ ఉంది, మిగిలింది జీపే చేస్తాను', 40], ['te', 'నలభై గూగుల్ పే కొట్టాను, మిగతా డబ్బులు నగదు తీసుకోండి', 75], ['hi', 'मेरे पास चालीस कैश है, बाकी यूपीआई कर दूँ?', 40], ['hi', 'चालीस पेटीएम किए, बचे हुए नकद लो', 75], ['ta', 'நாப்பது ரூபாய் கேஷ் இருக்கு, மிச்சம் யுபிஐ பண்றேன்', 40], ['kn', 'ನಲವತ್ತು ನಗದು ಇದೆ, ಉಳಿದದ್ದು ಗೂಗಲ್ ಪೇ', 40],
+  ['ml', 'നാൽപ്പത് ക്യാഷ് ഉണ്ട്, ബാക്കി യുപിഐ', 40], ['mr', 'चाळीस रोख आहेत, बाकीचे युपीआय करते', 40], ['gu', 'ચાલીસ રોકડા છે, બાકીના ગૂગલ પે', 40], ['bn', 'চল্লিশ নগদ আছে, বাকিটা গুগল পে', 40], ['pa', 'ਚਾਲੀ ਨਕਦ ਨੇ, ਬਾਕੀ ਗੂਗਲ ਪੇ', 40], ['od', 'ଚାଳିଶ ନଗଦ ଅଛି, ବାକି ଗୁଗଲ ପେ', 40],
+  ['en', 'I have forty in cash, can I pay the rest by UPI', 40], ['en', 'take forty in cash and the balance through Paytm', 40], ['en', 'cash forty, GPay seventy-five', 40], ['en', 'the rest of the vegetables tomorrow, I pay by GPay', '-'],
+];
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')), SITA = { te: 'సీత', hi: 'सीता', ta: 'சீதா', kn: 'ಸೀತಾ', ml: 'സീത', mr: 'सीता', gu: 'સીતા', bn: 'সীতা', pa: 'ਸੀਤਾ', od: 'ସୀତା', en: 'Sita' };
 export const standing = (language, settings = {}) => [{ do: 'person', name: SITA[language] }, { do: 'want', good: 'tomato', qty: 2 }, { do: 'want', good: 'onion', qty: 1 }, { do: 'code' }].reduce((s, f, i) => apply(s, { n: i + 1, at: i * 1000, facts: [f] }), openShop({ ...kind, name: 'S', language, upi: 's@upi', date: '2026-12-28', settings }));
 /** -> [{ language, said, wrong }] */
@@ -43,7 +57,13 @@ export async function parts(list = PART) {
   for (const [language, said, rupees, how, name] of list) { const { facts } = await think(said, standing(language)), f = facts.find((x) => x.do === 'part'); out.push({ language, said, wrong: rupees === '-' ? (f ? JSON.stringify(f) : null) : facts.length === 1 && f && f.rupees === rupees && (f.how ?? null) === how && (f.name ?? null) === name ? null : JSON.stringify(facts) }); }
   return out;
 }
+/** -> [{ language, said, wrong }]: what is in the bill afterwards */
+export async function both(list = BOTH) {
+  const out = []; for (const [language, said, cash] of list) { const before = standing(language), { facts } = await think(said, before), { bill, book } = apply(before, { n: before.n + 1, at: 9000, said, facts }), got = bill.cash ?? null; out.push({ language, said, wrong: got === (cash === '-' ? null : cash) && !Object.values(book).some((n) => n > 0) && bill.status !== 'paid' ? null : `cash ${got}, ${JSON.stringify(facts)}` }); }
+  return out;
+}
 if (process.argv[1]?.endsWith('part.js')) {
+  if (process.argv.includes('both')) { const all = await both(process.argv.includes('later') ? MORE : BOTH), wrong = all.filter((x) => x.wrong); if (process.argv.includes('show')) for (const x of wrong) console.log(`${x.language} ${x.said}  ->  ${x.wrong}`); console.log(`${all.length - wrong.length} of ${all.length} right`); process.exit(wrong.length ? 1 : 0); }
   const L = process.argv.includes('later') ? AGAIN : PART, all = await parts(L), wrong = all.filter((x) => x.wrong), no = L.filter((x) => x[2] === '-').length; if (process.argv.includes('show')) for (const x of wrong) console.log(`${x.language} ${x.said}  ->  ${x.wrong}`);
   console.log(`${all.length - wrong.length} of ${all.length} right (${no} of them are no part payment)`); process.exitCode = wrong.length ? 1 : 0;
 }

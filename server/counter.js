@@ -4,7 +4,7 @@
 import { answer } from '../core/answer.js';
 import { say } from '../core/say.js';
 import { pieces, split } from '../core/hear.js';
-import { apply, counter as view, shelfOf, strict, understand } from '../core/shop.js';
+import { apply, counter as view, due, shelfOf, strict, understand } from '../core/shop.js';
 import { spoken } from '../core/tongue.js';
 import { paid } from '../core/money.js';
 import { ASKS, questions, SECRET } from '../core/ask.js';
@@ -40,7 +40,7 @@ export function counters({ rooms, state = null }) {
   function watch(id, shop) {
     const { closing } = shop, name = `${id} ${closing?.n}`; if (!closing || watched.has(name)) return;
     const later = (ms, what) => { watched.add(name); setTimeout(() => { watched.delete(name); what().catch(console.error); }, ms); }, same = (now) => now?.closing?.n === closing.n;
-    if (closing.until === 'money' && (closing.part?.how ?? closing.how) !== 'phone') return; if (closing.until === 'money') later(LATE, async () => { const now = rooms.look(id); if (same(now)) aloud(id, now, { act: 'late', sum: closing.part?.rupees ?? closing.total }); });
+    if (closing.until === 'money' && (closing.part?.how ?? closing.how) !== 'phone') return; if (closing.until === 'money') later(LATE, async () => { const now = rooms.look(id); if (same(now)) aloud(id, now, { act: 'late', sum: closing.part?.rupees ?? due(now) }); });
     else if (shop.settings.check === 'moment') later(MOMENT, async () => { const { after, entry } = await rooms.write(id, (now) => (same(now) ? { by: 'beram', facts: [{ do: 'confirm' }] } : null)); if (entry) { show(id, after); aloud(id, after, { act: 'thanks' }); } });
   }
   /** Writes facts, then Beram's own answer to them. -> { after, plan } */

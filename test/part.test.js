@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { counter } from '../core/shop.js';
 import { house } from '../server/house.js';
-import { AGAIN, PART, parts } from '../sim/part.js';
+import { AGAIN, BOTH, both, MORE, PART, parts } from '../sim/part.js';
 
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
 async function shop({ sample = false, settings = {} } = {}) {
@@ -27,3 +27,15 @@ test('the first half by phone: the code asks for sixty only, and the bill waits 
   await s.h.desk.money(s.id, { rupees: 115 }); assert.equal(s.look().bill.status, 'paying'); await s.h.desk.money(s.id, { rupees: 60 }); assert.deepEqual(s.look().book, { Ramesh: 55 }); assert.equal(s.look().day.bills[0].seen, true);
 });
 test('taken back, it is as if nothing had been paid', async () => { const s = await shop(); await s.say("a hundred in cash, the rest on Ramesh's account"); await s.press({ do: 'confirm' }); await s.press({ do: 'undo' }); await s.press({ do: 'undo' }); assert.deepEqual(s.look().book, {}); assert.equal(s.look().day.bills.length, 0); });
+test('both halves at once, notes and phone, in eleven languages', async () => { for (const list of [BOTH, MORE]) assert.deepEqual((await both(list)).filter((x) => x.wrong), []); });
+test('sixty in cash, the rest by GPay: the code asks for 55, these 55 close the bill, and nobody owes anything', async () => {
+  const s = await shop(), heard = await s.say('sixty in cash, the rest by GPay'); assert.match(heard, /60 rupees, cash.*55 rupees, by phone/); assert.match(s.view().bill.upi, /am=55/); assert.equal(s.look().bill.status, 'paying');
+  await s.h.desk.money(s.id, { rupees: 55 }); const { book, day } = s.look(); assert.deepEqual(book, {}); assert.equal(day.bills[0].total, 115); assert.equal(day.bills[0].how, 'phone'); assert.deepEqual(day.bills[0].part, { rupees: 60, how: 'cash' });
+});
+test('something is added after the notes: the notes stay, the code grows', async () => {
+  const s = await shop(); await s.say('I will PhonePe sixty and give the rest in cash'); assert.match(s.view().bill.upi, /am=60/); await s.say('one kilo of potatoes'); await s.say('that is all'); assert.match(s.view().bill.upi, /am=90/); await s.h.desk.money(s.id, { rupees: 90 }); assert.equal(s.look().day.bills[0].total, 145);
+});
+test('whoever pays the whole bill in one way after all, has paid the whole bill in one way', async () => {
+  const s = await shop(); await s.say('sixty in cash, the rest by GPay'); await s.h.desk.money(s.id, { rupees: 115 }); assert.equal(s.look().day.bills[0].part, undefined); assert.equal(s.look().day.bills[0].how, 'phone');
+  const t = await shop(); await t.say('sixty in cash, the rest by GPay'); await t.press({ do: 'paid', how: 'cash', sure: true }); assert.equal(t.look().day.bills[0].part, undefined); assert.equal(t.look().day.bills[0].how, 'cash');
+});
