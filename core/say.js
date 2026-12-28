@@ -13,7 +13,7 @@ export const amountOf = (qty, unit, language) => spoken(qty, unit, language).rep
 /** "2 kilos of", in a sentence. */
 function spoken(qty, unit, language) {
   const w = own(WORDS, language);
-  return (unit === 'kg' && w.half[qty]) || `${Math.round(qty * 100) / 100} ${w.units[unit] ?? ''}`.trim();
+  return (unit === 'kg' && w.half[qty]) || `${Math.round(qty * 100) / 100} ${(qty === 1 && w.one?.units?.[unit]) || (w.units[unit] ?? '')}`.trim();
 }
 /** From a lakh on with commas: 89,99,100, not 8999100. */
 const lakhs = (x) => (typeof x === 'number' && x >= 100_000 ? x.toLocaleString('en-IN') : x);
@@ -25,7 +25,7 @@ export function say(plan, language, turn = 0) {
   if (plan.both) return `${amountOf(plan.both.qty, good.unit, language)}: ${say({ ...plan, price: plan.both.sum, both: null }, language, turn)}`; // "2 kilos: I can do 76."
   if (act === 'priced') return `${say({ ...plan, act: 'stock' }, language, turn)} ${say({ ...plan, act: 'tag' }, language, turn)}`; // so much has come, and that is the price now
   if (act === 'howmany') return `${say({ ...plan, act: 'price' }, language, turn)} ${say({ act: 'much' }, language, turn)}`; // what it costs, and how much of it
-  const list = act === 'check' ? [`${w.check[plan.how]}${plan.ask ? ` ${w.sure}` : ''}`] : act === 'price' && !['kg', 'litre'].includes(good?.unit) ? w.priceEach : act === 'sacks' && good?.unit !== 'kg' ? w.sacksEach : w[act];
+  const few = String(plan.qty) === '1' ? w.one?.[act] : String(plan.qty) === '0' ? w.zero?.[act] : null, list = few ? [few] : act === 'check' ? [`${w.check[plan.how]}${plan.ask ? ` ${w.sure}` : ''}`] : act === 'price' && !['kg', 'litre'].includes(good?.unit) ? w.priceEach : act === 'sacks' && good?.unit !== 'kg' ? w.sacksEach : w[act];
   const fill = { g: good && nameOf(good, language), p: lakhs(plan.price), n: lakhs(plan.sum), a: typeof plan.qty === 'number' && good ? spoken(plan.qty, good.unit, language) : plan.qty, x: Array.isArray(plan.name) ? plan.name.join(` ${w.and} `) : plan.name };
   return list[turn % list.length].replace(/\{(\w)\}/g, (_, k) => fill[k] ?? '').replace(/\s+([.,?।])/g, '$1').replace(/ of(?=[,.])/g, '').replace(/\s{2,}/g, ' ').trim();
 }
