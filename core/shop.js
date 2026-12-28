@@ -81,7 +81,7 @@ export function strict(shop, facts, by = null) {
     const g = good(f.good);
     if (alone && !shop.sample && (f.do === 'back' || f.do === 'person' || (f.do === 'tell' && f.about !== 'stock'))) { out.push({ do: 'private' }); continue; } // whoever stands at the counter wipes out no debt, and hears neither the debts of others nor what the shop has earned
     if (alone && !shop.sample && !trusted && (['new', 'sacks', 'out'].includes(f.do) || (f.do === 'stock' && !(f.perhaps && g && !buying(shop) && f.qty <= (HAND[g.unit] ?? 5))))) { out.push({ do: 'private' }); continue; } // "fifty soaps came at two rupees", and then one soap please
-    if (['code', 'paid', 'book', 'part'].includes(f.do) || (alone && ['yes', 'worth'].includes(f.do) && !f.nod)) { if (wish && !['worth', 'paid'].includes(f.do)) continue; stands(); } // "fifteen, that is all": first the price, then the bill
+    if (['code', 'paid', 'book', 'part', 'half'].includes(f.do) || (alone && ['yes', 'worth'].includes(f.do) && !f.nod)) { if (wish && !['worth', 'paid'].includes(f.do)) continue; stands(); } // "fifteen, that is all": first the price, then the bill
     if (!alone) out.push(f);
     else if (f.do === 'price' && g) out.push(f.rupees === now.price(f.good) ? f : now.empty && f.by === 'shop' && f.rupees > g.price ? f : { ...f, by: 'customer' });
     else if (f.do === 'round') out.push({ ...f, by: 'customer' });
@@ -231,6 +231,7 @@ function step(shop, f, entry) {
       if (!buying(shop)) { if (f.name) step(shop, { do: 'person', name: f.name }, entry); break; }
       if (f.name) { const { part } = shop; shop.part = null; step(shop, { do: 'paid', how: 'book', name: f.name, ...(part && part.rupees < total(shop.bill) && { part }), ...(f.sure && { sure: true }) }, entry); } else { shop.bill.status = 'paying'; shop.asked = 'name'; }
       break;
+    case 'half': if (buying(shop)) { shop.bill.status = 'paying'; shop.asked = 'half'; shop.half = { ...(f.how && { how: f.how }), ...(f.name && { name: f.name }), ...(f.rest && { rest: f.rest }) }; } break; // some of it now, and nobody has heard how much
     case 'part': // some of it now, the rest into the account book
       if (!buying(shop) || !(f.rupees < total(shop.bill))) break;
       if (f.rest) { shop.bill.cash = Math.round((f.how === 'cash' ? f.rupees : total(shop.bill) - f.rupees) * 100) / 100; shop.bill.status = 'paying'; shop.bill.way = 'phone'; for (const t of Object.values(shop.talk)) t.open = false; break; } // the notes lie on the counter, the code asks for the other half

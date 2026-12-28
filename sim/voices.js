@@ -9,8 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { dice, morning } from './people.js';
 import { goods } from './play.js';
 import { alphabet } from '../core/letters.js';
-import { LISTS } from './sentences.js';
+import { BOTH, PART } from './part.js';
+import { LISTS as WRITTEN } from './sentences.js';
 
+const LISTS = { ...WRITTEN, parts: [...BOTH, ...PART].filter((x) => x[2] !== '-').map(([l, text]) => ({ where: `${l} paying`, text })) }; // parts: one bill in two halves
 const root = new URL('..', import.meta.url), [set = 'new', many = '120', seed = '9000'] = process.argv.slice(2), folder = new URL(`data/voices/${set}/`, root);
 if (existsSync(new URL('.env', root))) process.loadEnvFile(fileURLToPath(new URL('.env', root)));
 const people = (language, text) => text.split(' ').map((x) => (x.includes('_') ? x : `${x}_${language}`));

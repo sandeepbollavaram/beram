@@ -39,3 +39,14 @@ test('whoever pays the whole bill in one way after all, has paid the whole bill 
   const s = await shop(); await s.say('sixty in cash, the rest by GPay'); await s.h.desk.money(s.id, { rupees: 115 }); assert.equal(s.look().day.bills[0].part, undefined); assert.equal(s.look().day.bills[0].how, 'phone');
   const t = await shop(); await t.say('sixty in cash, the rest by GPay'); await t.press({ do: 'paid', how: 'cash', sure: true }); assert.equal(t.look().day.bills[0].part, undefined); assert.equal(t.look().day.bills[0].how, 'cash');
 });
+test('the noise has swallowed the number: Beram asks, and never writes the whole bill into the book', async () => {
+  const s = await shop(); assert.match(await s.say("something by PhonePe, the rest on Ramesh's account"), /how much are you paying now/i); assert.deepEqual(s.look().book, {}); assert.match(await s.say('sixty'), /looking whether it has arrived/); await s.h.desk.money(s.id, { rupees: 60 }); assert.deepEqual(s.look().book, { Ramesh: 55 });
+  const t = await shop(); assert.match(await t.say('three in cash, the rest on credit'), /how much are you paying now/i); assert.match(await t.say('a hundred'), /whose name/i); assert.match(await t.say('Ramesh'), /100 rupees, cash.*15 rupees, on the account of Ramesh/);
+  const u = await shop(); assert.match(await u.say('seven in cash, the rest by GPay'), /how much are you paying now/i); await u.say('sixty'); assert.match(u.view().bill.upi, /am=55/); const v = await shop(); await v.say('five in cash, the rest on credit'); await v.say('five'); await v.say('Ramesh'); await v.press({ do: 'confirm' }); assert.deepEqual(v.look().book, { Ramesh: 110 });
+});
+test('while Beram waits for the amount, goods are goods, and "all of it on the account" is all of it', async () => {
+  const s = await shop(); await s.say('some in cash, the rest on credit'); await s.say('one kilo of potatoes'); assert.equal(s.look().bill.lines.length, 3); const t = await shop(); await t.say('some in cash, the rest on credit'); await t.say("put it on Ramesh's account"); await t.press({ do: 'confirm' }); assert.deepEqual(t.look().book, { Ramesh: 115 });
+});
+test('a debt that is written down is the whole bill, in the languages where "the rest" and "debt" are one word', async () => {
+  const { think } = await import('../server/mind.js'), { standing } = await import('../sim/part.js'); for (const [l, text] of [['te', 'బాకీ రమేష్ ఖాతాలో రాసుకో'], ['hi', 'बाकी रमेश के खाते में लिखो'], ['kn', 'ಬಾಕಿ ರಮೇಶ್ ಖಾತೆಗೆ ಬರೆದುಕೊಳ್ಳಿ']]) { const { facts } = await think(text, standing(l)); assert.equal(facts[0]?.do, 'book', text); }
+});

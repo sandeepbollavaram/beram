@@ -34,6 +34,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   if (last.do === 'part' && last.rest && bill.cash > 0) { const halves = [{ act: 'check', how: 'cash', sum: bill.cash }, { act: 'check', how: 'phone', sum: due(after) }]; return tell('several', { plans: last.how === 'cash' ? halves : halves.reverse() }); }
   if (after.closing?.part && !before.closing) { const { part, total: all, name } = after.closing; return tell('several', { plans: [{ act: 'check', how: part.how, sum: part.rupees }, { act: 'check', how: 'book', sum: all - part.rupees, name, ask: after.settings.check === 'ask' }], name: true }); }
   if (after.closing && !before.closing) return tell('check', { how: after.closing.how, sum: after.closing.total, name: after.closing.name, ask: after.settings.check === 'ask' });
+  if (last.do === 'half' && after.asked === 'half') return tell('howhalf');
   if (after.asked === 'name' && before.asked !== 'name') return tell('whose');
   if (bill.status === 'paid' && before.bill.status !== 'paid') return tell('thanks');
   switch (last.do) {
