@@ -1530,6 +1530,25 @@ pa buying | ਫੋਨਪੇ ਕਰ ਦਿਆਂ? | code
 od buying | ଜିପେ କରୁଛି | code
 od buying | ଫୋନପେ କରିଦେବି? | code
 `;
+/** An owner who speaks English: goods that come in, prices that change, and the customers who sound like it. */
+const THIRTYEIGHTH = `
+en empty | we received fifty kilos of onions | stock onion 50
+en empty | thirty kilos of potatoes have arrived | stock potato 30
+en empty | twenty kilos of tomatoes were delivered today | stock tomato 20
+en empty | I brought forty kilos of onions from the market | stock onion 40
+en empty | a new load of potatoes, sixty kilos | stock potato 60
+en empty | make tomatoes forty-five | tag tomato 45
+en empty | change the onion price to thirty | tag onion 30
+en empty | from now on potatoes are twenty-eight | tag potato 28
+en empty | sell the okra at fifty-five | tag okra 55
+en empty | raise tomatoes to forty-four | tag tomato 44
+en empty | we are out of carrots | out carrot
+en empty | the bananas are finished | out banana
+en asked | make it thirty-five | price tomato 35 customer
+en asked | I received only one kilo last time | -
+en empty | can you deliver two kilos of onions? | want onion 2
+en empty | I need five kilos of potatoes delivered | want potato 5
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), thirtyfourth: read(THIRTYFOURTH), thirtyfifth: read(THIRTYFIFTH), thirtysixth: read(THIRTYSIXTH), thirtyseventh: read(THIRTYSEVENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), thirtyfourth: read(THIRTYFOURTH), thirtyfifth: read(THIRTYFIFTH), thirtysixth: read(THIRTYSIXTH), thirtyseventh: read(THIRTYSEVENTH), thirtyeighth: read(THIRTYEIGHTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

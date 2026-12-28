@@ -40,3 +40,8 @@ test('a Tamil question is answered in Tamil, even if the model takes it for Telu
   for (const text of ['நீங்க யாரு?', 'உங்களுக்கு தமிழ் தெரியுமா?', 'இது என்ன மெஷின்?']) assert.equal(spoken(text, at('ta'), 'te'), 'ta', text);
   assert.equal(spoken('ଆପଣ କିଏ?', at('od'), 'te'), 'od'); assert.equal(spoken('నీంగ యారు?', at('te'), 'ta'), 'ta'); assert.equal(spoken('తుమ్ కౌన్ హో?', at('te'), 'hi'), 'hi'); assert.equal(spoken('Who are you?', at('en'), null), 'en');
 });
+test('an owner who speaks English: "we received fifty kilos of onions" is no sale, "make tomatoes forty-five" is a price', () => {
+  const facts = (text, shop = open('en')) => understand(shop, text).facts;
+  assert.deepEqual(facts('we received fifty kilos of onions at twenty rupees a kilo'), [{ do: 'stock', good: 'onion', qty: 50, cost: 20 }]); assert.deepEqual(facts('make tomatoes forty-five'), [{ do: 'tag', good: 'tomato', rupees: 45 }]);
+  assert.deepEqual(facts('can you deliver two kilos of onions?'), [{ do: 'want', good: 'onion', qty: 2 }]); assert.deepEqual(facts('make tomatoes three kilos', one(open('en'))), [{ do: 'want', good: 'tomato', qty: 3 }]);
+});
