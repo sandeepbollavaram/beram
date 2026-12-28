@@ -1500,6 +1500,36 @@ od empty | ତିନି କିଲୋ ପିଆଜ ନବେ ଟଙ୍କାର�
 te empty | టమాటా ఈరోజు కిలో అరవై | tag tomato 60
 hi empty | आज टमाटर साठ रुपये किलो है | tag tomato 60
 `;
+/** The bill stands, and somebody says how they are going to pay. Nothing is paid yet: the code has to come. */
+const THIRTYSEVENTH = `
+en buying | I'll pay by GPay | code
+en buying | can I pay with PhonePe? | code
+en buying | I will scan and pay | code
+en buying | done | code
+te buying | జీపే చేస్తాను | code
+te buying | ఫోన్ పే లో పంపిస్తాను | code
+te buying | స్కాన్ చేస్తా | code
+hi buying | जीपे कर देता हूँ | code
+hi buying | फ़ोनपे से दे दूँ? | code
+hi buying | स्कैन करके दूँगी | code
+ta buying | ஜிபே பண்றேன் | code
+ta buying | போன்பேல அனுப்பட்டுமா? | code
+ta buying | ஸ்கேன் பண்ணி குடுக்கறேன் | code
+kn buying | ಜಿಪೇ ಮಾಡ್ತೀನಿ | code
+kn buying | ಫೋನ್‌ಪೇ ಮಾಡ್ಲಾ? | code
+ml buying | ജിപേ ചെയ്യാം | code
+ml buying | ഫോൺപേ ചെയ്യട്ടെ? | code
+mr buying | जीपे करतो | code
+mr buying | फोनपे करू का? | code
+gu buying | જીપે કરું છું | code
+gu buying | ફોનપે કરું? | code
+bn buying | জিপে করছি | code
+bn buying | ফোনপে করে দিচ্ছি | code
+pa buying | ਜੀਪੇ ਕਰਦਾ ਹਾਂ | code
+pa buying | ਫੋਨਪੇ ਕਰ ਦਿਆਂ? | code
+od buying | ଜିପେ କରୁଛି | code
+od buying | ଫୋନପେ କରିଦେବି? | code
+`;
 const read = (text) => text.trim().split('\n').map((l) => { const [where, text, ...right] = l.split('|').map((x) => x.trim()); return { where, text, right }; });
 /** [{ where, text, right }] */
-export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), thirtyfourth: read(THIRTYFOURTH), thirtyfifth: read(THIRTYFIFTH), thirtysixth: read(THIRTYSIXTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };
+export const LISTS = { first: read(TALK), second: read(FRESH), third: read(THIRD), fourth: read(FOURTH), fifth: read(FIFTH), sixth: read(SIXTH), seventh: read(SEVENTH), eighth: read(EIGHTH), ninth: read(NINTH), kannada: read(KANNADA), tenth: read(TENTH), eleventh: read(ELEVENTH), twelfth: read(TWELFTH), thirteenth: read(THIRTEENTH), fourteenth: read(FOURTEENTH), fifteenth: read(FIFTEENTH), sixteenth: read(SIXTEENTH), seventeenth: read(SEVENTEENTH), eighteenth: read(EIGHTEENTH), nineteenth: read(NINETEENTH), twentieth: read(TWENTIETH), twentyfirst: read(TWENTYFIRST), twentysecond: read(TWENTYSECOND), twentythird: read(TWENTYTHIRD), twentyfourth: read(TWENTYFOURTH), twentyfifth: read(TWENTYFIFTH), twentysixth: read(TWENTYSIXTH), twentyseventh: read(TWENTYSEVENTH), twentyeighth: read(TWENTYEIGHTH), twentyninth: read(TWENTYNINTH), thirtieth: read(THIRTIETH), thirtyfirst: read(THIRTYFIRST), thirtysecond: read(THIRTYSECOND), thirtythird: read(THIRTYTHIRD), thirtyfourth: read(THIRTYFOURTH), thirtyfifth: read(THIRTYFIFTH), thirtysixth: read(THIRTYSIXTH), thirtyseventh: read(THIRTYSEVENTH), ml: read(ml), gu: read(gu), bn: read(bn), pa: read(pa), od: read(od), mr: read(mr) };

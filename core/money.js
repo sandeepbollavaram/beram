@@ -19,6 +19,7 @@ export function paid(text, shop) {
   const { words, question } = split(text), list = pieces(words, shelfOf(shop).index);
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])])), signs = new Set(list.flatMap((p) => [...(p.is ?? [])]));
   if (question || !words.length || words.length > LONGEST || kinds.has('pending') || signs.has('khata') || list.some((p) => p.k === 'good')) return null; if (words.some((w) => OTHERS.has(w.text.toLowerCase())) && !['money', 'cash', 'joined'].some((k) => kinds.has(k)) && !signs.has('phone')) return null; // "my son has paid" is said with the money, "my son has come" is not
+  if (/(?:ता|ती|ते|ਦਾ|ਦੀ|ਦੇ) (?:हूँ|हूं|हैं|ਹਾਂ|ਹਨ)|(?:दूँ|दूं|ਦਿਆਂ)(?=[\s.,!?]|$)/u.test(text)) return null; // "I am going to pay" is not paid yet
   const all = total(bill), numbers = list.filter((p) => ['number', 'price', 'amount'].includes(p.k)).map((p) => p.v ?? p.qty);
   if (numbers.some((n) => n < all)) return null; // forty for a bill of eighty
   const wired = kinds.has('wired'), phone = signs.has('phone') || wired, cash = kinds.has('cash'), money = kinds.has('money') || cash || phone || kinds.has('joined') || numbers.length === 1;

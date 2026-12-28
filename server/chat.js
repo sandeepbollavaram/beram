@@ -6,7 +6,7 @@
 import { alphabet } from '../core/letters.js';
 import { pieces, split } from '../core/hear.js';
 import { LANGUAGES } from '../core/lexicon.js';
-import { nameOf } from '../core/say.js';
+import { nameOf, say } from '../core/say.js';
 import { shelfOf } from '../core/shop.js';
 
 const WHOM = 'At the counter of a small Indian shop somebody has just said the last line of TALK. To whom was it said?', TO = {
@@ -16,7 +16,8 @@ const WHOM = 'At the counter of a small Indian shop somebody has just said the l
   nobody: 'half a sentence, a sigh, noise, or it is not clear',
 };
 const SURE = 0.9, LIKELY = 0.5; // in between both have to say so
-const MANNER = (shop, language, sure) => `You are Beram, the voice of a small Indian shop called "${shop.name}". You sit on the counter as a little box, you know everybody's language, you are warm, quick and a bit witty, like a shopkeeper people like to come back to.
+const NAME = { te: 'బేరం', hi: 'बेरम', ta: 'பேரம்', kn: 'ಬೇರಂ', ml: 'ബേരം', mr: 'बेरम', gu: 'બેરમ', bn: 'বেরম', pa: 'ਬੇਰਮ', od: 'ବେରମ' };
+const MANNER = (shop, language, sure) => `You are Beram${NAME[language] ? ` (always written ${NAME[language]})` : ''}, the voice of a small Indian shop called "${shop.name}". You sit on the counter as a little box, you know everybody's language, you are warm, quick and a bit witty, like a shopkeeper people like to come back to.
 TALK is what was said at the counter lately, the newest line last. Lines of Beram are yours.
 ${sure ? `The newest line was said to the shop: "to" is "shop". In "say" answer it with ONE short sentence, at most twelve words, in everyday spoken ${LANGUAGES[language].english}, in its own letters.
 ` : `First decide in "to" whom the newest line was said to. Most talk at a counter is NOT for the shop:
@@ -25,7 +26,7 @@ ${sure ? `The newest line was said to the shop: "to" is "shop". In "say" answer 
 "nobody": half a sentence, a sigh, noise, or you are not sure.
 "shop": a greeting to the shopkeeper, thanks, a question to the shop or about you, a joke or a story told to the shopkeeper.
 Only for "shop" write in "say" ONE short sentence, at most twelve words, in everyday spoken ${LANGUAGES[language].english}, in its own letters. Otherwise "say" stays empty. A box that talks into everything is a nuisance.
-`}You know only what stands in TALK. If somebody asks whether you remember something else, say kindly that you do not know faces.
+`}You know only what stands in TALK. If somebody asks whether you remember something else, say kindly that you do not know faces. You do not see who stands there: call nobody brother, sister, sir or madam.
 Never say a number, a price, a discount or a time. Never promise anything, and never claim that goods are fresh, good or will come: let people look and choose for themselves, or say that the owner knows. If somebody asks what to cook or buy, name only goods from GOODS. If somebody asks what you are, say that you are the shop's box and write the bills. Say nothing about religion, politics, caste, illness or anybody's looks.
 ${sure ? '' : `Examples (any language):
 రవీ, ఆ సంచి ఇటు ఇవ్వు -> {"to":"family","say":""}
@@ -37,6 +38,8 @@ ${sure ? '' : `Examples (any language):
 
 /** A greeting or thanks. "Hello?" is not among them: that is said into a phone. */
 const HAIL = /(?<![\p{L}\p{M}])(?:నమస్కార|నమస్తే|థాంక్|థ్యాంక్|ధన్యవాద|శుభోదయ|नमस्ते|नमस्कार|राम राम|धन्यवाद|शुक्रिया|थैंक|प्रणाम|सलाम|आभार|வணக்கம்|நன்றி|தேங்க்|ನಮಸ್ಕಾರ|ನಮಸ್ತೆ|ಧನ್ಯವಾದ|ಥ್ಯಾಂಕ್|നമസ്കാര|നമസ്തേ|നന്ദി|താങ്ക്|નમસ્તે|નમસ્કાર|કેમ છો|આભાર|થેંક|જય શ્રી|নমস্কার|ধন্যবাদ|থ্যাংক|সালাম|আদাব|ਸਤ ਸ੍ਰੀ|ਸਤਿ ਸ੍ਰੀ|ਨਮਸਤੇ|ਧੰਨਵਾਦ|ਸ਼ੁਕਰੀਆ|ନମସ୍କାର|ଧନ୍ୟବାଦ|namaste|namaskar|vanakkam|good (?:morning|afternoon|evening)|thanks|thank you)/iu;
+/** Whoever tries the page for the first time says "hello?" or "can you hear me?". In a real shop that is somebody on the phone, so only the sample shop answers. */
+const THERE = /^(?:(?:hello|hallo|hi|hey|ஹலோ|హలో|हैलो|हेलो|हॅलो|ಹಲೋ|ഹലോ|હેલો|હલો|হ্যালো|ਹੈਲੋ|ହେଲୋ|ହ୍ୟାଲୋ|beram|బేరం|பேரம்|बेरम|ಬೇರಂ|ബേരം|બેરમ|বেরম|ਬੇਰਮ|ବେରମ)[\s,.!?]*)*(?:(?:can|do) you hear me|are you there|is this working|(?:నేను |నా మాట )?(?:వినిపిస్తు|వినపడు|వినబడు)\S*|(?:நான் )?(?:பேசற\S* |பேசுற\S* )?கே(?:க்கு|ட்கு)\S*|(?:मेरी )?(?:आवाज़? )?सुनाई दे\S*(?: रह\S*)?(?: है)?(?: क्या)?|(?:ನನ್ನ ಮಾತು )?ಕೇಳಿಸ್\S*|(?:ഞാൻ പറയുന്നത് )?കേൾക്കു\S*|(?:माझा आवाज )?ऐकू ये\S*(?: का)?|(?:મારો અવાજ )?સંભળાય છે(?: કે)?|(?:আমার কথা )?শুনতে পা\S*(?: কি)?|(?:ਮੇਰੀ ਆਵਾਜ਼ )?ਸੁਣਾਈ ਦੇ\S*(?: ਰਿਹਾ| ਰਹੀ)?(?: ਹੈ)?|(?:ମୋ କଥା )?ଶୁଣା\S*(?: ଯାଉଛି)?(?: କି)?)?[\s,.!?]*$/iu;
 /**
  * Could the newest line be meant for Beram at all? Whoever greets, thanks or asks may be, and whoever answers a remark that
  * Beram has just made. What people tell each other is not: "it always goes like that", said a shopkeeper about the box, and
@@ -46,13 +49,17 @@ export function hailed(talk) { const last = talk.at(-1), before = talk.at(-2); r
 
 /** talk: [{ who: 'Beram' | 'counter', text, chat }], the newest last. chat: Beram has said it in passing, not about the bill. -> one sentence, or null */
 export async function chat(talk, shop, language, service) {
+  if (shop.sample && talk.at(-1)?.text.trim() && talk.at(-1).text.length < 60 && THERE.test(talk.at(-1).text.trim())) return say({ act: 'boss' }, language); // "go ahead, I am listening"
   if (!hailed(talk)) return null;
   const shelf = shelfOf(shop), there = shop.goods.filter((g) => g.stock > 0).slice(0, 40), lines = talk.slice(-8).map((x) => `${x.who}: ${x.text}`).join('\n');
   const odds = service.judge ? (await service.judge(`TALK:\n${lines}`, WHOM, TO).catch(() => null))?.odds.shop ?? null : null; if (odds !== null && odds < LIKELY) return null;
   const { text } = await service.mind([{ role: 'system', content: MANNER(shop, language, odds >= SURE) }, { role: 'user', content: `GOODS: ${there.map((g) => nameOf(g, language)).join(', ')}\nTALK:\n${lines}` }], { patience: 3500, most: 120 });
   let to, said; try { ({ to, say: said } = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))); } catch { return null; }
-  return (odds >= SURE || to === 'shop') && allowed(said, shelf, there, language) ? said.trim() : null;
+  return (odds >= SURE || to === 'shop') && allowed(said = plain(said), shelf, there, language) ? said.trim() : null;
 }
+/** Beram does not see whether a brother or a sister stands there. */
+const KIN = /(?:^|[\s,]+)(?:அண்ணா|அக்கா|அண்ணே|அம்மா|ஐயா|అన్నా|అన్నయ్యా?|అక్కా|भैया|भाईसाहब|भाई साहब|भाई|दीदी|बहन जी|ಅಣ್ಣಾ?|ಅಕ್ಕಾ?|ചേട്ടാ|ചേച്ചി|ചേച്ചീ|दादा|ताई|भाऊ|ભાઈ|બેન|બહેન|দাদা|দিদি|ਵੀਰ ਜੀ|ਭਾਜੀ|ਭੈਣ ਜੀ|ଭାଇ|ଅପା|brother|sister|bro|sir|madam|ma'am)(?=[\s,.!?]|$)/giu;
+export const plain = (said) => (typeof said === 'string' ? said.replace(KIN, '').replace(/\s+([,.!?])/g, '$1').replace(/^[\s,]+/, '') : said);
 /** Nothing that somebody could hold the shop to. */
 export function allowed(said, shelf, there, language) {
   if (typeof said !== 'string' || said.trim().length < 2 || said.length > 140 || /\d|₹|%/.test(said) || !Object.hasOwn(LANGUAGES, language) || alphabet(said) !== (LANGUAGES[language].letters ?? language)) return false;

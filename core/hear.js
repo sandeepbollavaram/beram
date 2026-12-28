@@ -161,6 +161,8 @@ export function clauses(text, index) {
 }
 
 const far = (a, b) => Math.abs(Math.log(a / b));
+/** "No GPay", "I have no PhonePe" */
+const WITHOUT = /^(?:no|not|without|లేదు|లేద\S*|కాదు|नहीं|नही|नाही|இல்ல\S*|ಇಲ್ಲ\S*|ഇല്ല\S*|નથી|নেই|ਨਹੀਂ|ନାହିଁ)$/i;
 const silent = { k: 'known', kinds: new Set(['fill']), is: new Set() }; // was said, but means nothing by itself
 const near = (v, price) => price > 0 && far(v, price) < 0.75; // between half and double
 
@@ -283,6 +285,7 @@ export function hear(text, now, shelf, joined = false) {
   if (now.topic && !now.total && now.bargained(now.topic) && !say.has('code') && !say.has('phone') && !goods.length && !list.some((p) => ['number', 'price', 'amount'].includes(p.k)) && ((question && say.has('cannot')) || (say.has('last') && (question || say.has('ask'))))) return done([{ do: 'cheaper', good: now.topic }]); // "won't it go lower?", "is that your best price?"
   // "that's all, how much?", "how much for everything?", "what do I owe you?" ask for the sum. "How much?" alone asks for a price
   const over = say.has('whole') || say.has('done') || say.has('only') || (say.has('rest') && (say.has('no') || say.has('cannot'))) || say.has('enough');
+  if (now.filled && !now.total && !goods.length && !numbers.length && words.length <= 6 && !kinds.has('cash') && !words.some((w) => WITHOUT.test(w.text)) && ((['phone', 'code'].some((s) => say.has(s)) && !['no', 'cannot', 'khata', 'undo', 'next', 'less', 'mine'].some((s) => say.has(s))) || /^(?:okay,? |i'?m |all )?done[.!]*$/i.test(written.trim()))) return { ...done([{ do: 'code', ...(say.has('phone') && { way: 'phone' }) }]), sure: true, strange: [], share: 1 }; // "I'll pay by GPay", "done": the bill stands and no code is there yet, so this is what they wait for, whatever the verb is
   if (now.filled && !goods.length && !numbers.length && (say.has('owed') || (say.has('ask') && over))) return { ...done([{ do: 'code' }]), sure: true, share: 1 };
   const which = goods.find((g) => !g.id);
   if (which && !goods.some((g) => g.id)) return done([{ do: 'which', goods: which.ids }]);
@@ -318,7 +321,7 @@ export function hear(text, now, shelf, joined = false) {
   const store = words.some((w) => /^sa?t[ao]c?k/.test(loose(sound(w.text)))); // "add five kilos to the stock"
   if ((say.has('came') || say.has('add')) && amounts.size) return done([...amounts].map(([id, a]) => ({ do: 'stock', good: id, qty: inUnit(good(id), a.qty, a.unit), ...(prices.has(id) && { rupees: prices.get(id).v }), ...(!say.has('came') && !store && { perhaps: true }) })));
   if (say.has('out') && goods.length && !amounts.size) return done(about.map((id) => ({ do: 'out', good: id })));
-  if (!goods.length && !amounts.size && (say.has('code') || say.has('phone') || say.has('total'))) return done([{ do: 'code', ...(say.has('phone') && { way: 'phone' }) }]);
+  if (!goods.length && !amounts.size && (say.has('code') || say.has('phone') || say.has('total'))) return done([{ do: 'code', ...(say.has('phone') && (words.some((w) => WITHOUT.test(w.text)) ? { way: 'cash' } : !kinds.has('cash') && { way: 'phone' })) }]); // "no GPay, cash"
 
   if (say.has('if') && amounts.size && say.has('ask')) return done([...amounts.keys()].map((id) => ({ do: 'cheaper', good: id })), false); // "and if I take five kilos?"
   const again = list.findIndex((p) => p.is?.has('again')); if (again >= 0 && list[again + 1]?.k === 'amount' && list[again + 2]?.k !== 'good') say.add('more'); // ଆଉ is "and", and "one kilo more"
