@@ -2,7 +2,7 @@
 // says what Beram answers. Knows nothing about microphones; see line.js.
 
 import { answer } from '../core/answer.js';
-import { say } from '../core/say.js';
+import { figure, say } from '../core/say.js';
 import { pieces, split } from '../core/hear.js';
 import { apply, counter as view, due, shelfOf, strict, understand } from '../core/shop.js';
 import { spoken } from '../core/tongue.js';
@@ -72,7 +72,8 @@ export function counters({ rooms, state = null }) {
       const adds = meant.facts.every((f) => ['want', 'more', 'worth'].includes(f.do)) ? meant.facts.length : 0, missing = after.settings.answers === 'always' ? meant.strange : [];
       if (!plan) return { text: null, language, did, saved, adds, missing };
       const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn);
-      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, own: named(plan), did, saved, adds, missing };
+      const large = !office && meant.facts.length === 1 && meant.facts[0].do === 'tell' ? figure(plan, by === 'owner' ? after.language : language) : null;
+      return { text: say(plan, plan.act === 'check' || by === 'owner' ? after.language : language, turn), language, own: named(plan), did, saved, adds, missing, ...(large && { large }) };
     },
     /** A button, or the owner's page. */
     async press(id, facts, { by = null, k = null, service = null, proved = false, hand = null } = {}) {

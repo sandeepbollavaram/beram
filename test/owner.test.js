@@ -30,3 +30,10 @@ test('at the sample box everybody may try what an owner asks; in a real shop a s
   const h = house({ service: null }), ask = async (sample, text) => { const { id } = await h.rooms.create({ kind: 'vegetables', name: 'S', language: 'en', upi: 'a@upi', sample, goods: kind.goods.map((g) => ({ ...g, ...(g.id === 'okra' && { stock: 3 }) })) }); return (await h.desk.sentence(id, text, { shop: h.rooms.look(id) })).text; };
   assert.match(await ask(true, 'what is running out?'), /3 kilos/); assert.doesNotMatch((await ask(false, 'what is running out?')) ?? '', /3 kilos/);
 });
+test('the one figure an owner asks for is shown large, a list is not, and a stranger in a real shop sees nothing', async () => {
+  const h = house({ service: null }), { id } = await h.rooms.create({ kind: 'vegetables', name: 'S', language: 'en', upi: 'a@upi', goods: kind.goods }), ask = async (text, by = 'owner') => (await h.desk.sentence(id, text, { shop: h.rooms.look(id), ...(by && { by, hand: by }) })).large;
+  await h.desk.press(id, [{ do: 'want', good: 'onion', qty: 2 }, { do: 'code' }, { do: 'book', name: 'Ramesh', sure: true }], { by: 'owner', hand: 'owner' });
+  assert.deepEqual(await ask('how much did we sell today?'), { rupees: 70 }); assert.deepEqual(await ask('how much does Ramesh owe?'), { rupees: 70, of: 'Ramesh' }); assert.deepEqual(await ask('how many kilos of onions are left?'), { amount: '58 kilos', of: 'onion' });
+  assert.equal(await ask('what is running out?'), undefined); assert.equal(await ask('how much did we sell today?', null), undefined); assert.equal(await ask('how much is a kilo of tomatoes?', null), undefined);
+});
+test('"half a kilo left" has no number to show large, so the words are shown', async () => { const { figure } = await import('../core/say.js'); assert.deepEqual(figure({ act: 'left', good: kind.goods[0], qty: 0.5 }, 'en'), { amount: 'half a kilo', of: kind.goods[0].names.en }); assert.equal(figure({ act: 'thanks' }, 'en'), null); assert.equal(figure(null, 'en'), null); });

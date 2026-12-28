@@ -22,7 +22,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .show { height: 100%; display: grid; place-items: center; align-content: center; gap: 3cqh; text-align: center; }
 .name { font: 800 25cqw/1.3 'Anek Telugu'; color: var(--rust); }
 .sum { font-weight: 800; font-size: min(39cqw, calc(130cqw / var(--long, 3))); line-height: 1; white-space: nowrap; } .sum small { font-size: .5em; vertical-align: .5em; }
-.open .sum { color: var(--pencil); } .is-paid .sum { color: var(--leaf); }
+.is-told .sum { color: var(--rust); font-size: min(34cqw, calc(150cqw / var(--long, 3))); } .of { font-weight: 700; font-size: 11cqw; line-height: 1.25; max-width: 92cqw; overflow-wrap: anywhere; } .open .sum { color: var(--pencil); } .is-paid .sum { color: var(--leaf); }
 .before { font-size: 16cqw; font-weight: 600; color: var(--pencil); } .before s { text-decoration: line-through .09em var(--rust); margin: 0 .16em; }
 .show svg { width: min(87cqw, 66cqh); } .show svg ~ .sum { font-size: min(26cqw, calc(100cqw / var(--long, 3))); }
 /* the lines of the bill under the sum, so that a wrong one is seen by the customer and by the owner */

@@ -33,6 +33,7 @@
 //             {t:'view', view}               the counter as it is; every device of the shop gets it
 //             {t:'words', text, pace} {t:'maybe', view}   while somebody speaks: the words, and what they will do. pace: is the
 //                                            sentence 'done' or still 'open'? So long the ear waits for the next word
+//             {t:'figure', rupees, amount, of}  the figure an owner has asked for, to be shown large while it is said
 //             {t:'heard', text, ms}          the whole sentence
 //             {t:'done', k}                  sentence or button number k is written down: the device may forget it
 //             {t:'meant'}                    it was for Beram: whoever is much softer stands somewhere else
@@ -208,6 +209,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
     const listing = reply.adds && !t.typed && (reply.adds > 1 || (last?.adds && t.at - last.ended < 5000)); last = { text, ended: t.ended, goods, numbers, changed: room.shop.n > n, adds: reply.adds }; said.push(text); if (said.length > 4) said.shift(); ear?.hint(terms()); remembered('counter', shown);
     if (reply.saved && t.k) send({ t: 'done', k: t.k }); // what is not on the disk yet stays with the device as well
     if (reply.did && !t.typed) send({ t: 'meant' });
+    if (reply.large && !(t.ago > STALE)) send({ t: 'figure', ...reply.large });
     if (reply.text && !(t.ago > STALE)) { // what the shop does not have is told in any case, if not now, then with the next answer
       const names = unsaid.filter((x) => !reply.missing.includes(x)), all = [...names, ...reply.missing], whole = names.length ? `${say({ act: 'strange', name: names }, reply.language)} ${reply.text}` : reply.text;
       unsaid.push(...reply.missing.filter((x) => !unsaid.includes(x))); speak(whole, reply.language, listing ? limits.listing ?? LISTING : /\s/.test(text.trim()) ? 0 : 650, reply.own || names.length > 0).then((told) => { if (told !== false) for (const x of all) if (unsaid.includes(x)) unsaid.splice(unsaid.indexOf(x), 1); }).catch((e) => console.error(e.message));

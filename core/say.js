@@ -29,3 +29,9 @@ export function say(plan, language, turn = 0) {
   const fill = { g: good && nameOf(good, language), p: lakhs(plan.price), n: lakhs(plan.sum), a: typeof plan.qty === 'number' && good ? spoken(plan.qty, good.unit, language) : plan.qty, x: Array.isArray(plan.name) ? plan.name.join(` ${w.and} `) : plan.name };
   return list[turn % list.length].replace(/\{(\w)\}/g, (_, k) => fill[k] ?? '').replace(/\s+([.,?।])/g, '$1').replace(/ of(?=[,.])/g, '').replace(/\s{2,}/g, ' ').trim();
 }
+/** The one figure an owner has asked for, to be shown large while it is said. -> { rupees } or { amount }, and what it belongs to; null if there is no such figure */
+export function figure(plan, language) {
+  const { act, sum, price, qty, good, name } = plan ?? {}, of = good ? nameOf(good, language) : name ?? null;
+  if (act === 'left') return { amount: amountOf(qty, good.unit, language), of };
+  const rupees = { today: sum, profit: sum, owes: sum, debts: sum, sold: sum, best: sum, cost: price }[act]; return Number.isFinite(rupees) ? { rupees, ...(of && act !== 'debts' && { of }) } : null;
+}
