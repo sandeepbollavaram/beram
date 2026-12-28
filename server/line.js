@@ -273,7 +273,7 @@ export function session(line, { rooms, counters, service = null, sample, claim =
       case 'finger': if (office && room.owner) does(() => finger(m)); break;
       case 'pin': if (office) does(async () => { const why = await rooms.pin(id, m.proof, String(m.pin ?? '')); if (why === 'done') { send({ t: 'pin' }); counters.open(id); } else send({ t: 'trouble', why }); }); break;
       case 'touch': if (thin && Number.isFinite(m.x) && Number.isFinite(m.y)) does(async () => { const facts = pressed((await screen(counters.view(room.shop))).keys, m.x, m.y); if (facts) { const r = await counters.press(id, facts, { k, service: mine }); if (r.text) speak(r.text, r.language, 0, r.own).catch(console.error); } if (k) send({ t: 'done', k }); }); break;
-      case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: total(room.shop.bill) })); break;
+      case 'pay': if (room.opening.sample && room.shop.bill.lines.length && room.shop.bill.status !== 'paid') does(() => counters.money(id, { rupees: (room.shop.closing?.part ?? room.shop.part)?.rupees ?? total(room.shop.bill) })); break;
       case 'show': if (room.opening.sample && !thin && !room.shop.bill.lines.length) send({ t: 'show', steps: show(room.shop) }); break;
       case 'plan': if (office) planned().catch((e) => { console.error(e.message); send({ t: 'trouble', why: 'unread' }); }); break;
       case 'bring': bring = office && Object.hasOwn(BRING, m.what) && (m.what === 'list' || ['image/jpeg', 'image/png', 'image/webp'].includes(m.type)) ? { what: m.what, type: m.type, parts: [], size: 0 } : null; break;

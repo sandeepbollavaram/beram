@@ -39,6 +39,8 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | `sim/came.js later`: the same in new words, and customers who say a number right after a delivery (rules alone) | 55 | 49 (89 %) | 55 |
 | 37, how somebody is going to pay: "I'll pay by GPay", "shall I PhonePe it?", "done", in all eleven languages (rules alone) | 27 | 10 (37 %) | 27 |
 | 38, an owner who speaks English: "we received fifty kilos of onions", "make tomatoes forty-five" (rules alone) | 16 | 9 (56 %) | 16 |
+| `sim/part.js`: one bill paid in two halves, "sixty by UPI, the rest on Ramesh's account"; and what only sounds like it, in all eleven languages (rules alone) | 50 | 13 (26 %) | 50 |
+| `sim/part.js later`: the same in new words (rules alone) | 29 | 28 (97 %) | 29 |
 | 20, sacks with a price, a rate behind, a total (rules alone) | 30 | 12 (40 %) | 30 |
 | hundreds and thousands as people say them, in all eleven languages | 202 | 125 (62 %) | 202 |
 | 21, goods that come in, big numbers, "some": spoken by computer voices in shop noise, written down by Saaras (rules alone, four languages) | 40 | 36 (90 %) | 37 |

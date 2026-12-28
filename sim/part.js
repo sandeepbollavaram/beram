@@ -1,0 +1,49 @@
+// "Sixty by UPI, the rest on credit." In a small shop a bill is often paid in two halves: some now, the rest goes into the
+// account book. The bill is 115 rupees: two kilos of tomatoes and one of onions. Sita stands in the book already, Ramesh does not.
+// Written before anybody looked at what Beram makes of it.
+//
+//   node sim/part.js [later] [show]
+
+import { readFileSync } from 'node:fs';
+import { apply, openShop } from '../core/shop.js';
+import { think } from '../server/mind.js';
+
+/** [language, sentence, rupees now, how, whose book]. null: nobody has said it, so Beram has to ask, or takes cash. "-": no part payment at all */
+export const PART = [
+  ['te', 'అరవై ఫోన్ పే చేస్తాను, మిగతాది రమేష్ ఖాతాలో రాసుకో', 60, 'phone', 'రమేష్'], ['te', 'యాభై ఇస్తున్నా, మిగతాది సీత ఖాతాలో రాయండి', 50, null, 'సీత'], ['te', 'వంద క్యాష్, మిగిలింది ఖాతాలో రాసుకోండి', 100, 'cash', null], ['te', 'ఇప్పుడు అరవై, మిగతాది రేపు ఇస్తా', 60, null, null],
+  ['hi', 'साठ फ़ोनपे, बाकी रमेश के खाते में लिख दो', 60, 'phone', 'रमेश'], ['hi', 'पचास अभी ले लो, बाकी सीता के खाते में', 50, null, 'सीता'], ['hi', 'सौ रुपये कैश, बाकी उधार', 100, 'cash', null], ['hi', 'अभी साठ दे रहा हूँ, बाकी कल दूँगा', 60, null, null],
+  ['ta', 'அறுபது ஜிபே, மீதி ரமேஷ் கணக்குல எழுதிக்கோங்க', 60, 'phone', 'ரமேஷ்'], ['ta', 'அம்பது இப்ப வாங்கிக்கோங்க, மீதி சீதா கணக்குல', 50, null, 'சீதா'], ['ta', 'நூறு ரூபாய் கேஷ், மீதி கடன்', 100, 'cash', null], ['ta', 'இப்ப அறுபது, பாக்கி நாளைக்கு தரேன்', 60, null, null],
+  ['kn', 'ಅರವತ್ತು ಫೋನ್‌ಪೇ, ಉಳಿದಿದ್ದು ರಮೇಶ್ ಖಾತೆಗೆ ಬರೆದುಕೊಳ್ಳಿ', 60, 'phone', 'ರಮೇಶ್'], ['kn', 'ನೂರು ಕ್ಯಾಶ್, ಬಾಕಿ ಸಾಲ', 100, 'cash', null], ['kn', 'ಈಗ ಅರವತ್ತು, ಉಳಿದದ್ದು ನಾಳೆ ಕೊಡ್ತೀನಿ', 60, null, null],
+  ['ml', 'അറുപത് ജിപേ, ബാക്കി രമേശിന്റെ കണക്കിൽ എഴുതിക്കോ', 60, 'phone', 'രമേശ്'], ['ml', 'നൂറ് രൂപ ക്യാഷ്, ബാക്കി കടം', 100, 'cash', null], ['ml', 'ഇപ്പോ അറുപത്, ബാക്കി നാളെ തരാം', 60, null, null],
+  ['mr', 'साठ फोनपे, बाकी रमेशच्या खात्यात लिहा', 60, 'phone', 'रमेश'], ['mr', 'शंभर रोख, बाकी उधार', 100, 'cash', null], ['mr', 'आत्ता साठ घ्या, उरलेले उद्या देतो', 60, null, null],
+  ['gu', 'સાઠ ફોનપે, બાકી રમેશના ખાતામાં લખી દો', 60, 'phone', 'રમેશ'], ['gu', 'સો રૂપિયા રોકડા, બાકી ઉધાર', 100, 'cash', null], ['gu', 'અત્યારે સાઠ લો, બાકીના કાલે આપીશ', 60, null, null],
+  ['bn', 'ষাট ফোনপে, বাকিটা রমেশের খাতায় লিখে রাখুন', 60, 'phone', 'রমেশ'], ['bn', 'একশো টাকা ক্যাশ, বাকিটা ধার', 100, 'cash', null], ['bn', 'এখন ষাট নিন, বাকিটা কাল দেব', 60, null, null],
+  ['pa', 'ਸੱਠ ਫ਼ੋਨਪੇ, ਬਾਕੀ ਰਮੇਸ਼ ਦੇ ਖਾਤੇ ਲਿਖ ਦਿਓ', 60, 'phone', 'ਰਮੇਸ਼'], ['pa', 'ਸੌ ਰੁਪਏ ਕੈਸ਼, ਬਾਕੀ ਉਧਾਰ', 100, 'cash', null], ['pa', 'ਹੁਣ ਸੱਠ ਲੈ ਲਓ, ਬਾਕੀ ਕੱਲ੍ਹ ਦੇਵਾਂਗਾ', 60, null, null],
+  ['od', 'ଷାଠିଏ ଫୋନପେ, ବାକି ରମେଶ ଖାତାରେ ଲେଖିଦିଅ', 60, 'phone', 'ରମେଶ'], ['od', 'ଶହେ ଟଙ୍କା କ୍ୟାସ, ବାକି ଉଧାର', 100, 'cash', null], ['od', 'ଏବେ ଷାଠିଏ ନିଅ, ବାକି କାଲି ଦେବି', 60, null, null],
+  ['en', "sixty by UPI, the rest on Ramesh's account", 60, 'phone', 'Ramesh'], ['en', 'fifty now, put the rest in the book for Sita', 50, null, 'Sita'], ['en', 'a hundred in cash, rest on credit', 100, 'cash', null], ['en', 'take sixty now, I will give the balance tomorrow', 60, null, null],
+  // not one of these pays a part
+  ['te', 'మిగతా డబ్బులు ఇవ్వండి', '-'], ['te', 'ఐదు వందలు తీసుకోండి, మిగతాది ఇవ్వండి', '-'], ['te', 'ఇంకా రెండు కిలోల ఉల్లిపాయ, మిగతాది అంతే', '-'], ['hi', 'बाकी पैसे वापस दो', '-'], ['hi', 'पाँच सौ लो, बाकी वापस करो', '-'], ['hi', 'बाकी सब ठीक है', '-'], ['ta', 'மீதி குடுங்க', '-'], ['ta', 'ஐநூறு ரூபாய், மீதி குடுங்க', '-'],
+  ['en', 'here is five hundred, give me the rest', '-'], ['en', 'the rest is fine', '-'], ['en', 'make the tomatoes sixty for both, the rest stays', '-'], ['bn', 'বাকি টাকা ফেরত দিন', '-'], ['ml', 'ബാക്കി പൈസ തരൂ', '-'],
+];
+/** The second list: other words, written after the first one was right and again before looking. */
+export const AGAIN = [
+  ['te', 'నలభై జీపే చేశాను, బాకీ రేపు ఇస్తాను', 40, 'phone', null], ['te', 'డెబ్బై నగదు ఇచ్చాను, మిగతావి సీత అకౌంట్‌లో వేయండి', 70, 'cash', 'సీత'], ['hi', 'चालीस जीपे कर दिए, बचे हुए परसों दूँगी', 40, 'phone', null], ['hi', 'सत्तर नकद, बाकी के पैसे सीता के नाम लिखो', 70, 'cash', 'सीता'],
+  ['ta', 'நாப்பது போன்பே பண்ணிட்டேன், மிச்சம் அப்புறம் தரேன்', 40, 'phone', null], ['ta', 'எழுபது பணமா தரேன், மீதிய சீதா கணக்குல போடுங்க', 70, 'cash', 'சீதா'], ['kn', 'ನಲವತ್ತು ಜಿಪೇ, ಬಾಕಿ ಆಮೇಲೆ ಕೊಡ್ತೀನಿ', 40, 'phone', null], ['kn', 'ಎಪ್ಪತ್ತು ನಗದು, ಉಳಿದಿದ್ದು ಸೀತಾ ಖಾತೆಗೆ ಹಾಕಿ', 70, 'cash', 'ಸೀತಾ'],
+  ['ml', 'നാൽപ്പത് ഫോൺപേ ചെയ്തു, ബാക്കി പിന്നെ തരാം', 40, 'phone', null], ['ml', 'എഴുപത് രൂപ ഇപ്പോൾ, ബാക്കി സീതയുടെ കണക്കിൽ', 70, null, 'സീത'], ['mr', 'चाळीस जीपे केले, राहिलेले नंतर देते', 40, 'phone', null], ['mr', 'सत्तर रोख देतो, बाकी सीताच्या नावावर', 70, 'cash', 'सीता'],
+  ['gu', 'ચાલીસ જીપે કર્યા, બાકી પછી આપીશ', 40, 'phone', null], ['gu', 'સિત્તેર રોકડા, બાકીના સીતાના ખાતે', 70, 'cash', 'સીતા'], ['bn', 'চল্লিশ জিপে করেছি, বাকি টাকা পরে দেব', 40, 'phone', null], ['bn', 'সত্তর টাকা নগদ, বাকিটা সীতার নামে লিখুন', 70, 'cash', 'সীতা'],
+  ['pa', 'ਚਾਲੀ ਜੀਪੇ ਕੀਤੇ, ਬਾਕੀ ਬਾਅਦ ਵਿੱਚ ਦਿਆਂਗਾ', 40, 'phone', null], ['pa', 'ਸੱਤਰ ਨਕਦ, ਬਾਕੀ ਸੀਤਾ ਦੇ ਖਾਤੇ ਪਾ ਦਿਓ', 70, 'cash', 'ਸੀਤਾ'], ['od', 'ଚାଳିଶ ଜିପେ କଲି, ବାକି ପରେ ଦେବି', 40, 'phone', null], ['od', 'ସତୁରି ନଗଦ, ବାକି ସୀତା ଖାତାରେ', 70, 'cash', 'ସୀତା'],
+  ['en', 'forty on GPay and the remaining on Sita\'s account', 40, 'phone', 'Sita'], ['en', 'I can only pay seventy in cash today, the rest later', 70, 'cash', null], ['en', 'she paid forty, write the balance under Sita', 40, null, 'Sita'], ['en', 'keep the rest', '-'], ['en', 'two hundred, and the rest back please', '-'],
+  ['te', 'మిగతా కూరగాయలు రేపు తీసుకుంటా', '-'], ['hi', 'बाकी सब्ज़ी कल ले जाऊँगा', '-'], ['ta', 'மீதி காய் நாளைக்கு வாங்கிக்கறேன்', '-'], ['te', 'సీత బాకీ ఎంత?', '-'],
+];
+const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')), SITA = { te: 'సీత', hi: 'सीता', ta: 'சீதா', kn: 'ಸೀತಾ', ml: 'സീത', mr: 'सीता', gu: 'સીતા', bn: 'সীতা', pa: 'ਸੀਤਾ', od: 'ସୀତା', en: 'Sita' };
+export const standing = (language, settings = {}) => [{ do: 'person', name: SITA[language] }, { do: 'want', good: 'tomato', qty: 2 }, { do: 'want', good: 'onion', qty: 1 }, { do: 'code' }].reduce((s, f, i) => apply(s, { n: i + 1, at: i * 1000, facts: [f] }), openShop({ ...kind, name: 'S', language, upi: 's@upi', date: '2026-12-28', settings }));
+/** -> [{ language, said, wrong }] */
+export async function parts(list = PART) {
+  const out = [];
+  for (const [language, said, rupees, how, name] of list) { const { facts } = await think(said, standing(language)), f = facts.find((x) => x.do === 'part'); out.push({ language, said, wrong: rupees === '-' ? (f ? JSON.stringify(f) : null) : facts.length === 1 && f && f.rupees === rupees && (f.how ?? null) === how && (f.name ?? null) === name ? null : JSON.stringify(facts) }); }
+  return out;
+}
+if (process.argv[1]?.endsWith('part.js')) {
+  const L = process.argv.includes('later') ? AGAIN : PART, all = await parts(L), wrong = all.filter((x) => x.wrong), no = L.filter((x) => x[2] === '-').length; if (process.argv.includes('show')) for (const x of wrong) console.log(`${x.language} ${x.said}  ->  ${x.wrong}`);
+  console.log(`${all.length - wrong.length} of ${all.length} right (${no} of them are no part payment)`); process.exitCode = wrong.length ? 1 : 0;
+}

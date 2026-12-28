@@ -2,6 +2,7 @@
 // People also say things like "he will pay tomorrow, put it down as Lakshmi". For those there is a language model. It may
 // only choose from a list of facts, and then it is checked: a number, a name or a product that was not said is thrown away.
 
+import { part } from '../core/part.js';
 import { paid, unpaid } from '../core/money.js';
 import { distance, goodAt, LANGUAGES, meanings } from '../core/lexicon.js';
 import { alphabet, loose, sound } from '../core/letters.js';
@@ -127,10 +128,12 @@ const LATER = /(స్తా|డతా|ుతా|ంటా)(ను|ం|ము|�
 export async function think(text, shop, { service = null, by = null, before = [] } = {}) {
   const known = Object.keys(shop.book).find((p) => letters(p).length > 1 && letters(text).includes(letters(p)));
   const money = !known && paid(text, shop); if (money) return { facts: [money], strange: [], by: 'rules', lang: null, rupees: 0 };
+  const half = shop.asked === 'name' ? null : part(text, shop); if (half) return { facts: [half], strange: [], by: 'rules', lang: null, rupees: 0 }; // "sixty by UPI, the rest on Ramesh's account"
   if (!known && unpaid(text, shop)) return { facts: shop.closing ? [{ do: 'stop' }] : [], strange: [], by: 'rules', lang: null, rupees: 0 };
   const rules = understand(shop, text), simple = rules.facts.length > 0 && rules.facts.every((f) => BUYING.has(f.do)), own = (facts) => ({ facts, strange: rules.strange, by: facts.length ? 'rules' : 'nobody', lang: null, rupees: 0 });
   if (rules.intake || rules.facts.some((f) => f.do === 'sacks') || (shop.asked === 'sacks' && rules.sure && rules.facts[0]?.do === 'stock')) return own(rules.facts); // every number has found its place: amount, cost, margin
   if (rules.nothing || rules.facts[0]?.nod) return own(rules.facts); // "oh", "aa": nobody has to think about that
+  if (shop.asked === 'name' && rules.sure && rules.share === 1 && rules.facts.length && rules.facts.every((f) => ['want', 'more', 'only', 'drop'].includes(f.do) && (f.qty > 0 || f.do === 'drop'))) return own(rules.facts); // "one kilo of potatoes" is nobody's name
   if (shop.asked !== 'name' && rules.sure && rules.share === 1 && (simple || (rules.facts.length > 0 && rules.facts.every((f) => ['floor', 'tag', 'out', 'stock', 'tell', 'fetch'].includes(f.do))))) return own(rules.facts); // every word is known
   if (shop.asked === 'name') { // Beram has asked for a name: what is left without "madam" and "my mother's name is"
     const { words } = split(text), left = words.filter((w) => meanings(w.text, shop.language).every((m) => m.guess) && !NOBODY.has(loose(sound(w.text)))); const name = left.length && left.length <= 3 && words.length <= 4 && left.every((w, i) => !i || !w.cut) && person(left.map((w) => w.text).join(' '), text, shop); if (name) return own([{ do: 'book', name }]);

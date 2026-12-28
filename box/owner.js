@@ -28,7 +28,7 @@ function draw() {
 
   mark('helper', Boolean(books.helper)); $('footer .knob').dataset.say = W.tell; $('.own').hidden = !books.sample; $('.own').textContent = W.own;
   const sum = (list) => list.reduce((a, b) => a + b.total, 0), most = Math.max(100, ...bills.map((b) => b.total)), given = Math.round(bills.flatMap((b) => b.lines).reduce((a, l) => a + Math.max(0, l.first - l.price) * l.qty, 0) + bills.reduce((a, b) => a + b.off, 0));
-  $('.day .sum').replaceChildren(...small(sum(bills))); $('.ways').replaceChildren(...['cash', 'phone', 'book'].map((how) => { const e = el('span', '', `${{ cash: W.cash, phone: W.phone, book: W.owed }[how]} ${rupees(sum(bills.filter((b) => b.how === how)))}`); e.dataset.how = how; return e; }));
+  $('.day .sum').replaceChildren(...small(sum(bills))); $('.ways').replaceChildren(...['cash', 'phone', 'book'].map((how) => { const e = el('span', '', `${{ cash: W.cash, phone: W.phone, book: W.owed }[how]} ${rupees(bills.reduce((a, b) => a + (b.how === how ? b.total - (b.part?.rupees ?? 0) : b.part?.how === how ? b.part.rupees : 0), 0))}`); e.dataset.how = how; return e; }));
   const wire = $('.wire'), old = wire.children.length; for (const b of bills.slice(old)) { const s = tap(el('button', 'slip', rupees(b.total)), () => bill(b)); s.dataset.how = b.how; s.style.setProperty('--h', 40 + 130 * Math.sqrt(b.total / most)); s.style.setProperty('--turn', `${steady(`${b.no}${b.total}`) * 5}deg`); wire.append(s); } if (bills.length < old) wire.replaceChildren(); if (bills.length !== old) wire.scrollLeft = 1e6; wire.hidden = !bills.length;
   $('.given').hidden = !given; $('.given').replaceChildren(W.given, ' ', el('b', '', `₹${rupees(given)}`));
 
@@ -139,7 +139,8 @@ function person(name, owes) {
 }
 function bill(b) {
   const l = books.language; show(el('h3', '', new Date(b.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })), ...b.lines.map((x, i) => el('div', 'line', el('b', '', nameOf(x, l)), el('b', '', `₹${rupees(x.amount)}`), el('em', '', `${amountOf(x.qty, x.unit, l)} × `, x.first !== x.price && el('s', '', String(x.first)), String(x.price)), el('span'), ...x.said.filter((t) => !b.lines[i + 1]?.said.includes(t)).map((t) => el('q', '', t)))), // one sentence, three things: it stands under the last of them
-    el('p', 'all', el('span', '', b.how === 'book' ? inLetters(b.name, l) : { cash: W.cash, phone: W.phone }[b.how]), `₹${rupees(b.total)}`));
+    ...(b.part ? [el('p', 'line', el('b', '', W[b.part.how]), el('b', '', `₹${rupees(b.part.rupees)}`)), el('p', 'line', el('b', '', inLetters(b.name, l)), el('b', '', `₹${rupees(b.total - b.part.rupees)}`))] : []),
+    el('p', 'all', el('span', '', b.part ? '' : b.how === 'book' ? inLetters(b.name, l) : { cash: W.cash, phone: W.phone }[b.how]), `₹${rupees(b.total)}`));
 }
 /**
  * A box finds its owner. The shop is still closed: one paints its name on the board, says what is sold here and where the
@@ -178,6 +179,7 @@ $('.close').addEventListener('click', () => dialog.close()); dialog.addEventList
 /** The code stands on the box and somebody is paying: whoever has seen the money says so with one touch. It counts at once, a customer's "I have sent it" does not. */
 function came({ sample, bill, closing }) {
   const box = $('.come'), due = !sample && bill.status === 'paying' && bill.total > 0; box.hidden = !due; if (!due) return;
+  if (bill.part && closing?.name) { box.replaceChildren(Object.assign(tap(el('button', 'owes', `₹${rupees(bill.part.rupees)} ${W[bill.part.how]} + ₹${rupees(bill.total - bill.part.rupees)} ${closing.name} ✓`), () => { box.hidden = true; press({ do: 'confirm' }); }), { type: 'button' })); return; } // paid in two halves
   box.replaceChildren(...['phone', 'cash'].map((how) => { const b = tap(el('button', how, `₹${rupees(bill.total)} ${W[how]} ✓`), () => { box.hidden = true; press({ do: 'paid', how, sure: true }); }); b.type = 'button'; return b; }), ...(closing?.how === 'book' && closing.name ? [Object.assign(tap(el('button', 'owes', `₹${rupees(bill.total)} ${closing.name} ✓`), () => { box.hidden = true; press({ do: 'book', name: closing.name, sure: true }); }), { type: 'button' })] : []));
 }
 const mark = (name, on) => document.body.classList.toggle(name, on), write = (text, mine = false) => { words.textContent = text; words.classList.toggle('mine', mine); }, silent = () => { clearTimeout(quiet); saying = ''; mic.finder?.strict(false); };

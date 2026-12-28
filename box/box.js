@@ -38,13 +38,13 @@ function draw() {
   document.documentElement.lang = now.language; show.className = `show is-${b.status} ${b.open || talk?.open ? 'open' : ''}`;
   if (talk && offers.length) { show.replaceChildren(...[offers.length > 1 && el('p', 'before', ...offers.slice(0, -1).slice(-3).map((o) => el('s', '', String(o)))), rupees(offers.at(-1))].filter(Boolean)); show.style.setProperty('--long', 3); } else if (!b.lines.length) show.replaceChildren(el('p', 'name', 'బేరం'));
   else {
-    const all = [rupees(b.total)]; show.style.setProperty('--long', Math.max(3, String(b.total).length));
+    const all = [rupees(b.upi && b.part ? b.part.rupees : b.total)]; show.style.setProperty('--long', Math.max(3, String(b.total).length));
     if (b.was && !b.upi) all.unshift(el('p', 'before', el('s', '', String(b.was))));
-    if (b.upi) all.unshift(code(b.upi, `UPI ₹${b.total}`));
+    if (b.upi) all.unshift(code(b.upi, `UPI ₹${b.part?.rupees ?? b.total}`));
     all.push(goods(b.lines, b.upi ? 3 : 6, now.language));
     if (view.closing?.wait && !maybe) all.push(el('i', 'wait')); else if (view.closing?.until) all.push(el('i', 'wait look')); show.replaceChildren(...all);
   }
-  if (!phone.classList.contains('done')) { phone.classList.toggle('up', Boolean(view.sample && b.upi && b.status === 'paying')); phone.querySelector('b').textContent = `₹${b.total}`; phone.querySelector('span').textContent = say('pay', now.language); }
+  if (!phone.classList.contains('done')) { phone.classList.toggle('up', Boolean(view.sample && b.upi && b.status === 'paying')); phone.querySelector('b').textContent = `₹${b.part?.rupees ?? b.total}`; phone.querySelector('span').textContent = say('pay', now.language); }
   chalk.replaceChildren(...b.lines.map((l) => { const old = chalk.querySelector(`[data-good="${l.good}"]`), row = el('li', l.pencil || l.open ? 'pencil' : '', el('b', '', nameOf(l, now.language)), el('span', '', `${amountOf(l.qty, l.unit, now.language)} × `, ...l.offers.slice(0, -1).slice(-2).filter((o) => o !== l.price).map((o) => el('s', '', String(o))), String(l.price)), el('b', '', l.amount.toLocaleString('en-IN'))); row.dataset.good = l.good; if (old) row.style.animation = 'none'; return row; }));
 }
 /** The next sentence of a purchase, for whoever is here for the first time. Being the owner is the last step; then it is quiet, until the page is opened again. */

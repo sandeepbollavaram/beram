@@ -53,6 +53,8 @@ film/     the films: one picture, eleven voices, and what is said
 
 Hold the brass knob for a second, scan the code with your phone, and the shop is in your pocket. Whatever can be tapped there can also be said: "tomato 45", "ten kilos of onions came", "how much does Ramesh owe?" Under every line of a bill stands the bargaining it came from. Nobody has to believe the machine.
 
+**One bill, two halves.** "Sixty by UPI, the rest on Ramesh's account": the code asks for 60, the bill waits until these 60 have come, and the book gets the rest. If nobody says whose book, Beram asks. "Here is five hundred, give me the rest" is change and touches no book ([core/part.js](../core/part.js)). The idea came from trying [Tinkili](https://tinkili.web.app/shopkeeper), another project of this hackathon.
+
 **What was paid becomes a price.** "I got twenty kilos of tomatoes worth 25 rupees": twenty kilos are on the shelf, a margin comes on top, and tomatoes cost 33 from now on. It works for shirts and phones as well, in eleven languages, and in two breaths too: "ten kilos of onions came", "thirty a kilo". If a sack came, Beram asks how many kilos are in it. The buying price is never said aloud, customers have ears; and at the box itself a shop only takes such words if its owner allows it. A customer who wants "some tomatoes" gets a question back, not a kilo ([core/intake.js](../core/intake.js), [sim/vague.js](../sim/vague.js)).
 
 ![A phone in front of a new box. On the phone is a closed shutter under an empty yellow board. A name is painted on the board, the shutter rolls up, the shop with its price slates stands behind it, and the box prints a slip with the number of the shop](claim.webp)

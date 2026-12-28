@@ -26,11 +26,12 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   }
   // what the shop itself was told
   if (last.do === 'money') { // the owner's phone has reported something
-    if (bill.status === 'paid' && before.bill.status !== 'paid') return tell('settled', { sum: last.rupees });
+    if (bill.status === 'paid' && before.bill.status !== 'paid') return bill.part ? tell('several', { plans: [{ act: 'settled', sum: last.rupees }, { act: 'check', how: 'book', sum: total(bill) - bill.part.rupees, name: bill.name }], name: true }) : tell('settled', { sum: last.rupees });
     if (after.arrived.length === before.arrived.length || after.arrived.at(-1)?.used) return null;
     return buying(after) ? tell('other', { price: last.rupees, sum: total(bill) }) : tell('arrived', { sum: last.rupees });
   }
-  if (after.closing?.until && !before.closing?.until) return tell(after.closing.how === 'phone' ? 'waiting' : 'private', { sum: after.closing.total });
+  if (after.closing?.until && !before.closing?.until) return tell((after.closing.part?.how ?? after.closing.how) === 'phone' ? 'waiting' : 'private', { sum: after.closing.part?.rupees ?? after.closing.total });
+  if (after.closing?.part && !before.closing) { const { part, total: all, name } = after.closing; return tell('several', { plans: [{ act: 'check', how: part.how, sum: part.rupees }, { act: 'check', how: 'book', sum: all - part.rupees, name, ask: after.settings.check === 'ask' }], name: true }); }
   if (after.closing && !before.closing) return tell('check', { how: after.closing.how, sum: after.closing.total, name: after.closing.name, ask: after.settings.check === 'ask' });
   if (after.asked === 'name' && before.asked !== 'name') return tell('whose');
   if (bill.status === 'paid' && before.bill.status !== 'paid') return tell('thanks');

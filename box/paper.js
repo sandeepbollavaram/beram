@@ -23,7 +23,7 @@ export async function printed(view) {
   rows.push({ high: 14 }); add(view.name, null, 33, 800, { middle: true }); if (view.tel) add(view.tel.replace(/^\+91(\d{5})(\d{5})$/, '$1 $2'), null, 22, 700, { middle: true }); add(when.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), `№ ${bill.no}`, 18); rule();
   for (const l of bill.lines) { add(nameOf(l, language), number(l.amount), 25, 700); add(`${amountOf(l.qty, l.unit, language)} × ${number(l.price)}`, null, 19); rows.push({ high: 4 }); }
   rule(); if (bill.was) add(less, `−${number(bill.was - bill.total)}`, 21); add(total, `₹${number(bill.total)}`, 44, 800);
-  add(bill.how === 'book' ? `${book}: ${bill.who}` : bill.how === 'cash' ? cash : 'UPI', null, 21, 700); rows.push({ high: 8 }); add(thanks, null, 20, 500, { middle: true }); rows.push({ high: 14 });
+  if (bill.part) { add(bill.part.how === 'cash' ? cash : 'UPI', `₹${number(bill.part.rupees)}`, 21, 700); add(`${book}: ${bill.who}`, `₹${number(bill.total - bill.part.rupees)}`, 21, 700); } else add(bill.how === 'book' ? `${book}: ${bill.who}` : bill.how === 'cash' ? cash : 'UPI', null, 21, 700); rows.push({ high: 8 }); add(thanks, null, 20, 500, { middle: true }); rows.push({ high: 14 });
   return drawn(rows);
 }
 function drawn(rows) {

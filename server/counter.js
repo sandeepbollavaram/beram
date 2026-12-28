@@ -28,7 +28,7 @@ export function counters({ rooms, state = null }) {
     const shop = rooms.look(id), said = rooms.said(id), goods = shelfOf(shop).goods, { name, language, upi, sample, settings, book, day } = shop;
     return {
       name, kind: shop.kind, language, upi, sample, settings, book, ...(!sample && { code: shopCode(id), pin: rooms.hasPin(id), was: shop.was, helpers: rooms.aides(id), fingers: rooms.fingers(id).length }), edits: rooms.edits(id).slice(-60), goods: shop.goods.map(({ id: g, unit, price, stock, floor = 0, cost, margin, names }) => ({ id: g, unit, price, stock, floor, names, ...(cost && { cost }), ...(margin !== undefined && { margin }) })),
-      day: { date: day.date, bills: day.bills.map((b) => ({ no: b.no, at: b.at, total: b.total, off: b.off, how: b.how, name: b.name, lines: b.lines.map((l) => ({ ...l, from: undefined, names: goods.get(l.good)?.names ?? { en: l.good }, said: l.from.map((n) => said.get(n)).filter(Boolean) })) })) },
+      day: { date: day.date, bills: day.bills.map((b) => ({ no: b.no, at: b.at, total: b.total, off: b.off, how: b.how, name: b.name, ...(b.part && { part: b.part }), lines: b.lines.map((l) => ({ ...l, from: undefined, names: goods.get(l.good)?.names ?? { en: l.good }, said: l.from.map((n) => said.get(n)).filter(Boolean) })) })) },
       health: Object.fromEntries(Object.entries(state?.view.parts ?? {}).map(([part, p]) => [part, p.state])),
     };
   }
@@ -40,7 +40,7 @@ export function counters({ rooms, state = null }) {
   function watch(id, shop) {
     const { closing } = shop, name = `${id} ${closing?.n}`; if (!closing || watched.has(name)) return;
     const later = (ms, what) => { watched.add(name); setTimeout(() => { watched.delete(name); what().catch(console.error); }, ms); }, same = (now) => now?.closing?.n === closing.n;
-    if (closing.until === 'money' && closing.how !== 'phone') return; if (closing.until === 'money') later(LATE, async () => { const now = rooms.look(id); if (same(now)) aloud(id, now, { act: 'late', sum: closing.total }); });
+    if (closing.until === 'money' && (closing.part?.how ?? closing.how) !== 'phone') return; if (closing.until === 'money') later(LATE, async () => { const now = rooms.look(id); if (same(now)) aloud(id, now, { act: 'late', sum: closing.part?.rupees ?? closing.total }); });
     else if (shop.settings.check === 'moment') later(MOMENT, async () => { const { after, entry } = await rooms.write(id, (now) => (same(now) ? { by: 'beram', facts: [{ do: 'confirm' }] } : null)); if (entry) { show(id, after); aloud(id, after, { act: 'thanks' }); } });
   }
   /** Writes facts, then Beram's own answer to them. -> { after, plan } */
@@ -66,7 +66,7 @@ export function counters({ rooms, state = null }) {
         const paid = ['want', 'more'].includes(f.do) && meant.facts.find((p) => p.do === 'price' && p.good === f.good); return paid ? { do: 'stock', good: f.good, qty: f.qty, cost: paid.rupees } : f; }).map((f) => (f.do === 'price' ? { do: 'tag', good: f.good, rupees: f.rupees } : ['want', 'more'].includes(f.do) ? { do: 'stock', good: f.good, qty: f.qty } : f));
       const language = spoken(text, shelfOf(shop), meant.lang) ?? shop.tongue ?? shop.language;
       tongues.set(id, language);
-      const { after, plan, saved } = await write(id, (now) => ({ said: text, by, ...(hand && { hand }), ...(k && { k }), facts: office ? meant.facts : strict(now, by === 'owner' && hand ? meant.facts.map((f) => (['paid', 'book'].includes(f.do) ? { ...f, sure: true } : f)) : meant.facts, by), ...(meant.strange.length && { strange: meant.strange }) }));
+      const { after, plan, saved } = await write(id, (now) => ({ said: text, by, ...(hand && { hand }), ...(k && { k }), facts: office ? meant.facts : strict(now, by === 'owner' && hand ? meant.facts.map((f) => (['paid', 'book', 'part'].includes(f.do) ? { ...f, sure: true } : f)) : meant.facts, by), ...(meant.strange.length && { strange: meant.strange }) }));
       if (service && after.goods.length > shop.goods.length) christen(id, after.goods.at(-1), service).catch(console.error);
       const did = meant.facts.some((f) => !f.nod);
       const adds = meant.facts.every((f) => ['want', 'more', 'worth'].includes(f.do)) ? meant.facts.length : 0, missing = after.settings.answers === 'always' ? meant.strange : [];

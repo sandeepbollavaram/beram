@@ -43,7 +43,7 @@ export async function screen(view, { why = null } = {}) {
   if (bill.status === 'paid') { to.fill(110, 80, 100, 100, GREEN + 2, 50); for (let i = 0; i < 18; i++) to.fill(133 + i, 126 + i, 9, 9, WHITE, 2); for (let i = 0; i < 36; i++) to.fill(150 + i, 143 - i, 9, 9, WHITE, 2); middle(to, sumOf(bill.total), 200, INK); middle(to, picture(own.thanks), 330, INK); return { picture: to, keys }; }
   if (bill.status === 'paying' && bill.upi) {
     const rows = qr(bill.upi), n = rows.length, dot = Math.floor(292 / (n + 6)), wide = dot * (n + 6), x0 = Math.round((320 - wide) / 2); to.fill(x0, 12, wide, wide, WHITE, 10); rows.forEach((row, y) => row.forEach((on, x) => { if (on) to.fill(x0 + (x + 3) * dot, 12 + (y + 3) * dot, dot, dot, INK + 2); }));
-    middle(to, sumOf(bill.total), 306, INK); undo(); key(96, 212, [{ do: 'paid', how: 'cash' }]); const p = upTo(picture(own.cash), 190); to.put(p, 96 + Math.round((212 - p.w) / 2), 422, ON_GREEN); return { picture: to, keys };
+    middle(to, sumOf(bill.part?.rupees ?? bill.total), 306, INK); undo(); key(96, 212, [{ do: 'paid', how: 'cash' }]); const p = upTo(picture(own.cash), 190); to.put(p, 96 + Math.round((212 - p.w) / 2), 422, ON_GREEN); return { picture: to, keys };
   }
   if (bill.lines.length) {
     const shown = bill.lines.slice(-5); let y = 12; if (bill.lines.length > shown.length) { to.put(set(`+${bill.lines.length - shown.length}`, 'small'), 14, y, RED); y += 22; }
@@ -69,11 +69,11 @@ export async function numberSlip({ name, number, code }) { const to = new Pictur
 
 /** The bill for a printer with 384 dots. at: milliseconds. Only paper and ink. */
 export async function slip(view, { at = Date.now() } = {}) {
-  const own = await words(view.language), { bill } = view, long = 260 + bill.lines.length * 66 + (bill.was ? 34 : 0), to = new Picture(384, long); let y = 10; const rule = () => { for (let x = 12; x < 372; x += 9) to.fill(x, y + 6, 5, 2, INK + 2); y += 16; };
+  const own = await words(view.language), { bill } = view, long = 260 + bill.lines.length * 66 + (bill.was ? 34 : 0) + (bill.part ? 42 : 0), to = new Picture(384, long); let y = 10; const rule = () => { for (let x = 12; x < 372; x += 9) to.fill(x, y + 6, 5, 2, INK + 2); y += 16; };
   const shop = set(inLatin(view.name ?? '').slice(0, 24)); middle(to, shop, y, INK); y += 40; if (view.tel) { middle(to, set(view.tel.replace(/^\+91(\d{5})(\d{5})$/, '$1 $2'), 'small'), y, INK); y += 28; }
   const d = new Date(at + 5.5 * 3_600_000).toISOString(); to.put(set(`${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}  ${d.slice(11, 16)}`, 'small'), 12, y, INK); right(to, set(`№ ${bill.no}`, 'small'), 372, y, INK); y += 28; rule();
   for (const l of bill.lines) { const sum = set(String(l.amount)); right(to, sum, 372, y, INK); to.put(upTo(nameOf(l, own), 348 - sum.w), 12, y, INK); const a = amountOf(l.qty, l.unit, own); to.put(a, 12, y + 33, INK).put(set(`× ${l.price}`, 'small'), 20 + a.w, y + 33, INK); y += 64; }
   rule(); if (bill.was) { to.put(picture(own.less), 12, y, INK); right(to, set(`−${bill.was - bill.total}`), 372, y, INK); y += 36; }
-  to.put(picture(own.total), 12, y + 2, INK); right(to, set(rupees(bill.total)), 372, y + 2, INK); y += 42; if (bill.how === 'cash' || bill.how === 'book') to.put(picture(own[bill.how]), 12, y, INK); else to.put(set('UPI'), 12, y, INK); y += 42; middle(to, picture(own.thanks), y, INK); y += own.thanks[1] + 6;
+  to.put(picture(own.total), 12, y + 2, INK); right(to, set(rupees(bill.total)), 372, y + 2, INK); y += 42; if (bill.part) { to.put(bill.part.how === 'cash' ? picture(own.cash) : set('UPI'), 12, y, INK); right(to, set(rupees(bill.part.rupees)), 372, y, INK); y += 42; to.put(picture(own.book), 12, y, INK); right(to, set(rupees(bill.total - bill.part.rupees)), 372, y, INK); } else if (bill.how === 'cash' || bill.how === 'book') to.put(picture(own[bill.how]), 12, y, INK); else to.put(set('UPI'), 12, y, INK); y += 42; middle(to, picture(own.thanks), y, INK); y += own.thanks[1] + 6;
   const out = new Picture(384, Math.min(long, y)); for (let i = 0; i < out.dots.length; i++) out.dots[i] = to.dots[i] > 1 ? 1 : 0; return out;
 }
