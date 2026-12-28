@@ -29,3 +29,8 @@ test('on the page to try, "hello?" and "can you hear me?" get an answer at once;
 test('Beram calls nobody brother or sister: it does not see who stands there', () => {
   assert.equal(plain('வணக்கம் அண்ணா, வாங்க வாங்க!'), 'வணக்கம், வாங்க வாங்க!'); assert.equal(plain('नमस्ते भैया! आइए।'), 'नमस्ते! आइए।'); assert.equal(plain('Good morning, come in!'), 'Good morning, come in!'); assert.equal(plain(undefined), undefined);
 });
+test('an answer in two languages at once is not said: it is asked for once more', async () => {
+  const mixed = 'నేను ఈ లக்ష்మి కడై పెట్టెను.'.replace('కడై', 'காய்கறி கடை'), good = 'நான் இந்த கடையோட பெட்டி.', says = (...all) => ({ judge: async () => ({ odds: { shop: 1 } }), mind: async () => ({ text: JSON.stringify({ to: 'shop', say: all.shift() }) }) }), who = [{ who: 'counter', text: 'நீங்க யாரு?' }];
+  assert.equal(await chat(who, open('ta'), 'ta', says(mixed, good)), good); assert.equal(await chat(who, open('ta'), 'ta', says(mixed, mixed)), null); assert.equal(await chat(who, open('ta'), 'ta', says('')), null);
+  assert.equal(await chat(who, open('ta'), 'ta', says('நான் kadai பெட்டி.')), 'நான் kadai பெட்டி.');
+});

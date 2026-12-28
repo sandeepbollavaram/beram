@@ -53,15 +53,19 @@ export async function chat(talk, shop, language, service) {
   if (!hailed(talk)) return null;
   const shelf = shelfOf(shop), there = shop.goods.filter((g) => g.stock > 0).slice(0, 40), lines = talk.slice(-8).map((x) => `${x.who}: ${x.text}`).join('\n');
   const odds = service.judge ? (await service.judge(`TALK:\n${lines}`, WHOM, TO).catch(() => null))?.odds.shop ?? null : null; if (odds !== null && odds < LIKELY) return null;
-  const { text } = await service.mind([{ role: 'system', content: MANNER(shop, language, odds >= SURE) }, { role: 'user', content: `GOODS: ${there.map((g) => nameOf(g, language)).join(', ')}\nTALK:\n${lines}` }], { patience: 3500, most: 120 });
-  let to, said; try { ({ to, say: said } = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))); } catch { return null; }
-  return (odds >= SURE || to === 'shop') && allowed(said = plain(said), shelf, there, language) ? said.trim() : null;
+  const first = await answered(); return first === undefined ? (await answered()) ?? null : first; // what may not be said is asked for once more
+  async function answered() {
+    const { text } = await service.mind([{ role: 'system', content: MANNER(shop, language, odds >= SURE) }, { role: 'user', content: `GOODS: ${there.map((g) => nameOf(g, language)).join(', ')}\nTALK:\n${lines}` }], { patience: 3500, most: 120 });
+    let to, said; try { ({ to, say: said } = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))); } catch { return null; }
+    if (!(odds >= SURE || to === 'shop') || typeof said !== 'string' || !said.trim()) return null; said = plain(said);
+    return allowed(said, shelf, there, language) ? said.trim() : undefined;
+  }
 }
 /** Beram does not see whether a brother or a sister stands there. */
 const KIN = /(?:^|[\s,]+)(?:அண்ணா|அக்கா|அண்ணே|அம்மா|ஐயா|అన్నా|అన్నయ్యా?|అక్కా|भैया|भाईसाहब|भाई साहब|भाई|दीदी|बहन जी|ಅಣ್ಣಾ?|ಅಕ್ಕಾ?|ചേട്ടാ|ചേച്ചി|ചേച്ചീ|दादा|ताई|भाऊ|ભાઈ|બેન|બહેન|দাদা|দিদি|ਵੀਰ ਜੀ|ਭਾਜੀ|ਭੈਣ ਜੀ|ଭାଇ|ଅପା|brother|sister|bro|sir|madam|ma'am)(?=[\s,.!?]|$)/giu;
 export const plain = (said) => (typeof said === 'string' ? said.replace(KIN, '').replace(/\s+([,.!?])/g, '$1').replace(/^[\s,]+/, '') : said);
 /** Nothing that somebody could hold the shop to. */
 export function allowed(said, shelf, there, language) {
-  if (typeof said !== 'string' || said.trim().length < 2 || said.length > 140 || /\d|₹|%/.test(said) || !Object.hasOwn(LANGUAGES, language) || alphabet(said) !== (LANGUAGES[language].letters ?? language)) return false;
+  if (typeof said !== 'string' || said.trim().length < 2 || said.length > 140 || /\d|₹|%/.test(said) || !Object.hasOwn(LANGUAGES, language) || alphabet(said) !== (LANGUAGES[language].letters ?? language) || said.split(/[^\p{L}\p{M}]+/u).some((w) => w && ![LANGUAGES[language].letters ?? language, 'en', null, undefined].includes(alphabet(w)))) return false; // one language, not two in one breath
   return pieces(split(said).words, shelf.index).every((p) => (p.k === 'good' ? p.guess || p.ids.some((id) => there.some((g) => g.id === id)) : !['price', 'amount', 'each'].includes(p.k) && !(p.k === 'number' && p.v !== 1)) && !['rupee', 'free', 'less'].some((s) => p.is?.has(s) && !p.guess));
 }
