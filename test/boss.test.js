@@ -27,7 +27,7 @@ async function show({ phone, here, number }, f = finger()) { const { dare, make 
 test('without the owner the box says nothing, with a PIN everything, and after "enough" nothing again', async () => {
   const s = await shop(), { box, phone, number, ask } = s; assert.doesNotMatch(await ask('how much did we sell today?') ?? '', /\d/);
   assert.ok((await send(phone, { t: 'boss' }, 'dare')).dare); assert.equal((await send(phone, { t: 'boss', proof: '1212' }, 'boss')).why, 'wrong_pin'); assert.doesNotMatch(await ask('how much did we sell today?') ?? '', /\d/);
-  const { left, boxes } = await send(phone, { t: 'boss', proof: number }, 'boss'); assert.ok(left > 60_000 && left <= 90_000); assert.equal(boxes, 1); assert.match((await until(() => box.got('say'))).text, /listening/);
+  const { left, boxes } = await send(phone, { t: 'boss', proof: number }, 'boss'); assert.ok(left > 60_000 && left <= 90_000); assert.equal(boxes, 1); await until(() => /listening/.test(box.got('say')?.text));
   assert.match(await ask('how many kilos of tomatoes are left?'), /40 kilos/); assert.match(await ask('two kilos of tomatoes'), /80/); assert.match(await ask('he paid in cash, close the bill'), /Thank/i); assert.match(await ask('how much did we sell today?'), /1 bills? today, 80/); assert.match(await ask('who owes us money?'), /Nobody/); await ask('tomato price 45'); await until(() => phone.books.goods.find((g) => g.id === 'tomato').price === 45);
   assert.equal((await send(phone, { t: 'boss', off: true }, 'boss')).left, 0); assert.doesNotMatch(await ask('how much did we sell today?') ?? '', /\d/);
 });
