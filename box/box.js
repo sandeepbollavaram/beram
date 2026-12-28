@@ -29,11 +29,12 @@ function waiting(orders, language) {
   show.className = 'show is-waiting'; if (one) { show.replaceChildren(el('h2', '', who(one)), one.tel && one.name ? el('p', 'tel', one.tel) : '', goods(one.lines, 5, language), el('p', 'all', money(one.sum)), hand('take', own.fetch), hand('leave', own.gone)); return; }
   const more = orders.length - 5; show.replaceChildren(el('h2', '', own.orders), el('ol', 'orders', ...orders.slice(0, 5).map((o) => { const b = hand('', ''); b.dataset.n = o.n; b.append(el('b', '', who(o)), el('span', '', money(o.sum))); return el('li', '', b); }), more > 0 && el('li', 'more', `+${more}`)));
 }
+let past = null; // the paid bill that was still on the screen when the owner came: they do not want to look at it
 function draw() {
   const now = maybe ?? view; if (!now || door) return;
   const { orders = [] } = now, busy = now.bill.lines.length > 0 || Boolean(now.talk?.offers.length), rung = $('.rung'); if (!orders.length) { looks = false; picked = null; }
   rung.hidden = !orders.length || !busy || looks; rung.querySelector('b').textContent = orders.length; if (orders.length && (looks || !busy)) { waiting(orders, now.language); return; }
-  const b = now.bill, talk = now.talk, offers = talk?.offers ?? [], rupees = (n) => el('p', 'sum', el('small', '', '₹'), n.toLocaleString('en-IN'));
+  const b = now.bill.status === 'paid' && now.bill.no === past ? { ...now.bill, lines: [], total: 0 } : now.bill, talk = now.talk, offers = talk?.offers ?? [], rupees = (n) => el('p', 'sum', el('small', '', '₹'), n.toLocaleString('en-IN'));
   document.documentElement.lang = now.language; show.className = `show is-${b.status} ${b.open || talk?.open ? 'open' : ''}`;
   if (talk && offers.length) { show.replaceChildren(...[offers.length > 1 && el('p', 'before', ...offers.slice(0, -1).slice(-3).map((o) => el('s', '', String(o)))), rupees(offers.at(-1))].filter(Boolean)); show.style.setProperty('--long', 3); } else if (!b.lines.length) show.replaceChildren(el('p', 'name', 'బేరం'));
   else {
@@ -111,7 +112,7 @@ const line = new Line({
   say: ({ text, language, rate }) => { write(text, true); if (!rate) return; saying = text; tongue = language; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: ({ silent: none }) => { clearTimeout(quiet); if (none && saying) voice.own(saying, tongue, () => { line.send({ t: 'quiet' }); silent(); }); else quiet = setTimeout(silent, voice.left + 200); },
   show: ({ steps }) => play(steps),
-  boss: ({ left }) => { const fresh = left > 0 && !scene.classList.contains('boss'); if (fresh) { hands = true; curtain(); } if (left && door) shut(); scene.style.setProperty('--left', `${left}ms`); mark('boss', false); void scene.offsetWidth; mark('boss', left > 0); clearTimeout(ruled); if (left) ruled = setTimeout(() => mark('boss', false), left); if (fresh && !mic.wanted && !deaf) { if (leave?.state === 'granted') listen(true); else ask(); } }, // the owner stands here: a bar shows how long
+  boss: ({ left }) => { const fresh = left > 0 && !scene.classList.contains('boss'); if (fresh) { hands = true; curtain(); if (view?.bill.status === 'paid') { past = view.bill.no; draw(); } } if (left && door) shut(); scene.style.setProperty('--left', `${left}ms`); mark('boss', false); void scene.offsetWidth; mark('boss', left > 0); clearTimeout(ruled); if (left) ruled = setTimeout(() => mark('boss', false), left); if (fresh && !mic.wanted && !deaf) { if (leave?.state === 'granted') listen(true); else ask(); } }, // the owner stands here: a bar shows how long
   slip: async (it) => { slip = true; scene.style.setProperty('--bill', paper.print(await firstSlip({ ...it, language: view.language }))); },
   door: ({ url, key }) => { const { shop } = line; door = setTimeout(shut, 60_000); lead(); show.className = 'show'; show.replaceChildren(code(`${url}/owner#${shop.id}.${key ?? shop.key}`, 'Owner')); tell('owner'); },
   trouble: ({ why }) => { if (why === 'no_key') { deaf = true; greet(); input.focus(); } else if (why === 'enough') enough(); else if (why === 'again') tell('again'); else if (why === 'busy' || why === 'ear_lost') tell('wait'); console.warn('Beram:', why); },

@@ -26,6 +26,22 @@ With Beram the shopkeeper talks as always, in their own language, with both hand
 
 Voice billing exists. The apps that we found, like [Bol-Billing](https://github.com/AnanthulaSriharshitha/Bol-Billing) or [KiranaVaani](https://github.com/sivasaiboggu/kirana-vaani), take commands: press, say "tomato, two kilos, 40", next. **Beram follows a bargain between two people.** 45, 40, "my neighbour sells for 30", "okay, 38": it knows whose price is whose, waits until they agree, and only then writes. It bargains itself when nobody is at the counter, and never goes below what the owner allows. And **no model ever makes a number**: AI understands the words, our own rules decide every price.
 
+## The first day in a real shop
+
+On 27 December 2026 Beram stood in a vegetable shop, on a laptop, and a customer bought vegetables with it. The shopkeeper called it a good idea, but did not see at first what it was for. About half of it worked. We went through the recording second by second:
+
+| what went wrong | what it does now |
+|---|---|
+| it talked into the shopping list, and was deaf while it talked | it waits until the list is over, and keeps listening |
+| bitter gourd, ginger and eight others were strangers to it | ten more vegetables, in eleven languages |
+| a sleeping box tells nobody what it is for | after four quiet seconds it plays a small purchase by itself |
+| "ten kilos came" and only then "thirty a kilo": the price was lost | both sentences count as one delivery |
+| both hands are full, and nobody opens a page with figures | the owner asks, and the box answers aloud |
+
+![The owner asks the box in Telugu: how much did we sell today, what is running out, how much does Ramesh owe, how much did we earn. The box answers each question out of its own books. With English subtitles](docs/ask.webp)
+
+[The same with sound, 26 seconds](https://beram.bollavaramsandeep.workers.dev/ask.mp4)
+
 ## Sarvam is its ear, its mind and its voice
 
 | | what it does | see it |
@@ -72,7 +88,7 @@ npx wrangler deploy
 
 ## Is it right?
 
-**301 automatic tests, all pass.** Beyond them:
+**304 automatic tests, all pass.** Beyond them:
 
 - Invented customers bargain through thousands of mornings, and every bill, price and debt has to be right at the end. The last 10,000 were.
 - 1,835 sentences as people really say them, in all eleven languages: 1,827 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.
@@ -92,6 +108,7 @@ A plate with a screen, a foot with the printer in it, one plug, and a circuit bo
 - In the film the shop is drawn and the narrators are computer voices (Bulbul, one for each language). What the screen of the box and the owner's phone show there was filmed on the real page.
 - A private trial version was built on 23 and 24 December 2026, to learn how live speech recognition behaves at a counter. It is not public. All code here is written new from 25 December on.
 - The box on the page is a picture of our 3D model with a living screen in it. There is no device yet.
-- On 27 December it stood in one real shop, on a laptop. Much went wrong there; what we saw is repaired, and the second visit is still to come. Nobody has paid a real rupee through it yet.
+- It was in a real shop once. The second visit, with the repairs, is still to come. Nobody has paid a real rupee through it yet.
+- In the short film above the questions come from a computer voice and the shop's day is invented. The page, the ear, the books and the answers are the real ones.
 - Seven of the eleven languages began on 26 December. Their words were written without a native speaker at the table, checked by voices, translations and invented customers. If something sounds odd in yours, please tell us.
 - The sample shop, its name and its prices are made up.

@@ -27,3 +27,7 @@ test('whoever asks for both hears the price of both, in eleven languages, and pa
   const shop = await open('en'); assert.match(await shop.say('two kilos of tomatoes for seventy six rupees'), /^2 kilos: .*76/); assert.equal(sum(shop.bill()), 76); // agreed
   const one = await open('en'); await one.say('how much are the tomatoes?'); assert.match(await one.say('thirty five'), /38/); assert.doesNotMatch(await one.say('two kilos at thirty six'), /:/); // whoever speaks about one kilo hears the price of one
 });
+test('"that does not pay, give me 120" after an offer of 115 is the shop; the same words below the offer are not', () => {
+  const s = at('mr', { do: 'ask', good: 'ginger' }, { do: 'price', good: 'ginger', rupees: 125, by: 'shop' }, { do: 'price', good: 'ginger', rupees: 115, by: 'customer' }), by = (text) => understand(s, text).facts.find((f) => f.do === 'price');
+  assert.deepEqual(by('नाही परवडत, एकशे वीस द्या'), { do: 'price', good: 'ginger', rupees: 120, by: 'shop' }); assert.equal(by('नाही परवडत, एकशे दहा द्या').by, 'customer');
+});

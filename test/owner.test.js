@@ -23,3 +23,10 @@ test('a model may choose what is looked up, and nothing else', async () => {
   const service = { mind: async () => ({ text: '{"look":[{"about":"sold","good":"okra","sum":999999}]}' }) }; assert.deepEqual(await wanted('what is the matter with the okra?', s, service), [{ do: 'tell', about: 'sold', good: 'okra' }]); assert.deepEqual(await wanted('x', s, { mind: async () => { throw new Error('away'); } }), []);
   const live = await shop('en', { mind: async () => ({ text: '{"look":[{"about":"stock","good":"okra"}]}', rupees: 0 }), names: async () => null }); assert.match(await live.say('is it worth going to the market tomorrow?'), /3 kilos/);
 });
+test('what is finished is called finished, and not "0 kilos, only a little left"', async () => {
+  const s = await shop('en'); await s.press({ do: 'out', good: 'carrot' }); const heard = await s.say('what is running out?'); assert.match(heard, /3 kilos/); assert.match(heard, /No carrot/); assert.doesNotMatch(heard, /(?<!\d)0 kilos/);
+});
+test('at the sample box everybody may try what an owner asks; in a real shop a stranger still hears nothing', async () => {
+  const h = house({ service: null }), ask = async (sample, text) => { const { id } = await h.rooms.create({ kind: 'vegetables', name: 'S', language: 'en', upi: 'a@upi', sample, goods: kind.goods.map((g) => ({ ...g, ...(g.id === 'okra' && { stock: 3 }) })) }); return (await h.desk.sentence(id, text, { shop: h.rooms.look(id) })).text; };
+  assert.match(await ask(true, 'what is running out?'), /3 kilos/); assert.doesNotMatch((await ask(false, 'what is running out?')) ?? '', /3 kilos/);
+});
