@@ -28,3 +28,9 @@ export function tongue(text, shelf) {
   }
   return most >= 1 && most >= second + 0.5 ? best : null;
 }
+
+/** The same, with what the model believes. It hears Telugu in "நீங்க யாரு?" now and then; so it may only overrule the words with a word that is really in its language. */
+export function spoken(text, shelf, model = null) {
+  const words = tongue(text, shelf); if (!model || !words || model === words) return model ?? words;
+  return split(text).words.some(({ text: w }) => { const own = new Set(meanings(w, shelf.index.at).filter((m) => !m.guess).map((m) => m.language)); return own.has(model) && !own.has(words); }) ? model : words;
+}

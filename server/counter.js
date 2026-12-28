@@ -5,7 +5,7 @@ import { answer } from '../core/answer.js';
 import { say } from '../core/say.js';
 import { pieces, split } from '../core/hear.js';
 import { apply, counter as view, shelfOf, strict, understand } from '../core/shop.js';
-import { tongue } from '../core/tongue.js';
+import { spoken } from '../core/tongue.js';
 import { paid } from '../core/money.js';
 import { ASKS, questions, SECRET } from '../core/ask.js';
 import { wanted } from './agent.js';
@@ -64,7 +64,7 @@ export function counters({ rooms, state = null }) {
     async sentence(id, text, { by = null, k = null, before = [], shop, service = null, office = false, hand = null }) {
       const boss = office || by === 'owner', asked = questions(text, shop), secret = !boss && shop.settings.answers === 'always' && asked.some((f) => SECRET.has(f.about)), books = boss || (secret && shop.sample) ? asked : secret ? [{ do: 'private' }] : [], meant = books.length ? { facts: books, strange: [], lang: null } : await think(text, shop, { service, by, before }); if (boss && !meant.facts.length && service?.mind && ASKS.test(text)) meant.facts = await wanted(text, shop, service); if (office) meant.facts = meant.facts.filter((f) => !(f.do === 'price' && meant.facts.some((w) => ['want', 'more'].includes(w.do) && w.good === f.good))).map((f) => { // nobody buys here: "thirty kilos of potatoes, eighteen a kilo" has come, even if the noise has swallowed that word
         const paid = ['want', 'more'].includes(f.do) && meant.facts.find((p) => p.do === 'price' && p.good === f.good); return paid ? { do: 'stock', good: f.good, qty: f.qty, cost: paid.rupees } : f; }).map((f) => (f.do === 'price' ? { do: 'tag', good: f.good, rupees: f.rupees } : ['want', 'more'].includes(f.do) ? { do: 'stock', good: f.good, qty: f.qty } : f));
-      const language = meant.lang ?? tongue(text, shelfOf(shop)) ?? shop.tongue ?? shop.language;
+      const language = spoken(text, shelfOf(shop), meant.lang) ?? shop.tongue ?? shop.language;
       tongues.set(id, language);
       const { after, plan, saved } = await write(id, (now) => ({ said: text, by, ...(hand && { hand }), ...(k && { k }), facts: office ? meant.facts : strict(now, by === 'owner' && hand ? meant.facts.map((f) => (['paid', 'book'].includes(f.do) ? { ...f, sure: true } : f)) : meant.facts, by), ...(meant.strange.length && { strange: meant.strange }) }));
       if (service && after.goods.length > shop.goods.length) christen(id, after.goods.at(-1), service).catch(console.error);

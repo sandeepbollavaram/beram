@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { paid } from '../core/money.js';
-import { apply, openShop, understand } from '../core/shop.js';
+import { apply, openShop, shelfOf, understand } from '../core/shop.js';
+import { spoken } from '../core/tongue.js';
 import { LISTS } from '../sim/sentences.js';
 import { chat, plain } from '../server/chat.js';
 
@@ -33,4 +34,9 @@ test('an answer in two languages at once is not said: it is asked for once more'
   const mixed = 'నేను ఈ లக்ష்మి కడై పెట్టెను.'.replace('కడై', 'காய்கறி கடை'), good = 'நான் இந்த கடையோட பெட்டி.', says = (...all) => ({ judge: async () => ({ odds: { shop: 1 } }), mind: async () => ({ text: JSON.stringify({ to: 'shop', say: all.shift() }) }) }), who = [{ who: 'counter', text: 'நீங்க யாரு?' }];
   assert.equal(await chat(who, open('ta'), 'ta', says(mixed, good)), good); assert.equal(await chat(who, open('ta'), 'ta', says(mixed, mixed)), null); assert.equal(await chat(who, open('ta'), 'ta', says('')), null);
   assert.equal(await chat(who, open('ta'), 'ta', says('நான் kadai பெட்டி.')), 'நான் kadai பெட்டி.');
+});
+test('a Tamil question is answered in Tamil, even if the model takes it for Telugu; Telugu in Tamil letters stays Telugu', () => {
+  const at = (l) => shelfOf(open(l));
+  for (const text of ['நீங்க யாரு?', 'உங்களுக்கு தமிழ் தெரியுமா?', 'இது என்ன மெஷின்?']) assert.equal(spoken(text, at('ta'), 'te'), 'ta', text);
+  assert.equal(spoken('ଆପଣ କିଏ?', at('od'), 'te'), 'od'); assert.equal(spoken('నీంగ యారు?', at('te'), 'ta'), 'ta'); assert.equal(spoken('తుమ్ కౌన్ హో?', at('te'), 'hi'), 'hi'); assert.equal(spoken('Who are you?', at('en'), null), 'en');
 });

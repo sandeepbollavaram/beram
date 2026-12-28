@@ -72,7 +72,7 @@ npx wrangler deploy
 
 ## Is it right?
 
-**299 automatic tests, all pass.** Beyond them:
+**300 automatic tests, all pass.** Beyond them:
 
 - Invented customers bargain through thousands of mornings, and every bill, price and debt has to be right at the end. The last 10,000 were.
 - 1,835 sentences as people really say them, in all eleven languages: 1,827 are understood. They were written down before anybody looked, so [the first tries](docs/tests.md) are kept too, also the bad ones.
