@@ -41,6 +41,7 @@ export function moment(shop) {
 }
 export function understand(shop, said) {
   const text = corrected(said, shelfOf(shop).index);
+  const paid = shop.came && !shop.asked && !buying(shop) && afterwards(shop, text); if (paid) return paid;
   const waits = called(shop, text); if (waits) return { ...hear('', moment(shop), shelfOf(shop)), facts: [{ do: 'fetch', n: waits.n }], sure: true, share: 1, complete: true, nothing: false };
   const kept = shop.asked ? null : ledger(text, { people: Object.keys(shop.book), buying: buying(shop), index: shelfOf(shop).index }); if (kept) return { ...hear('', moment(shop), shelfOf(shop)), facts: [kept], intake: true, sure: true, share: 1, complete: true, nothing: false };
   const several = !shop.asked && Object.keys(shop.book).length > 0 && thoughts(text); if (several) { // the account book and something else in one breath
@@ -55,6 +56,13 @@ export function understand(shop, said) {
   if (facts.length > 1) facts = facts.filter((f) => ({ topic: Boolean(f.much), no: !counts, refuse: !counts || (bargaining(shop) && !named.some((p) => p.by === 'shop')), cheaper: !named.length && !did('only') && !facts.some((x) => x.do === 'want' && x.qty < moment(shop).qty(x.good)), yes: !named.length && bargaining(shop) })[f.do] ?? true); // "I have no change, where can I scan?"
   const join = (key) => all.flatMap((r) => [...r[key]]), words = parts.map((p) => p.split(/\s+/).length), sum = words.reduce((a, b) => a + b, 0);
   return { ...whole, facts, sure: true, share: all.reduce((a, r, i) => a + r.share * words[i], 0) / sum, numbers: join('numbers'), goods: join('goods'), strange: join('strange'), listed: all.some((r) => r.listed) && all.every((r) => r.listed || !r.strange.length), kinds: new Set(join('kinds')), say: new Set(join('say')), complete: whole.complete && did('want'), nothing: all.every((r) => r.nothing), parts: parts.length };
+}
+/** "Ten kilos of onions came." "Thirty a kilo." Two breaths, one delivery: both together are read as if they had been one sentence. */
+function afterwards(shop, text) {
+  const shelf = shelfOf(shop), { said, good, qty } = shop.came, alone = hear(text, moment(shop), shelf);
+  if (alone.goods.length || alone.strange.length || /[?？]/.test(text) || ['give', 'less', 'cannot', 'offer', 'no', 'undo', 'do', 'enough', 'only', 'yes', 'set'].some((s) => alone.say.has(s))) return null; // whoever names a product or bargains begins anew: "will you give it for thirty?" is a customer
+  const both = hear(`${said.replace(/[\s.,!?।॥]+$/u, '')}, ${text}`, moment({ ...shop, topic: null }), shelf), [fact, ...more] = both.facts;
+  return both.intake && !more.length && fact.do === 'stock' && fact.good === good && fact.qty === qty && fact.cost ? { ...both, facts: [{ ...fact, qty: 0 }] } : null;
 }
 /**
  * Whoever stands at the counter may say any price, but only the owner and Beram name one for the shop. Where Beram sells by
@@ -123,6 +131,7 @@ export function tidy(fact) {
 export function apply(before, entry) {
   const shop = { ...structuredClone({ ...before, goods: null }), goods: before.goods, n: entry.n };
   for (const fact of entry.facts) step(shop, fact, entry);
+  const [first, second] = entry.facts; if (first) shop.came = first.do === 'stock' && !second && first.qty > 0 && !first.cost && !first.rupees && entry.said && !buying(shop) ? { said: entry.said, good: first.good, qty: first.qty, at: entry.at } : null; // what was paid for it may follow in the next breath
   const open = (id) => shop.talk[id]?.open ?? false;
   for (const l of shop.bill.lines) l.open = shop.bill.status === 'open' && open(l.good);
   if (shop.closing && shop.closing.total !== total(shop.bill)) shop.closing = null; // "he gave the money" was said about another sum
@@ -238,6 +247,7 @@ function step(shop, f, entry) {
 
     // ---------- the shelf ----------
     case 'stock': {
+      if (f.qty === 0 && f.cost && shop.came?.good === f.good && entry.at - shop.came.at > RECENT) break; // too long ago: that was somebody else
       if (f.perhaps && buying(shop) && entry.by !== 'owner') { step(shop, { do: 'more', good: f.good, qty: f.qty }, entry); break; } // "add a kilo": for the customer
       const g = good(f.good), paid = f.cost ?? (f.margin && g.cost); change(f.good, { stock: Math.round(((g.stock ?? 0) + f.qty) * 1000) / 1000, ...(paid && { ...shelfPrice(paid, { said: f.margin ?? null, good: g, shop }) }), ...(f.rupees && { price: f.rupees, ...(paid && { floor: Math.min(f.rupees, shelfPrice(paid, { good: g, shop }).floor) }), ...(paid && marginOf(f.rupees, paid) !== null && { margin: marginOf(f.rupees, paid) }) }) }); break;
     }

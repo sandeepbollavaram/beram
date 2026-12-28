@@ -38,7 +38,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
     case 'stop': return before.closing ? tell('stopped') : null;
     case 'undo': return tell('undone');
     case 'which': return tell('which', { name: last.goods.map((id) => good(id).names[after.language] ?? good(id).names.en) });
-    case 'stock': if (before.goods !== after.goods) { const g = good(last.good), priced = (last.cost || last.margin) && g.price > 0; return tell(priced ? 'priced' : 'stock', { good: g, qty: last.qty, ...(priced && { price: g.price }) }); } break; // what was paid is never said aloud: customers have ears
+    case 'stock': if (before.goods !== after.goods) { const g = good(last.good), priced = (last.cost || last.margin) && g.price > 0; return tell(priced ? (last.qty ? 'priced' : 'tag') : 'stock', { good: g, qty: last.qty, ...(priced && { price: g.price }) }); } break; // what was paid is never said aloud: customers have ears
     case 'sacks': return tell('sacks', { good: good(last.good) });
     case 'fetch': return buying(after) && !buying(before) ? tell('total', { sum: total(bill) }) : null;
     case 'order': return last.name ? tell('ordered', { name: last.name, sum: sum({ lines: last.lines }) }) : null;
