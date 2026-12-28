@@ -37,7 +37,7 @@ Voice billing exists. The apps that we found, like [Bol-Billing](https://github.
 | **Voice Agents** | pick up the shop's phone and take the order | [/call](https://beram.bollavaramsandeep.workers.dev/call) |
 | **Document AI** | reads the photo of a supplier's bill into the stock | owner's page, *Photo of a supplier's bill* |
 | **Dictate** | writes the market list as it was meant | owner's page, *Market list* |
-| **Sarvam Translate** (Mayura is its spare) | checks the name of every new product in all languages | say "ten kilos of beetroot came" |
+| **Sarvam Translate** (Mayura is its spare) | checks the name of every new product in all languages | say "ten kilos of mushrooms came" |
 | **Cowork** | four agents: one plans tomorrow's market with the festivals, three help to build Beram ([cowork/agents.js](cowork/agents.js)) | *What should I buy tomorrow?* |
 | **Content Studio** | dubs the film | [/film](https://beram.bollavaramsandeep.workers.dev/film) |
 | **Token Factory** | Gemma, the second mind when the first is slow | [server/sarvam.js](server/sarvam.js) |
