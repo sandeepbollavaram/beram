@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { counter } from '../core/shop.js';
 import { house } from '../server/house.js';
-import { AGAIN, BOTH, both, MORE, PART, parts } from '../sim/part.js';
+import { AGAIN, BOTH, both, MORE, NOW, now, PART, parts, standing } from '../sim/part.js';
 
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
 async function shop({ sample = false, settings = {} } = {}) {
@@ -48,5 +48,10 @@ test('while Beram waits for the amount, goods are goods, and "all of it on the a
   const s = await shop(); await s.say('some in cash, the rest on credit'); await s.say('one kilo of potatoes'); assert.equal(s.look().bill.lines.length, 3); const t = await shop(); await t.say('some in cash, the rest on credit'); await t.say("put it on Ramesh's account"); await t.press({ do: 'confirm' }); assert.deepEqual(t.look().book, { Ramesh: 115 });
 });
 test('a debt that is written down is the whole bill, in the languages where "the rest" and "debt" are one word', async () => {
-  const { think } = await import('../server/mind.js'), { standing } = await import('../sim/part.js'); for (const [l, text] of [['te', 'బాకీ రమేష్ ఖాతాలో రాసుకో'], ['hi', 'बाकी रमेश के खाते में लिखो'], ['kn', 'ಬಾಕಿ ರಮೇಶ್ ಖಾತೆಗೆ ಬರೆದುಕೊಳ್ಳಿ']]) { const { facts } = await think(text, standing(l)); assert.equal(facts[0]?.do, 'book', text); }
+  const { think } = await import('../server/mind.js'); for (const [l, text] of [['te', 'బాకీ రమేష్ ఖాతాలో రాసుకో'], ['hi', 'बाकी रमेश के खाते में लिखो'], ['kn', 'ಬಾಕಿ ರಮೇಶ್ ಖಾತೆಗೆ ಬರೆದುಕೊಳ್ಳಿ']]) { const { facts } = await think(text, standing(l)); assert.equal(facts[0]?.do, 'book', text); }
+});
+test('"How much are you paying now?" is answered in many ways: sixty, half, nothing, all of it on the account', async () => { assert.equal(NOW.length, 24); assert.deepEqual((await now()).filter((x) => x.wrong), []); });
+test('half in cash, in eleven languages', async () => {
+  const { think } = await import('../server/mind.js'), { apply } = await import('../core/shop.js');
+  for (const [l, text] of [['ta', 'பாதி கேஷ், மீதி ஜிபே'], ['te', 'సగం క్యాష్, మిగతాది జీపే'], ['hi', 'आधा कैश, बाकी जीपे'], ['kn', 'ಅರ್ಧ ಕ್ಯಾಶ್, ಉಳಿದಿದ್ದು ಜಿಪೇ'], ['ml', 'പകുതി ക്യാഷ്, ബാക്കി ജിപേ'], ['mr', 'अर्धे रोख, बाकी जीपे'], ['gu', 'અડધા રોકડા, બાકી જીપે'], ['bn', 'অর্ধেক ক্যাশ, বাকিটা জিপে'], ['pa', 'ਅੱਧੇ ਕੈਸ਼, ਬਾਕੀ ਜੀਪੇ'], ['od', 'ଅଧା କ୍ୟାସ, ବାକି ଜିପେ'], ['en', 'half in cash, the rest by GPay']]) { const s = standing(l), { facts } = await think(text, s); assert.equal(apply(s, { n: 9, at: 9, facts }).bill.cash, 58, text); }
 });

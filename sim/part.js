@@ -49,6 +49,12 @@ export const MORE = [
   ['ml', 'നാൽപ്പത് ക്യാഷ് ഉണ്ട്, ബാക്കി യുപിഐ', 40], ['mr', 'चाळीस रोख आहेत, बाकीचे युपीआय करते', 40], ['gu', 'ચાલીસ રોકડા છે, બાકીના ગૂગલ પે', 40], ['bn', 'চল্লিশ নগদ আছে, বাকিটা গুগল পে', 40], ['pa', 'ਚਾਲੀ ਨਕਦ ਨੇ, ਬਾਕੀ ਗੂਗਲ ਪੇ', 40], ['od', 'ଚାଳିଶ ନଗଦ ଅଛି, ବାକି ଗୁଗଲ ପେ', 40],
   ['en', 'I have forty in cash, can I pay the rest by UPI', 40], ['en', 'take forty in cash and the balance through Paytm', 40], ['en', 'cash forty, GPay seventy-five', 40], ['en', 'the rest of the vegetables tomorrow, I pay by GPay', '-'],
 ];
+/** Beram has asked "How much are you paying now?", because the noise had swallowed it. [language, answer, rupees of the 115, how], or 'book': all of it goes on the account. Written before looking. */
+export const NOW = [
+  ['te', 'అరవై రూపాయలు', 60, 'phone'], ['te', 'ఒక యాభై ఇస్తాను', 50, 'phone'], ['te', 'సగం', 58, 'phone'], ['te', 'క్యాష్ ఎనభై', 80, 'cash'], ['te', 'ఇప్పుడేం లేదు, మొత్తం ఖాతాలో రాసుకో', 'book'], ['hi', 'साठ', 60, 'phone'], ['hi', 'बस पचास दे रहा हूँ', 50, 'phone'], ['hi', 'आधा', 58, 'phone'], ['hi', 'कुछ नहीं, पूरा खाते में लिख दो', 'book'],
+  ['ta', 'அறுபது ரூபாய்', 60, 'phone'], ['ta', 'பாதி', 58, 'phone'], ['kn', 'ಐವತ್ತು ಕೊಡ್ತೀನಿ', 50, 'phone'], ['ml', 'അറുപത് തരാം', 60, 'phone'], ['mr', 'पन्नास देतो', 50, 'phone'], ['gu', 'સાઠ આપું છું', 60, 'phone'], ['bn', 'পঞ্চাশ টাকা দিচ্ছি', 50, 'phone'], ['pa', 'ਸੱਠ ਦੇ ਰਿਹਾ ਹਾਂ', 60, 'phone'], ['od', 'ଷାଠିଏ ଟଙ୍କା', 60, 'phone'],
+  ['en', 'sixty', 60, 'phone'], ['en', 'just fifty', 50, 'phone'], ['en', 'half', 58, 'phone'], ['en', 'eighty, in cash', 80, 'cash'], ['en', 'nothing now, put everything on the account', 'book'], ['en', 'I said sixty', 60, 'phone'],
+];
 const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')), SITA = { te: 'సీత', hi: 'सीता', ta: 'சீதா', kn: 'ಸೀತಾ', ml: 'സീത', mr: 'सीता', gu: 'સીતા', bn: 'সীতা', pa: 'ਸੀਤਾ', od: 'ସୀତା', en: 'Sita' };
 export const standing = (language, settings = {}) => [{ do: 'person', name: SITA[language] }, { do: 'want', good: 'tomato', qty: 2 }, { do: 'want', good: 'onion', qty: 1 }, { do: 'code' }].reduce((s, f, i) => apply(s, { n: i + 1, at: i * 1000, facts: [f] }), openShop({ ...kind, name: 'S', language, upi: 's@upi', date: '2026-12-28', settings }));
 /** -> [{ language, said, wrong }] */
@@ -62,7 +68,12 @@ export async function both(list = BOTH) {
   const out = []; for (const [language, said, cash] of list) { const before = standing(language), { facts } = await think(said, before), { bill, book } = apply(before, { n: before.n + 1, at: 9000, said, facts }), got = bill.cash ?? null; out.push({ language, said, wrong: got === (cash === '-' ? null : cash) && !Object.values(book).some((n) => n > 0) && bill.status !== 'paid' ? null : `cash ${got}, ${JSON.stringify(facts)}` }); }
   return out;
 }
+/** -> [{ language, said, wrong }] */
+export async function now(list = NOW) {
+  const out = []; for (const [language, said, rupees, how] of list) { const s = standing(language), asked = apply(s, { n: s.n + 1, at: 9000, facts: [{ do: 'half', how: 'phone', name: SITA[language] }] }), { facts } = await think(said, asked), [f] = facts; out.push({ language, said, wrong: rupees === 'book' ? (f?.do === 'book' ? null : JSON.stringify(facts)) : f?.do === 'part' && f.rupees === rupees && f.how === how && f.name === SITA[language] ? null : JSON.stringify(facts) }); } return out;
+}
 if (process.argv[1]?.endsWith('part.js')) {
+  if (process.argv.includes('now')) { const all = await now(), wrong = all.filter((x) => x.wrong); if (process.argv.includes('show')) for (const x of wrong) console.log(`${x.language} ${x.said}  ->  ${x.wrong}`); console.log(`${all.length - wrong.length} of ${all.length} right`); process.exit(wrong.length ? 1 : 0); }
   if (process.argv.includes('both')) { const all = await both(process.argv.includes('later') ? MORE : BOTH), wrong = all.filter((x) => x.wrong); if (process.argv.includes('show')) for (const x of wrong) console.log(`${x.language} ${x.said}  ->  ${x.wrong}`); console.log(`${all.length - wrong.length} of ${all.length} right`); process.exit(wrong.length ? 1 : 0); }
   const L = process.argv.includes('later') ? AGAIN : PART, all = await parts(L), wrong = all.filter((x) => x.wrong), no = L.filter((x) => x[2] === '-').length; if (process.argv.includes('show')) for (const x of wrong) console.log(`${x.language} ${x.said}  ->  ${x.wrong}`);
   console.log(`${all.length - wrong.length} of ${all.length} right (${no} of them are no part payment)`); process.exitCode = wrong.length ? 1 : 0;
