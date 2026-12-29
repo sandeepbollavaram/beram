@@ -12,7 +12,7 @@ export default {
   waiting: ['One moment, I am looking whether it has arrived.'], late: ['{n} rupees have not arrived yet.'], other: ['{p} rupees have arrived. The bill is {n}.'], arrived: ['{n} rupees have arrived.'], roundOk: ['Okay, make it {n}.'],
   // what only the owner hears, see ask.js
   howhalf: ['How much are you paying now?'],
-  boss: ['Go ahead, I am listening.'],
+  onwhat: ['Tell me what you would like, then we talk about the price.'], boss: ['Go ahead, I am listening.'],
   low: ['{x}: only a little left.'], plenty: ['There is enough of everything.'], sold: ['{a} {g} sold today, {n} rupees.'], unsold: ['No {g} sold today.'], best: ['{g} sells best today: {a}, {n} rupees.'], profit: ['About {n} rupees earned today.'], nocost: ['Tell me what you paid, then I can tell the profit.'], debts: ['{n} rupees are owed in all, by {a} people. Most of it by {x}, {p} rupees.'], nodebts: ['Nobody owes anything.'], orders: ['{a} orders by phone are waiting.'], noorders: ['No orders by phone.'], cost: ['You paid {p} rupees for {g}.'], rest: ['And {a} other things.'],
   roundNo: ['Sorry, it is {n} rupees.'], and: 'or', half: { '1': 'one kilo of', '0.25': 'a quarter kilo of', '0.5': 'half a kilo of', '1.5': 'one and a half kilos of' }, units: { kg: 'kilos of', litre: 'litres of', bunch: 'bunches of', dozen: 'dozen', piece: '', packet: 'packets of' },
   one: { units: { litre: 'litre of', bunch: 'bunch of', packet: 'packet of' }, today: 'One bill today, {n} rupees.', orders: 'One order by phone is waiting.', debts: 'Only {x} owes something, {n} rupees.', rest: 'And one other thing.' }, zero: { today: 'No bill yet today.' }, // what counts one thing, or none

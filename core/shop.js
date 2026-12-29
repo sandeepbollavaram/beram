@@ -6,7 +6,7 @@
 
 import { marginOf, shelfPrice } from './trade.js';
 import { amount, isTel, isUpiId, latin, sum, total, upi } from './bill.js';
-import { corrected, clauses, hear } from './hear.js';
+import { asks, corrected, clauses, hear } from './hear.js';
 import { ledger, thoughts } from './ledger.js';
 import { alphabet, loose, sound } from './letters.js';
 import { apart, goodsIndex, LANGUAGES } from './lexicon.js';
@@ -214,7 +214,7 @@ function step(shop, f, entry) {
       if (!buying(shop) || !(f.rupees < sum(shop.bill))) break;
       if (f.by === 'both') { shop.bill.off = sum(shop.bill) - f.rupees; shop.bill.ask = null; } else shop.bill.ask = f.rupees;
       shop.bill.status = 'paying'; break;
-    case 'code': if (buying(shop)) { shop.bill.status = 'paying'; if (f.way) shop.bill.way = f.way; for (const t of Object.values(shop.talk)) t.open = false; } break;
+    case 'code': if (buying(shop)) { if (shop.bill.status !== 'paying') delete shop.bill.over; if (entry.said && !asks(entry.said, shelfOf(shop).index)) shop.bill.over = true; /* "that is all", and no question */ shop.bill.status = 'paying'; if (f.way) shop.bill.way = f.way; for (const t of Object.values(shop.talk)) t.open = false; } break;
     case 'fix': if (line(f.good)) { if (f.qty === 0) step(shop, { do: 'drop', good: f.good }, entry); else write(f.good, { qty: f.qty ?? line(f.good).qty, ...(f.rupees && { price: f.rupees }) }); if (f.rupees) { const t = talkOf(f.good); t.offers.push(f.rupees); t.shop = f.rupees; t.open = false; } } break; // by hand
     case 'next': next(); break;
 

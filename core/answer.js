@@ -61,7 +61,9 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   const id = after.topic, g = good(id), t = after.talk[id], did = (kind) => facts.some((f) => f.do === kind);
   const wishes = [...new Set(facts.filter((f) => f.do === 'price' && f.by === 'customer' && after.talk[f.good]?.open).map((f) => f.good))]; // "tomatoes for thirty and a kilo of potatoes": every wish gets an answer, wherever it stands
   if (wishes.length && (wishes.length > 1 || wishes[0] !== id)) { const all = wishes.map((w) => bargain(w, good(w), after.talk[w], line(w), false)); return { facts: all.flatMap((a, i) => (a.facts[0].do === 'refuse' ? [{ do: 'price', good: wishes[i], rupees: a.plan.price, by: 'shop' }] : a.facts)), plan: all.at(-1).plan }; }
-  if (did('code') && before.bill.status === 'paying' && total(before.bill) === total(bill) && entry.said && !asks(entry.said, shelfOf(after).index)) return null; // the sum has been said and the code is there: it is not said again at every word
+  if (did('cheaper') && bill.status === 'paying') return tell('roundNo', { sum: due(after) }); // a sigh about the whole bill: the owner's prices stand
+  if (did('cheaper') && !g && !buying(after)) return tell('onwhat');
+  if (did('code') && before.bill.status === 'paying' && total(before.bill) === total(bill) && before.bill.over && entry.said && !asks(entry.said, shelfOf(after).index)) return null; // the sum has been said and the code is there: it is not said again at every word
   if (did('code') || (last.do === 'no' && bill.status === 'paying')) return bill.lines.length ? tell('total', { sum: total(bill) }) : null;
   if (did('round') && bill.ask) {
     const least = bill.lines.reduce((all, l) => all + Math.min(amount(l), Math.round(l.qty * lowest(good(l.good)))), 0);

@@ -281,6 +281,10 @@ export function hear(text, now, shelf, joined = false) {
   if (say.has('many') && say.has('want') && !numbers.length) return { ...done([]), nothing: true }; // "how many kilos do you want?"
   if (say.has('many') && !say.has('want') && goods.length === 1 && goods[0].id && !numbers.length) return done([{ do: 'tell', about: 'stock', good: goods[0].id }]); // "how many kilos are left?"
   if (say.has('cost') && !goods.length && now.topic && now.bargained(now.topic)) return { ...done([{ do: 'refuse' }]), share: 1 }; // "I paid thirty-six for it myself"
+  if (say.has('less') && !goods.length && !numbers.length && share === 1 && words.length <= 8 && (words.length > 1 || question) && !['past', 'cannot', 'no', 'khata', 'day', 'people', 'came', 'out', 'undo'].some((s) => say.has(s))) { // "can I get a discount?": on what, or on the whole bill
+    if (now.total || (now.empty && !now.topic)) return { ...done([{ do: 'cheaper' }]), sure: true };
+    if (now.filled && say.has('total')) return { ...done([{ do: 'code' }, { do: 'cheaper' }]), sure: true }; // "a discount on the total"
+  }
   if (now.empty && !goods.length && !numbers.length && say.has('total') && !kinds.has('pending') && (say.has('day') || (!now.closed && !say.has('no')))) return done([{ do: 'tell', about: 'today' }]); // nobody is buying: "how much have we made?"
   if (now.topic && !now.total && now.bargained(now.topic) && !say.has('code') && !say.has('phone') && !goods.length && !list.some((p) => ['number', 'price', 'amount'].includes(p.k)) && ((question && say.has('cannot')) || (say.has('last') && (question || say.has('ask'))))) return done([{ do: 'cheaper', good: now.topic }]); // "won't it go lower?", "is that your best price?"
   // "that's all, how much?", "how much for everything?", "what do I owe you?" ask for the sum. "How much?" alone asks for a price
@@ -317,7 +321,7 @@ export function hear(text, now, shelf, joined = false) {
   if (say.has('khata')) return done([{ do: 'book', name: nameBefore('khata') }]);
   if (say.has('least') && about.length === 1 && prices.size === 1) { const [id] = about, rupees = [...prices.values()][0].v; return done([now.bargained(id) ? { do: 'price', good: id, rupees, by: 'shop' } : { do: 'floor', good: id, rupees }]); } // "never below fifty"
   if (!goods.length && !numbers.length && say.has('rest') && question) return { ...done([]), nothing: true }; // "anything else?"
-  if (!goods.length && !numbers.length && !question && (say.has('enough') || (say.has('only') && list.every((p) => p.is?.has('only') || p.is?.has('yes') || p.is?.has('rest') || kindsOnly(p, 'fill'))) || (say.has('rest') && (say.has('no') || say.has('cannot'))))) return done([{ do: 'code' }]); // "that is all"
+  if (!goods.length && !numbers.length && !question && (say.has('enough') || (say.has('whole') && now.filled && /^(?:no|nope)[\s,.!]/i.test(written.trim())) || (say.has('only') && list.every((p) => p.is?.has('only') || p.is?.has('yes') || p.is?.has('rest') || p.is?.has('nod') || (p.kinds?.has('fill') && !p.is?.size))) || (say.has('rest') && (say.has('no') || say.has('cannot'))))) return done([{ do: 'code' }]); // "that is all"
   const store = words.some((w) => /^sa?t[ao]c?k/.test(loose(sound(w.text)))); // "add five kilos to the stock"
   if (say.has('came') && say.has('past') && say.has('only') && !goods.length) return { ...done([]), sure: true, nothing: true, strange: [], share: 1 }; // "I received only one kilo last time": a story, and no goods in it
   if ((say.has('came') || say.has('add')) && amounts.size) return done([...amounts].map(([id, a]) => ({ do: 'stock', good: id, qty: inUnit(good(id), a.qty, a.unit), ...(prices.has(id) && { rupees: prices.get(id).v }), ...(!say.has('came') && !store && { perhaps: true }) })));
