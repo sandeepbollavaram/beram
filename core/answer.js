@@ -73,6 +73,7 @@ export function answer(before, after, entry, { strange = [] } = {}) {
   if (!g) return null;
   if (!(g.price > 0) && !line(id)?.price && !did('drop')) return tell('howmuch', { good: g }, [{ do: 'wonder', good: id }]);
   if (did('ask')) return g.stock <= 0 ? tell('out', { good: g }) : tell('price', { good: g, price: t?.shop ?? g.price }, t?.offers.length ? [] : [{ do: 'price', good: id, rupees: g.price, by: 'shop' }]);
+  const was = before.talk[id]; if (last.do === 'refuse' && facts.length === 1 && t?.open && was?.open && was.shop !== null && was.offers.length > 1 && was.offers.at(-1) === was.shop) return tell('firm', { good: g, price: t.shop }); // "no", to the price that Beram has just named: it says it once more, and goes no lower for a mere no
   if (t?.open && (did('price') || did('cheaper'))) return bargain(id, g, t, line(id), did('cheaper'));
   const open = (after.wishes ?? []).find((w) => good(w)?.stock > 0), ask = (w) => { const p = after.talk[w]?.shop ?? good(w).price; return tell('howmany', { good: good(w), price: p }, [...(after.talk[w]?.offers.length ? [] : [{ do: 'price', good: w, rupees: p, by: 'shop' }]), { do: 'topic', good: w, much: true }]); };
   const bought = facts.filter((f) => ['want', 'more', 'only', 'worth'].includes(f.do) && line(f.good));

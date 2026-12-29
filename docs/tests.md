@@ -55,6 +55,7 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | every number up to sixty in ten languages, as an order in English letters (test/typed.test.js) | 1,460 | 1,432 (98 %) | 1,460 |
 | `sim/worth.js`: "potatoes for twenty rupees" is a sum, "will you give them for thirty?" a price for the kilo (rules alone) | 40 | 18 (45 %) | 40 |
 | `sim/worth.js later`: never seen, with traps | 29 | 27 (93 %) | 29 |
+| `sim/short.js`: the shortest answers, "that's it", "okay", "no", "two" (rules alone) | 154 | 138 (90 %) | 154 |
 | `sim/wish.js`: "I want to buy a laptop" in a vegetable shop, and "I want to go home" (with the model) | 40 | 15 (38 %) | 36 |
 | `sim/wish.js later`: 28 more, never seen. Four of the misses are meant so: a pen and an umbrella are borrowed, and nobody answers that | 28 | 19 (68 %) | 19 |
 | 20, sacks with a price, a rate behind, a total (rules alone) | 30 | 12 (40 %) | 30 |
