@@ -5,11 +5,11 @@ import { Voice } from './line.js';
 import { RATE } from './mic.js';
 import ALL from './words/all.js';
 
-const $ = (s) => document.querySelector(s), ring = $('.ring'), talk = $('.talk'), own = navigator.languages.map((x) => x.split('-')[0].replace('or', 'od')).find((x) => x in ALL); let language = own ?? 'te', call = null;
+const $ = (s) => document.querySelector(s), ring = $('.ring'), talk = $('.talk'), own = navigator.languages.map((x) => x.split('-')[0].replace('or', 'od')).find((x) => x in ALL), wish = () => { const l = location.hash.slice(1); return l in ALL ? l : null; }; let language = wish() ?? own ?? 'te', call = null; // /call#hi: the language that was spoken at the box
 const label = (key) => { ring.querySelector('b').textContent = ALL[language].call[key]; }, line = (who, text) => { const li = document.createElement('li'); li.className = who; li.textContent = text; talk.append(li); while (talk.children.length > 12) talk.firstChild.remove(); li.scrollIntoView({ block: 'end' }); };
-function speak(l) { language = l; document.documentElement.lang = l; $('.board').textContent = TALK[l].sample; label(call ? 'end' : 'ring'); for (const b of $('.tongues').children) b.classList.toggle('now', b.dataset.l === l); }
+function speak(l) { language = l; document.documentElement.lang = l; $('.board').textContent = TALK[l].sample; label(call ? 'end' : 'ring'); for (const b of $('.tongues').children) { b.classList.toggle('now', b.dataset.l === l); if (b.dataset.l === l) b.parentNode.scrollLeft = b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2; } if (!call && !talk.querySelector('.me, .shop')) { talk.replaceChildren(); line('try', ALL[l].call.say); } }
 $('.tongues').append(...Object.entries(ALL).map(([l, w]) => { const b = document.createElement('button'); b.dataset.l = b.lang = l; b.textContent = w.letter; b.setAttribute('aria-label', w.name); b.onclick = () => { if (!call) speak(l); }; return b; }));
-speak(language);
+speak(language); addEventListener('hashchange', () => { if (wish() && !call) speak(wish()); });
 
 /** The sound of the microphone, all of it: here the agent decides who is speaking. */
 async function microphone(give) {
@@ -24,7 +24,7 @@ const pack = (samples) => { const bytes = new Uint8Array(samples.buffer); let te
 let box = null; try { const mine = JSON.parse(localStorage.getItem('beram')); box = mine?.id ?? null; } catch { /* private window */ }
 async function lift() {
   const voice = new Voice(); voice.begin(RATE); talk.replaceChildren(); const mine = call = { over: () => {} }; ring.className = 'ring waits'; label('end'); let close = () => {}, socket = null;
-  mine.over = () => { if (call !== mine) return; call = null; close(); socket?.close(); const { left } = voice; setTimeout(() => { voice.stop(); if (box && !call && talk.children.length > 3) location.assign('/'); }, left + 900); ring.className = 'ring'; label('ring'); };
+  mine.over = () => { if (call !== mine) return; call = null; close(); socket?.close(); const { left } = voice; setTimeout(() => { voice.stop(); if (box && !call && talk.children.length > 3) location.assign(`/#${language}`); }, left + 900); ring.className = 'ring'; label('ring'); };
   try {
     const res = await fetch('/call/line', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ shop: box }) }); if (!res.ok) throw new Error('resting'); const { url } = await res.json(); if (call !== mine) return;
     socket = new WebSocket(url); const send = (type, more) => socket.readyState === 1 && socket.send(JSON.stringify({ type, origin: 'client', timestamp: Date.now() / 1000, ...more }));

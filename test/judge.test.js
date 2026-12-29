@@ -27,3 +27,7 @@ test('"I want to go home" agrees to nothing, and Beram calls nobody sir', async 
   assert.deepEqual((await think('I want to go home', shop)).facts, []); assert.deepEqual((await think('నాకు ఇంటికి వెళ్ళాలి', standing('te'))).facts, []);
   const { plain } = await import('../server/chat.js'); assert.equal(plain('మా దగ్గర లేదు సార్, చూసి తీసుకోండి.'), 'మా దగ్గర లేదు, చూసి తీసుకోండి.');
 });
+test('the page for calls shows an example in every language, and Beram understands its own example', async () => {
+  const { default: WORDS } = await import('../box/words/all.js'), { openShop } = await import('../core/shop.js'), { readFileSync } = await import('node:fs'), kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
+  for (const [language, w] of Object.entries(WORDS)) { const { facts } = await think(w.call.say, openShop({ ...kind, name: 'Sri Lakshmi', language })); assert.deepEqual(facts.filter((f) => f.do === 'want').map((f) => [f.good, f.qty]), [['onion', 2], ['tomato', 1]], `${language}: ${JSON.stringify(facts)}`); }
+});

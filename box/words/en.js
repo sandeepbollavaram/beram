@@ -7,7 +7,7 @@ export default {
     pay: 'Pretend to pay', again: 'Please say that once more', away: 'Waiting for the internet…', mine: 'My shop',
     film: 'The film', owner: 'Scan with the owner\'s phone', wait: 'One moment…',
   },
-  call: { ring: 'Call the shop', end: 'Hang up', rest: 'The phone is resting. Please come to the counter.' },
+  call: { say: 'Two kilos of onions and a kilo of tomatoes.', ring: 'Call the shop', end: 'Hang up', rest: 'The phone is resting. Please come to the counter.' },
   owner: {
     near: 'Talk to the box', finger: 'Put your finger here', once: 'Next time only your finger', anything: 'Now ask the box anything', enough: 'Enough', fingers: 'Fingers', away: 'The box is not open yet. Open it with this code.',
     try: 'I got 20 kilos of tomatoes worth 25 rupees',
