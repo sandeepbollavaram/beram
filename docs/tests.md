@@ -50,6 +50,9 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | the same second list, spoken by computer voices in shop noise (`sim/judge.js heard`; most misses are other people's words in the sentence) | 61 | 49 (80 %) | 52 |
 | `sim/latin.js`: "tamatar kitne ka hai", people type their own language with English letters, or mix two (rules alone) | 48 | 28 (58 %) | 48 |
 | `sim/latin.js later`: other spellings, never seen | 45 | 40 (89 %) | 45 |
+| `sim/latinboss.js`: the owner in English letters: "aaj kitne ki bikri hui", "bees kilo tamatar aaya" (rules alone) | 36 | 13 (36 %) | 36 |
+| `sim/latinboss.js later`: never seen | 34 | 29 (85 %) | 34 |
+| every number up to sixty in ten languages, as an order in English letters (test/typed.test.js) | 1,460 | 1,432 (98 %) | 1,460 |
 | `sim/wish.js`: "I want to buy a laptop" in a vegetable shop, and "I want to go home" (with the model) | 40 | 15 (38 %) | 36 |
 | `sim/wish.js later`: 28 more, never seen. Four of the misses are meant so: a pen and an umbrella are borrowed, and nobody answers that | 28 | 19 (68 %) | 19 |
 | 20, sacks with a price, a rate behind, a total (rules alone) | 30 | 12 (40 %) | 30 |
