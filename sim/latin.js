@@ -25,7 +25,7 @@ export const LATER = [
   ['ml', 'savala vila ethra', 'ask onion'], ['ml', 'oru kilo thakkali venam', 'want tomato 1'], ['ml', 'mathi athrayullu', 'code'], ['mr', 'batata kiti la', 'ask potato'], ['mr', 'ek kilo kande dya', 'want onion 1'], ['mr', 'jara kami kara', 'less'], ['gu', 'bataka ketla na', 'ask potato'], ['gu', 'ek kilo tameta aapjo', 'want tomato 1'], ['bn', 'alur dam koto', 'ask potato'], ['bn', 'ek keji alu lagbe', 'want potato 1'], ['pa', 'tamatar da ki bhaa hai', 'ask tomato'], ['pa', 'bas ji', 'code'], ['od', 'piaja kilo kete', 'ask onion'],
   ['en', 'can you do it for 30', 'price 30'], ['en', 'give me two kilos aloo', 'want potato 2'], ['en', 'bhaiya one kilo onion dena', 'want onion 1'], ['en', 'that is all', 'code'], ['en', 'tomatoes ek kilo please', 'want tomato 1'], ['en', 'kitna hua total', 'code'], ['te', 'okkati kilo tomato chalu', 'want tomato 1'],
 ];
-const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')), CHILLI = kind.goods.find((g) => /chilli/.test(g.id)).id;
+const kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8')); export const CHILLI = kind.goods.find((g) => /chilli/.test(g.id)).id;
 /** The shop before the sentence: empty, tomatoes asked for, or two kilos of them on the bill. */
 export function before(language, means) {
   let shop = openShop({ ...kind, name: 'Sri Lakshmi', language }), n = 0; const go = (...facts) => { shop = apply(shop, { n: ++n, at: n * 1000, facts }); };

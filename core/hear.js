@@ -116,7 +116,7 @@ export function pieces(words, index) {
     const before = /^an?$/i.test(texts[from - 1] ?? '') ? out.at(-2) : out.at(-1);
     if (before?.is?.has('before') && !(/^(?:kilos|kgs|kilograms|grams|gms|litres|liters|dozens|bunches|packets|packs|pieces)$/i.test(texts[i] ?? '') && /^for$/i.test(texts[from - 1] ?? ''))) price = by = true; // "for forty", "for a hundred"
     if (sign(i, 'rupee') && !words[i].cut) {
-      const word = texts[i], genitive = /ల$/.test(word) || /க்கு$/.test(word), of = /^(का|की|के|of|worth)$/i.test(texts[i + 1] ?? '');
+      const word = texts[i], genitive = /(?:ల|க்கு|चे|चा|ची|च्या|ના|ની|નું|નો|નાં|টাকার|ଟଙ୍କାର|ക്ക്|യുടെ|ಯಿದು|ಯಿನ|ಯಿಯ)$/.test(word), of = /^(का|की|के|of|worth)$/i.test(texts[i + 1] ?? '') || (/^(ਦਾ|ਦੇ|ਦੀ|ਦੀਆਂ)$/.test(texts[i + 1] ?? '') && !words[i + 1].cut && Boolean(texts[i + 2]) && !/^(ਦਿਓ|ਦੇ|ਦੇਵੋ|ਦਿਉ)$/.test(texts[i + 2])); // "of twenty rupees"
       return { k: 'price', v, sure: true, marked: by || /(కి|కు|க்கு|ಗೆ|യ്ക്ക്|ക്ക്|টাকায়|টাকায়|টাকাতে|માં|ରେ|ांना|ाला|यांत|यात)$/.test(word) || /^(?:में|ਵਿੱਚ|ਵਿਚ|for)$/i.test(texts[i + 1] ?? ''), worth: genitive || of, size: i + 1 - from };
     }
     if (price) return { k: 'price', v, sure: true, marked: by, size: i - from };
@@ -177,7 +177,7 @@ export function inUnit(good, qty, unit) {
 /** -> { facts, sure, share, numbers, goods, strange }. `share`: how much of the sentence the rules understood, 0 to 1. */
 /** In English the order of the words tells who names a price: "could I have …" is the customer, "you can have …" the shop. "I will give you 35" is money, "I will give it to you" is not. */
 function whose(text) {
-  const t = text.toLowerCase().replaceAll('’', "'"); if (/\b(will|would|can|could) you pay\b/.test(t)) return 'shop';
+  const t = text.toLowerCase().replaceAll('’', "'"); if (/\b(will|would|can|could) you pay\b/.test(t)) return 'shop'; if (/\bfor\b.*\bplease\b/.test(t)) return 'customer'; // "potatoes for fifty, please"
   if (/\b(can|could|may|might|will|would|shall)\s+(you|i|we)\b/.test(t)) return 'customer';
   if (/\b(i|we)('ll|\s+will|\s+can)\s+(only\s+)?(give|pay)\s+you\s+(?!it|them|this|that|these|those)/.test(t)) return 'customer';
   if (/\b(i|we)('ll|\s+will|\s+can)\s+(take|knock)\b.*\boff\b/.test(t)) return 'shop'; // "I'll take three rupees off for you"
@@ -310,7 +310,7 @@ export function hear(text, now, shelf, joined = false) {
     if (!say.has('khata')) return done([]);
   }
 
-  for (const p of of('price')) if (p.worth && (say.has('offer') || !goods.length || (goods.length === 1 && /க்கு$/.test(words[p.at + p.size - 1].text) && of('amount').some((a) => a.unit)))) { p.worth = false; p.marked = true; } // "for forty rupees?" is about the kilo
+  for (const p of of('price')) if (p.worth && (say.has('offer') || !goods.length || (goods.length === 1 && /(?:க்கு|ക്ക്)$/.test(words[p.at + p.size - 1].text) && of('amount').some((a) => a.unit)))) { p.worth = false; p.marked = true; } // "for forty rupees?" is about the kilo
   bareNumbers();
   loneUnits();
   const just = goods.length < 2 && of('amount').length > 1 && list.find((p) => p.is?.has('only')); // "one kilo is enough, two …": the amount next to "enough"
@@ -347,6 +347,7 @@ export function hear(text, now, shelf, joined = false) {
   else if (say.has('less') && !prices.size && !(now.empty && !goods.length && !now.topic) /* "few customers today" */ && !facts.some((f) => f.do === 'only' || (f.do === 'want' && f.qty < now.qty(f.good)))) /* "a kilo is too much, make it half" */ facts.push({ do: 'cheaper', ...((about[0] ?? now.topic) && { good: about[0] ?? now.topic }) });
   else if ((say.has('yes') || (say.has('give') && (share === 1 || say.has('away')))) && !prices.size && !gone.size) facts.push({ do: 'yes' });
   else if ((say.has('want') || say.has('offer')) && only && share === 1) facts.push({ do: 'yes' }); // "give me that thing" is no yes
+  if (numbers.length === 1 && !of('each').length) for (const f of facts) if (f.do === 'price' && f.by === 'customer' && goods.some((g) => g.id === f.good) && !now.bargained(f.good) && now.price(f.good) > 0 && f.rupees > now.price(f.good)) { f.do = 'worth'; delete f.by; } // "onions for fifty rupees", and a kilo costs 35: nobody offers more than the price, so it is a sum
   return done(facts, !of('loose').length && facts.length > 0);
 
   // ---------- the steps ----------
