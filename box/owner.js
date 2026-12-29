@@ -79,6 +79,7 @@ async function dared({ dare, fingers, make: first }) {
 /** The box obeys now, for so long. */
 async function obeys({ left, boxes }) {
   mark('rules', left > 0); clearTimeout(over); if (left) over = setTimeout(() => obeys({ left: 0 }), left); if (!near) return; if (!left) { near = false; dialog.close(); return; }
+  if (!boxes && books.sample) { near = false; location.assign('/'); return; } // whoever tries it has one phone in the hand: the box opens on it, and the server tells it who is there
   if (!boxes) { near = false; line.send({ t: 'boss', off: true }); lacks = true; line.send({ t: 'door' }); return; }
   const bar = el('i', 'left'); bar.style.animationDuration = `${left}ms`; if (sheet.querySelector('.left')) { sheet.querySelector('.left').replaceWith(bar); return; }
   const once = typed && !books.sample && await can() && tap(el('button', 'do quiet', W.once), () => line.send({ t: 'finger' })); show(el('h3', '', W.anything), bar, once, tap(el('button', 'do', W.enough), () => line.send({ t: 'boss', off: true })));

@@ -22,6 +22,7 @@ const IDEA = {
   left: any('మిగిల', 'ఉన్నా', 'ఉంది', 'నిల్వ', 'ఎన్ని', 'बच', 'बाकी', 'किलो', 'மீதி', 'இருக்', 'ಉಳಿ', 'ಇದೆ', 'ಇವೆ', 'ഉണ്ട', 'ബാക്കി', 'शिल्लक', 'उरल', 'आहे', 'બચ', 'બાકી', 'છે', 'আছে', 'ਬਚ', 'ਬਾਕੀ', 'ଅଛି', '\\b(?:left|have|stock)\\b', 'how many'),
   day: any('ఈరోజు', 'ఇవాళ', 'ఇయ్యాల', 'आज', 'இன்னைக்கு', 'இன்று', 'ಇವತ್ತು', 'ഇന്ന്', 'આજ', 'আজ', 'ਅੱਜ', 'ଆଜି', '\\btoday'),
   deal: any('లెక్క', 'వ్యాపార', 'हिसाब', 'कमाई', 'धंधा', 'கணக்கு', 'வியாபார', 'ಲೆಕ್ಕ', 'ವ್ಯಾಪಾರ', 'കണക്ക്', 'കച്ചവട', 'हिशोब', 'धंदा', 'હિસાબ', 'ધંધ', 'હિસાબ', 'হিসাব', 'ব্যবসা', 'ਹਿਸਾਬ', 'ਕਮਾਈ', 'ହିସାବ', 'ବେପାର', '\\b(?:business|takings|collection)\\b'),
+  people: any('కస్టమర్', 'ग्राहक', 'गिर्हाइक', 'வாடிக்கையாள', 'கஸ்டமர்', 'ಗ್ರಾಹಕ', 'ಗಿರಾಕಿ', 'ಕಸ್ಟಮರ್', 'കസ്റ്റമർ', 'ગ્રાહક', 'খদ্দের', 'কাস্টমার', 'ਗਾਹਕ', 'ଗ୍ରାହକ', '\\bcustomers\\b'),
   price: any('ధర', 'రేటు', 'दाम', 'भाव', 'रेट', 'விலை', 'ಬೆಲೆ', 'വില', 'किंमत', 'ભાવ', 'দাম', 'ਭਾਅ', 'ਮੁੱਲ', 'ଦାମ', '\\b(?:price|rate|cost)\\b'),
 };
 const PLACE = any('షాపు', 'దుకాణ', 'दुकान', 'கடை', 'ಅಂಗಡಿ', 'കട', 'દુકાન', 'দোকান', 'ਦੁਕਾਨ', 'ଦୋକାନ', '\\bshop');
@@ -33,6 +34,7 @@ export function questions(text, shop) {
   const goods = [...new Set(list.filter((p) => p.k === 'good' && p.id && !p.guess).map((p) => p.id))].slice(0, 3), name = personIn(words, Object.keys(shop.book));
   if (is('profit')) return [tell('profit')]; if (is('orders')) return [tell('orders')]; if (name && !goods.length) return [tell('book', { name })];
   if (goods.length) { const about = is('sold') ? 'sold' : is('cost') && !is('price') ? 'cost' : is('left') && !is('price') ? 'stock' : is('price') ? 'price' : null; return about ? goods.map((good) => tell(about, { good })) : []; }
+  if (is('people') && /ఎంత|ఎన్ని|कितने|किती|எத்தன|எவ்வள|ಎಷ್ಟು|എത്ര|કેટલ|কত|ਕਿੰਨ|କେତେ|how many/iu.test(text)) return [tell('today')]; // "how many customers came?": as many as there are bills
   if (is('sold') || (is('day') && is('deal'))) return [tell(is('most') ? 'best' : 'today')]; if (is('low')) return [tell('low')]; if (is('debts') && !/\bI owe\b/i.test(text)) return [tell('debts')];
   if (!is('left')) return []; const other = list.filter((p) => p.k === 'unknown' && !isEnglish(words[p.at].text) && !/^(?:do|does|is|are|there|any)$/i.test(words[p.at].text) && !ASKS.test(words[p.at].text) && !Object.values(IDEA).some((r) => r.test(words[p.at].text))).map((p) => words[p.at].text);
   return !other.length || PLACE.test(text) ? [tell('all')] : other.length === 1 ? [tell('none', { name: other[0] })] : []; // "how much rice is there?", and the shop has none

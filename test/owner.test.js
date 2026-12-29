@@ -42,3 +42,8 @@ test('one is one and none is none: no "1 bills", no "0 people", in no language',
   for (const l of Object.keys(LANGUAGES)) { const none = say({ act: 'today', qty: '0', sum: 0 }, l); assert.doesNotMatch(none, /\d/, l); assert.notEqual(say({ act: 'today', qty: '1', sum: 90 }, l), say({ act: 'today', qty: '2', sum: 90 }, l)); assert.match(say({ act: 'today', qty: '1', sum: 90 }, l), /90/); assert.match(say({ act: 'debts', qty: '1', sum: 90, price: 90, name: 'Ramesh' }, l), /90/); }
 assert.deepEqual([1, 2].map((n) => amountOf(n, coriander.unit, 'en')), ['1 bunch', '2 bunches']); assert.equal(amountOf(1, coriander.unit, 'te'), '1 కట్ట');
 });
+test('"how many customers came?" asks for the bills of the day, and a remark about customers asks nothing', async () => {
+  const { questions } = await import('../core/ask.js'), { standing } = await import('../sim/part.js');
+  for (const [l, text] of [['te', 'ఈరోజు ఎంత మంది కస్టమర్లు వచ్చారు?'], ['hi', 'आज कितने ग्राहक आए?'], ['ta', 'இன்னைக்கு எத்தனை கஸ்டமர் வந்தாங்க?'], ['kn', 'ಇವತ್ತು ಎಷ್ಟು ಗ್ರಾಹಕರು ಬಂದರು?'], ['ml', 'ഇന്ന് എത്ര കസ്റ്റമർ വന്നു?'], ['mr', 'आज किती ग्राहक आले?'], ['gu', 'આજે કેટલા ગ્રાહક આવ્યા?'], ['bn', 'আজ কত খদ্দের এলো?'], ['pa', 'ਅੱਜ ਕਿੰਨੇ ਗਾਹਕ ਆਏ?'], ['od', 'ଆଜି କେତେ ଗ୍ରାହକ ଆସିଲେ?'], ['en', 'How many customers came?']]) assert.deepEqual(questions(text, standing(l)).map((q) => q.about), ['today'], text);
+  assert.deepEqual(questions('आज ग्राहक कम हैं', standing('hi')), []);
+});

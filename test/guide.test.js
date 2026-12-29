@@ -20,3 +20,8 @@ test('after a detour the guide is right again, and in a real shop it is silent',
   const { rooms, desk, id, view } = await open('en'), words = ALL.en.box.try, say = (text) => desk.sentence(id, text, { shop: rooms.look(id) }); await say('a kilo of onions'); assert.equal(guide(view(), words).step, 'end'); await say('and tomatoes, how much?'); assert.equal(guide(view(), words).step, 'end');
   const real = await open('en', false); assert.equal(guide(real.view(), words), null);
 });
+test('as the owner of the sample shop the line offers three questions, and the books answer each of them', async () => {
+  const { rule } = await import('../box/guide.js'), { questions } = await import('../core/ask.js');
+  for (const [language, w] of Object.entries(ALL)) { const { view, id, rooms } = await open(language); assert.deepEqual([0, 1, 2, 3].map((i) => questions(rule(view(), w.box.rule, i).text, rooms.look(id))[0]?.about), ['today', 'low', 'best', 'today'], language); }
+  const real = await open('en', false); assert.equal(rule(real.view(), ALL.en.box.rule), null);
+});

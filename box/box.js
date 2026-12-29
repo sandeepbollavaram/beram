@@ -5,7 +5,7 @@ import { adopt, Line, Voice } from './line.js';
 import { Mic } from './mic.js';
 import { first as firstSlip, Paper, printed } from './paper.js';
 import ALL from './words/all.js';
-import { guide } from './guide.js';
+import { guide, rule } from './guide.js';
 
 const $ = (s) => document.querySelector(s), scene = $('.scene'), show = $('.show'), words = $('.words'), chalk = $('.chalk'), paper = new Paper($('.bill')), input = $('.type input'), phone = $('.phone');
 $('.tongues').append(...Object.entries(ALL).map(([l, w]) => { const b = document.createElement('button'); b.dataset.l = b.lang = l; b.textContent = w.letter; b.title = w.name; b.setAttribute('aria-label', w.name); return b; }));
@@ -50,13 +50,13 @@ function draw() {
   chalk.replaceChildren(...b.lines.map((l) => { const old = chalk.querySelector(`[data-good="${l.good}"]`), row = el('li', l.pencil || l.open ? 'pencil' : '', el('b', '', nameOf(l, now.language)), el('span', '', `${amountOf(l.qty, l.unit, now.language)} × `, ...l.offers.slice(0, -1).slice(-2).filter((o) => o !== l.price).map((o) => el('s', '', String(o))), String(l.price)), el('b', '', l.amount.toLocaleString('en-IN'))); row.dataset.good = l.good; if (old) row.style.animation = 'none'; return row; }));
 }
 /** The next sentence of a purchase, for whoever is here for the first time. Being the owner is the last step; then it is quiet, until the page is opened again. */
-let led = false; const next = $('.next');
+let led = false, asked = 0; const next = $('.next'), rules = () => scene.classList.contains('boss');
 function lead() {
-  const l = view?.language, g = led || door ? null : guide(view, ALL[l]?.box.try); next.hidden = !g; if (!g) return;
+  const l = view?.language, g = rules() ? rule(view, ALL[l]?.box.rule, asked) : led || door ? null : guide(view, ALL[l]?.box.try); next.hidden = !g; if (!g) return;
   next.dataset.step = g.step; next.querySelector('small').textContent = g.step === 'owner' ? '' : ALL[l].box.try[0]; const b = next.querySelector('b'); if (b.textContent !== g.text) { b.textContent = g.text; next.style.animation = 'none'; next.offsetWidth; next.style.animation = ''; }
 }
 next.addEventListener('click', () => {
-  if (next.dataset.step !== 'owner') { const text = next.querySelector('b').textContent; next.hidden = true; write(text); voice.wake(); line.send({ t: 'text', text }); setTimeout(lead, 4000); return; }
+  if (next.dataset.step !== 'owner') { const text = next.querySelector('b').textContent; if (next.dataset.step === 'boss') asked++; next.hidden = true; write(text); voice.wake(); line.send({ t: 'text', text }); setTimeout(lead, 4000); return; }
   led = true; lead(); inside();
 });
 /** The other side of the sample shop: nobody has to scan or fill in anything to try it. */
@@ -115,7 +115,7 @@ const line = new Line({
   say: ({ text, language, rate }) => { write(text, true); if (!rate) return; saying = text; tongue = language; clearTimeout(quiet); mark('speaks', true); mic.finder?.strict(true); voice.begin(rate); },
   sound: (bytes) => { if (saying) voice.add(bytes); }, said: ({ silent: none }) => { clearTimeout(quiet); if (none && saying) voice.own(saying, tongue, () => { line.send({ t: 'quiet' }); silent(); }); else quiet = setTimeout(silent, voice.left + 200); },
   show: ({ steps }) => play(steps),
-  boss: ({ left }) => { const fresh = left > 0 && !scene.classList.contains('boss'); if (fresh) { hands = true; curtain(); if (view?.bill.status === 'paid') { past = view.bill.no; draw(); } } if (left && door) shut(); scene.style.setProperty('--left', `${left}ms`); mark('boss', false); void scene.offsetWidth; mark('boss', left > 0); clearTimeout(ruled); if (left) ruled = setTimeout(() => { mark('boss', false); tidyUp(); }, left); else tidyUp(); if (fresh && !mic.wanted && !deaf) { if (leave?.state === 'granted') listen(true); else ask(); } }, // the owner stands here: a bar shows how long
+  boss: ({ left }) => { const fresh = left > 0 && !scene.classList.contains('boss'); if (fresh) { hands = true; curtain(); if (view?.bill.status === 'paid') { past = view.bill.no; draw(); } } if (left && door) shut(); scene.style.setProperty('--left', `${left}ms`); mark('boss', false); void scene.offsetWidth; mark('boss', left > 0); lead(); clearTimeout(ruled); if (left) ruled = setTimeout(() => { mark('boss', false); lead(); tidyUp(); }, left); else tidyUp(); if (fresh && !mic.wanted && !deaf) { if (leave?.state === 'granted') listen(true); else ask(); } }, // the owner stands here: a bar shows how long
   slip: async (it) => { slip = true; scene.style.setProperty('--bill', paper.print(await firstSlip({ ...it, language: view.language }))); },
   door: ({ url, key }) => { const { shop } = line; door = setTimeout(shut, 60_000); lead(); show.className = 'show'; show.replaceChildren(code(`${url}/owner#${shop.id}.${key ?? shop.key}`, 'Owner')); tell('owner'); },
   trouble: ({ why }) => { if (why === 'no_key') { deaf = true; greet(); input.focus(); } else if (why === 'enough') enough(); else if (why === 'again') tell('again'); else if (why === 'busy' || why === 'ear_lost') tell('wait'); console.warn('Beram:', why); },
