@@ -6,6 +6,7 @@ import { part } from '../core/part.js';
 import { paid, unpaid } from '../core/money.js';
 import { distance, goodAt, LANGUAGES, meanings } from '../core/lexicon.js';
 import { alphabet, loose, sound } from '../core/letters.js';
+import { typed } from '../core/typed.js';
 import { inUnit, pieces, split } from '../core/hear.js';
 import { bargaining, buying, moment, shelfOf, tidy, understand } from '../core/shop.js';
 
@@ -142,6 +143,7 @@ async function thing(text, service) {
 
 /** -> { facts, strange, by: 'rules' | 'model' | 'nobody', lang, rupees } */
 export async function think(text, shop, { service = null, by = null, before = [] } = {}) {
+  text = typed(text, shop.language); // "do kilo pyaz dena"
   const known = Object.keys(shop.book).find((p) => letters(p).length > 1 && letters(text).includes(letters(p)));
   const money = !known && paid(text, shop); if (money) return { facts: [money], strange: [], by: 'rules', lang: null, rupees: 0 };
   const half = shop.asked === 'name' ? null : part(text, shop); if (half) return { facts: [half], strange: [], by: 'rules', lang: null, rupees: 0 }; // "sixty by UPI, the rest on Ramesh's account"

@@ -6,6 +6,7 @@ import { figure, say } from '../core/say.js';
 import { pieces, split } from '../core/hear.js';
 import { apply, counter as view, due, shelfOf, strict, understand } from '../core/shop.js';
 import { spoken } from '../core/tongue.js';
+import { typed } from '../core/typed.js';
 import { paid } from '../core/money.js';
 import { ASKS, questions, SECRET } from '../core/ask.js';
 import { wanted } from './agent.js';
@@ -62,7 +63,7 @@ export function counters({ rooms, state = null }) {
     view, books, shelf,
     /** A sentence. office: it was said on the owner's page, far from the customers. -> { text, language, own } to be spoken, or null. own: a name is in it */
     async sentence(id, text, { by = null, k = null, before = [], shop, service = null, office = false, hand = null }) {
-      const boss = office || by === 'owner', asked = questions(text, shop), secret = !boss && shop.settings.answers === 'always' && asked.some((f) => SECRET.has(f.about)), books = boss || (shop.sample && asked.some((f) => SECRET.has(f.about) || ['low', 'cost'].includes(f.about))) ? asked : secret ? [{ do: 'private' }] : [], meant = books.length ? { facts: books, strange: [], lang: null } : await think(text, shop, { service, by, before }); if (boss && !meant.facts.length && service?.mind && ASKS.test(text)) meant.facts = await wanted(text, shop, service); if (office) meant.facts = meant.facts.filter((f) => !(f.do === 'price' && meant.facts.some((w) => ['want', 'more'].includes(w.do) && w.good === f.good))).map((f) => { // nobody buys here: "thirty kilos of potatoes, eighteen a kilo" has come, even if the noise has swallowed that word
+      text = typed(text, shop.language); const boss = office || by === 'owner', asked = questions(text, shop), secret = !boss && shop.settings.answers === 'always' && asked.some((f) => SECRET.has(f.about)), books = boss || (shop.sample && asked.some((f) => SECRET.has(f.about) || ['low', 'cost'].includes(f.about))) ? asked : secret ? [{ do: 'private' }] : [], meant = books.length ? { facts: books, strange: [], lang: null } : await think(text, shop, { service, by, before }); if (boss && !meant.facts.length && service?.mind && ASKS.test(text)) meant.facts = await wanted(text, shop, service); if (office) meant.facts = meant.facts.filter((f) => !(f.do === 'price' && meant.facts.some((w) => ['want', 'more'].includes(w.do) && w.good === f.good))).map((f) => { // nobody buys here: "thirty kilos of potatoes, eighteen a kilo" has come, even if the noise has swallowed that word
         const paid = ['want', 'more'].includes(f.do) && meant.facts.find((p) => p.do === 'price' && p.good === f.good); return paid ? { do: 'stock', good: f.good, qty: f.qty, cost: paid.rupees } : f; }).map((f) => (f.do === 'price' ? { do: 'tag', good: f.good, rupees: f.rupees } : ['want', 'more'].includes(f.do) ? { do: 'stock', good: f.good, qty: f.qty } : f));
       const language = spoken(text, shelfOf(shop), meant.lang) ?? shop.tongue ?? shop.language;
       tongues.set(id, language);

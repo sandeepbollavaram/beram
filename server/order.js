@@ -14,6 +14,7 @@ import { amount, sum, telOf } from '../core/bill.js';
 import { amountOf, nameOf, say } from '../core/say.js';
 import { apply, buying, markOf, quiet, shelfOf } from '../core/shop.js';
 import { tongue } from '../core/tongue.js';
+import { typed } from '../core/typed.js';
 import { think } from './mind.js';
 
 const HEARD = 15 * 60_000; // so long a price that was read out on the phone stands
@@ -24,7 +25,7 @@ const TAKES = new Set(['want', 'more', 'only', 'worth', 'drop']);
 export const boxOf = (caller) => /^box-([\w-]{8,40})$/.exec(caller ?? '')?.[1] ?? null;
 
 export async function order(id, { said, name = null, sure = false, caller = null } = {}, { rooms, desk, service = null, now = Date.now }) {
-  const shop = rooms.look(id), text = typeof said === 'string' ? said.trim().slice(0, 400) : ''; if (!shop || !text) return { trouble: 'What does the caller want? { said: "two kilos of tomatoes" }' };
+  const shop = rooms.look(id), text = typeof said === 'string' ? typed(said.trim().slice(0, 400), shop?.language) : ''; if (!shop || !text) return { trouble: 'What does the caller want? { said: "two kilos of tomatoes" }' };
   const empty = quiet(shop), { facts, strange } = await think(text, empty, { service, by: 'customer' }), language = tongue(text, shelfOf(shop)) ?? shop.language;
   const { bill } = apply(empty, { n: empty.n + 1, at: 0, facts: facts.filter((f) => TAKES.has(f.do)) }), goods = shelfOf(shop).goods, called = (l) => nameOf(goods.get(l.good), language);
   const lines = bill.lines.filter((l) => l.qty > 0 && l.price > 0), total = sum({ lines }), who = typeof name === 'string' && name.trim() ? name.trim().slice(0, 40) : null;
