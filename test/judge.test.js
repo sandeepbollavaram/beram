@@ -35,3 +35,8 @@ test('when the bill is ready, one word that the ear got wrong does not hide a wi
   const paying = apply(standing('ta'), { n: 90, at: 90_000, facts: [{ do: 'code' }] }); assert.ok((await think('டிஸ்கவுண்ட் குடுங்க பாலை', paying)).facts.some((f) => f.do === 'cheaper'));
   const empty = apply(standing('od'), { n: 90, at: 90_000, facts: [{ do: 'next' }] }); assert.deepEqual((await think('ଡିସ୍କାଉଣ୍ଟ ଦେବେ କି?', empty)).facts, [{ do: 'cheaper' }]);
 });
+test('the whole purchase in one breath, in eleven languages; and what is written on somebody\'s account has left the shelf, not come in', async () => {
+  const { breath, BREATH, LATER } = await import('../sim/breath.js'); assert.equal(BREATH.length + LATER.length, 61); assert.deepEqual((await breath([...BREATH, ...LATER])).filter((x) => x.wrong).map((x) => x.said), ['अर्धा किलो आले, एक किलो गाजर, बास']); // known: the bill is right, but आले is ginger and "has come", and the "that is all" is missed
+  const shop = apply(standing('en'), { n: 90, at: 90_000, facts: [{ do: 'next' }] }), wrongly = { mind: async () => ({ text: '{"lang":"en","do":[{"do":"book","name":"Sita"},{"do":"stock","good":"potato","qty":2,"unit":"kg"}]}', rupees: 0 }) }; // so the model answered in nine of fifteen
+  for (const said of ["write two kilos of potatoes on Sita's account", "two kilos of potatoes, you know, for the festival, on Sita's account"]) assert.deepEqual((await think(said, shop, { service: wrongly })).facts, [{ do: 'want', good: 'potato', qty: 2 }, { do: 'book', name: 'Sita' }], said);
+});

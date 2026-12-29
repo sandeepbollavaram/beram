@@ -40,6 +40,11 @@ export function moment(shop) {
   };
 }
 export function understand(shop, said) {
+  const it = read(shop, said), at = it.facts.findIndex((f, i) => f.do === 'ask' && it.facts.slice(0, i).some((x) => ['want', 'more'].includes(x.do) && x.good === f.good)); // "two kilos of tomatoes, how much is that?": the sum
+  if (at < 0 && it.say?.has('owed') && it.facts.length && it.facts.every((f) => ['want', 'more'].includes(f.do))) return { ...it, facts: [...it.facts, { do: 'code' }] }; // "three kilos of onions, what does that come to?"
+  return at < 0 || it.facts.length !== at + 1 ? it : { ...it, facts: [...it.facts.slice(0, at), { do: 'code' }] };
+}
+function read(shop, said) {
   const text = corrected(said, shelfOf(shop).index);
   const paid = shop.came && !shop.asked && !buying(shop) && afterwards(shop, text); if (paid) return paid;
   const waits = called(shop, text); if (waits) return { ...hear('', moment(shop), shelfOf(shop)), facts: [{ do: 'fetch', n: waits.n }], sure: true, share: 1, complete: true, nothing: false };

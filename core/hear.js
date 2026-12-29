@@ -150,7 +150,7 @@ export function corrected(text, index) {
 export function clauses(text, index) {
   const { words, plain } = split(text); if (words.length < 5) return null; let parts = [], ends = true;
   for (const p of pieces(words, index)) { if (ends || p.cut || p.is?.has('and') || p.is?.has('but')) parts.push([]); parts.at(-1).push(p); ends = Boolean(p.is?.has('then')); }
-  const has = (part, signs) => part.some((p) => signs.some((s) => p.is?.has(s))), k = (part, ...kinds) => part.some((p) => kinds.includes(p.k)), thing = (part) => k(part, 'good') && k(part, 'amount', 'number', 'price', 'each'), whole = (part) => has(part, VERB) || thing(part) || (part.some((p) => p.k === 'price' && p.sure) && k(part, 'amount'));
+  const has = (part, signs) => part.some((p) => signs.some((s) => p.is?.has(s))), k = (part, ...kinds) => part.some((p) => kinds.includes(p.k)), thing = (part) => k(part, 'good') && k(part, 'amount', 'number', 'price', 'each'), over = (part) => part === parts.at(-1) && parts.length > 1 && part[0].cut && has(part, ['only']) && part.every((p) => p.is?.has('only') || p.is?.has('rest') || p.is?.has('yes') || p.is?.has('nod') || kindsOnly(p, 'fill')) && !/^only$/i.test(words[part[0].at].text), /* "…, one kilo of onions, बस" */ whole = (part) => has(part, VERB) || thing(part) || over(part) || (part.some((p) => p.k === 'price' && p.sure) && k(part, 'amount'));
   const instead = (a, b) => b && !k(b, 'good') && k(b, 'amount', 'each') && a.some((p, i) => p.k === 'amount' && p.unit && a.slice(i).some((x) => x.is?.has('no') || x.is?.has('cannot')) && a.slice(0, i).some((x) => x.k === 'good')); // "tomatoes: not two kilos, make it three" is one thing
   for (let i = 1; i < parts.length;) if (parts[i][0].is?.has('again') && !k(parts[i], 'good', 'amount', 'number', 'price', 'each')) parts.splice(i - 1, 2, [...parts[i - 1], ...parts[i]]); else i++; // "a kilo of tomatoes और दे दो": nothing new begins there
   for (let i = 0; i < parts.length;) {
@@ -201,12 +201,14 @@ export function hear(text, now, shelf, joined = false) {
   const { words, plain: written, question } = split(text), list = pieces(words, shelf.index), good = (id) => shelf.goods.get(id);
   if (/(?:^|[^a-z])(?:i|we)(?:'ve| have)? c[oa]me (?:for|to)(?![a-z])/i.test(written)) for (const p of list) if (p.is?.has('came')) mute(p); // "I have come for two kilos" is no delivery
   if (/(?:^|[^a-z])i (?:want|need|would like|have) (?:to (?!buy|have|take|get|pay|order|see)|you |someone |somebody )/i.test(written) && !list.some((p) => p.k === 'good' && !p.guess)) for (const p of list) if (p.is?.has('want')) mute(p); // "I want to go home" is no wish for goods, and no yes
+  for (const [i, p] of list.entries()) if (/^(?:आले|आलं)$/.test(words[p.at].text) && p.is?.has('came') && list[i - 1]?.k === 'amount' && list[i - 1].unit && list[i - 2]?.k !== 'good' && !p.cut && list.slice(i + 1).some((x) => x.k === 'good') && !list.some((x) => x !== p && x.is?.has('came'))) { const g = goodAt(['आलं'], 0, shelf.index) ?? goodAt(['अदरक'], 0, shelf.index); if (g?.ids.length === 1) Object.assign(p, { k: 'good', id: g.ids[0], ids: g.ids, is: undefined, kinds: undefined }); } // "half a kilo of आले, a kilo of carrots": in Marathi ginger, and also "has come"; what has come would have a name
   let some = false; // "some tomatoes": the word stands before the product, or right behind it, and is no "less" and no "nothing else"
   for (const [i, p] of list.entries()) if (SOME.test(words[p.at].text)) {
     const next = list.slice(i + 1).find((x) => !(x.k === 'known' || x.k === 'unknown' || x.is?.has('want'))), before = list[i - 1];
     if (next?.k === 'good' || (before?.k === 'good' && !next && !p.cut)) { some = true; (next?.k === 'good' ? next : before).vague = true; Object.assign(p, { k: 'known', kinds: new Set(['fill']), is: new Set(), v: undefined, qty: undefined }); }
   }
   const of = (k) => list.filter((p) => p.k === k), say = new Set(list.flatMap((p) => [...(p.is ?? [])]));
+  if (/\b(?:does|will|do) (?:that|it|this|all that|they)(?: all)? come to\b/i.test(written)) say.add('owed'); // "what does that come to?", but not "has it come?"
   const kinds = new Set(list.flatMap((p) => [...(p.kinds ?? [])]));
   if (say.has('became') && !say.has('less') && (say.has('ask') || say.has('many') || (!of('unknown').length && !(say.has('yes') && now.topic && (now.theirs(now.topic) !== undefined || (!now.filled && now.bargained(now.topic))))))) say.add('total'); // "what has it come to?", but not "this note has come apart", and ಆಯ್ತು after a wish is "agreed"
   for (const p of list) if (['number', 'price', 'amount'].includes(p.k) && !p.unit && list[list.indexOf(p) + 1]?.is?.has('people')) { p.k = 'known'; p.kinds = new Set(['fill']); } // "enough for four people", "one minute": such a number is no price and no amount
@@ -319,7 +321,7 @@ export function hear(text, now, shelf, joined = false) {
   const amounts = belongs(of('amount')), prices = belongs(of('price').filter((p) => !p.worth));
   if (!about.length && now.topic && (amounts.size || prices.size)) about.push(now.topic);
 
-  if (say.has('khata')) return done([{ do: 'book', name: nameBefore('khata') }]);
+  if (say.has('khata')) { const sold = say.has('cannot') || say.has('no') || say.has('came') ? [] : [...amounts].filter(([id]) => goods.some((g) => g.id === id)); return done([...sold.map(([id, a]) => ({ do: 'want', good: id, qty: inUnit(good(id), a.qty, a.unit) })), { do: 'book', name: nameBefore('khata') }]); } // "three kilos of onions, on Ramesh's account": the onions as well
   if (say.has('least') && about.length === 1 && prices.size === 1) { const [id] = about, rupees = [...prices.values()][0].v; return done([now.bargained(id) ? { do: 'price', good: id, rupees, by: 'shop' } : { do: 'floor', good: id, rupees }]); } // "never below fifty"
   if (!goods.length && !numbers.length && say.has('rest') && question) return { ...done([]), nothing: true }; // "anything else?"
   if (!goods.length && !numbers.length && !question && (say.has('enough') || (say.has('whole') && now.filled && /^(?:no|nope)[\s,.!]/i.test(written.trim())) || (say.has('only') && list.every((p) => p.is?.has('only') || p.is?.has('yes') || p.is?.has('rest') || p.is?.has('nod') || (p.kinds?.has('fill') && !p.is?.size))) || (say.has('rest') && (say.has('no') || say.has('cannot'))))) return done([{ do: 'code' }]); // "that is all"
