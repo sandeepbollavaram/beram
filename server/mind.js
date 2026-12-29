@@ -124,6 +124,22 @@ function overlooked({ facts, strange, lost, used: seen = [] }, text, shop) {
 }
 const LATER = /(స్తా|డతా|ుతా|ంటా)(ను|ం|ము|నండి|డు|రు)?(?=[\s.,!?]|$)|(ूँगा|ूंगा|ूँगी|ूंगी)|(றேன்|ரேன்)(?=[\s.,!?]|$)|\b(will|going to|let me)\b/iu; // "I will pay"
 
+const THING = `Somebody stands in a small Indian shop and says SAID. It was written down by a speech recognizer. Do they want to BUY something, a product that some shop sells (food, soap, clothes, a phone, anything)? Answer with JSON only: {"thing":T}, T being the product, copied letter by letter from SAID, without its number.
+Everything else is {"thing":null}: wanting to go, sit, talk, see somebody, be helped or be let past; asking for a bag, water, change, the bill, a hand, or something of one's own; what is said to a child, to a friend or into a phone.
+నాకు ఒక గొడుగు కావాలి -> {"thing":"గొడుగు"}
+थोड़ा पनीर देना -> {"thing":"पनीर"}
+I want to buy a chair -> {"thing":"chair"}
+அந்த பையை இங்க குடு -> {"thing":null}
+मुझे स्टेशन जाना है -> {"thing":null}`;
+/** "I want ...", and a word that nobody knows. */
+const wishful = (rules, text, shop) => shop.settings.answers === 'always' && !shop.asked && !rules.goods.length && ['want', 'offer'].some((s) => rules.say.has(s)) && rules.share < 1 && split(text).words.length <= 9;
+/** What do they want that this shop does not have? Asked by itself, and only when nobody has understood anything: the big question must not get longer for it. */
+async function thing(text, service) {
+  const r = await service.mind([{ role: 'system', content: THING }, { role: 'user', content: `SAID: ${text}` }], { most: 40 }).catch(() => null); if (!r) return null;
+  let name = null; try { name = JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)).thing; } catch { /* no answer */ }
+  return { rupees: r.rupees, name: typeof name === 'string' && letters(name).length > 1 && letters(text).includes(letters(name)) && name.length < 40 ? name.trim() : null };
+}
+
 /** -> { facts, strange, by: 'rules' | 'model' | 'nobody', lang, rupees } */
 export async function think(text, shop, { service = null, by = null, before = [] } = {}) {
   const known = Object.keys(shop.book).find((p) => letters(p).length > 1 && letters(text).includes(letters(p)));
@@ -150,6 +166,7 @@ export async function think(text, shop, { service = null, by = null, before = []
     const book = rules.facts.find((f) => f.do === 'book'); if (book) return own([{ do: 'book', ...(person(book.name, text, shop) && { name: person(book.name, text, shop) }) }]);
     return own((rules.sure && rules.share >= 0.6) || (rules.listed && simple) ? rules.facts : []);
   }
+  if (!told.facts.length && !told.strange.length && by !== 'owner' && wishful(rules, text, shop)) { const r = await thing(text, service); if (r) { said.rupees += r.rupees; if (r.name) told.strange = [r.name]; } }
   const model = (facts) => ({ facts, strange: told.strange, by: facts.length ? 'model' : 'nobody', lang: told.lang, rupees: said.rupees });
   let facts = told.facts.map((f) => (f.do === 'paid' && LATER.test(text) ? { do: 'code' } : f.do === 'person' && shop.asked === 'name' ? { ...f, do: 'book' } : f));
   if (rules.listed && simple) { facts = facts.map((f) => { const heard = rules.facts.find((r) => r.good === f.good && r.do === f.do && r.qty > 0); return heard ? { ...f, qty: heard.qty } : f; }); if (!told.strange.length && facts.every((f) => rules.facts.some((r) => r.good === f.good))) told.strange = rules.strange; } // the amount of something that we do not have belongs to nothing else

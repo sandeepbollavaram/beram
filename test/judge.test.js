@@ -15,3 +15,15 @@ test('the sum is said once more when it is over, and not at every word after tha
   for (const text of ['how much is it in all?', "that's all", 'ok, that will be all', "that's it"]) { const { facts } = await think(text, shop), entry = { n: shop.n + 1, at: (shop.n + 1) * 1000, said: text, facts }, after = apply(shop, entry); said.push(answer(shop, after, entry)?.plan.act ?? null); shop = after; }
   assert.deepEqual(said, ['total', 'total', null, null]);
 });
+test('"I want to buy a laptop": a small question of its own, and only when nobody has understood anything', async () => {
+  const asked = [], service = (thing) => ({ mind: async ([{ content }]) => { const small = content.includes('"thing"'); asked.push(small); return { text: small ? JSON.stringify({ thing }) : '{"lang":"en","do":[]}', rupees: 0.01 }; } }), shop = apply(standing('en'), { n: 90, at: 90_000, facts: [{ do: 'next' }] });
+  assert.deepEqual((await think('I want to buy a laptop', shop, { service: service('laptop') })).strange, ['laptop']); assert.deepEqual(asked, [false, true]);
+  assert.deepEqual((await think('I want to buy a laptop', shop, { service: service('phone') })).strange, []); // a word that nobody has said
+  assert.deepEqual((await think('I need my glasses', shop, { service: service(null) })).strange, []);
+  asked.length = 0; await think('my brother lives in Guntur', shop, { service: service('brother') }); assert.ok(!asked.includes(true)); // nobody wants anything
+});
+test('"I want to go home" agrees to nothing, and Beram calls nobody sir', async () => {
+  let shop = standing('en'); shop = apply(shop, { n: shop.n + 1, at: 9000, facts: [{ do: 'price', good: 'tomato', rupees: 30, by: 'customer' }, { do: 'price', good: 'tomato', rupees: 38, by: 'shop' }] });
+  assert.deepEqual((await think('I want to go home', shop)).facts, []); assert.deepEqual((await think('నాకు ఇంటికి వెళ్ళాలి', standing('te'))).facts, []);
+  const { plain } = await import('../server/chat.js'); assert.equal(plain('మా దగ్గర లేదు సార్, చూసి తీసుకోండి.'), 'మా దగ్గర లేదు, చూసి తీసుకోండి.');
+});

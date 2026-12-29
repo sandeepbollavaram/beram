@@ -200,6 +200,7 @@ function numbersThatAreNames(list) {
 export function hear(text, now, shelf, joined = false) {
   const { words, plain: written, question } = split(text), list = pieces(words, shelf.index), good = (id) => shelf.goods.get(id);
   if (/(?:^|[^a-z])(?:i|we)(?:'ve| have)? c[oa]me (?:for|to)(?![a-z])/i.test(written)) for (const p of list) if (p.is?.has('came')) mute(p); // "I have come for two kilos" is no delivery
+  if (/(?:^|[^a-z])i (?:want|need|would like|have) (?:to (?!buy|have|take|get|pay|order|see)|you |someone |somebody )/i.test(written) && !list.some((p) => p.k === 'good' && !p.guess)) for (const p of list) if (p.is?.has('want')) mute(p); // "I want to go home" is no wish for goods, and no yes
   let some = false; // "some tomatoes": the word stands before the product, or right behind it, and is no "less" and no "nothing else"
   for (const [i, p] of list.entries()) if (SOME.test(words[p.at].text)) {
     const next = list.slice(i + 1).find((x) => !(x.k === 'known' || x.k === 'unknown' || x.is?.has('want'))), before = list[i - 1];

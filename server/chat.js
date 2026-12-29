@@ -62,7 +62,7 @@ export async function chat(talk, shop, language, service) {
   }
 }
 /** Beram does not see whether a brother or a sister stands there. */
-const KIN = /(?:^|[\s,]+)(?:அண்ணா|அக்கா|அண்ணே|அம்மா|ஐயா|అన్నా|అన్నయ్యా?|అక్కా|भैया|भाईसाहब|भाई साहब|भाई|दीदी|बहन जी|ಅಣ್ಣಾ?|ಅಕ್ಕಾ?|ചേട്ടാ|ചേച്ചി|ചേച്ചീ|दादा|ताई|भाऊ|ભાઈ|બેન|બહેન|দাদা|দিদি|ਵੀਰ ਜੀ|ਭਾਜੀ|ਭੈਣ ਜੀ|ଭାଇ|ଅପା|brother|sister|bro|sir|madam|ma'am)(?=[\s,.!?]|$)/giu;
+const KIN = /(?:^|[\s,]+)(?:அண்ணா|அக்கா|அண்ணே|அம்மா|ஐயா|అన్నా|అన్నయ్యా?|అక్కా|भैया|भाईसाहब|भाई साहब|भाई|दीदी|बहन जी|ಅಣ್ಣಾ?|ಅಕ್ಕಾ?|ചേട്ടാ|ചേച്ചി|ചേച്ചീ|दादा|ताई|भाऊ|ભાઈ|બેન|બહેન|দাদা|দিদি|ਵੀਰ ਜੀ|ਭਾਜੀ|ਭੈਣ ਜੀ|ଭାଇ|ଅପା|సార్|సర్|మేడం|மேடம்|சார்|साहब|साहेब|मैडम|मॅडम|ಸಾರ್|ಸರ್|ಮೇಡಂ|സാർ|സർ|മാഡം|સાહેબ|મેડમ|স্যার|ম্যাডাম|ਸਾਹਿਬ|ਮੈਡਮ|ସାର୍|ମ୍ୟାଡାମ|brother|sister|bro|sir|madam|ma'am)(?=[\s,.!?]|$)/giu;
 export const plain = (said) => (typeof said === 'string' ? said.replace(KIN, '').replace(/\s+([,.!?])/g, '$1').replace(/^[\s,]+/, '') : said);
 /** Nothing that somebody could hold the shop to. */
 export function allowed(said, shelf, there, language) {

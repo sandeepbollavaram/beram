@@ -47,6 +47,8 @@ Every number from 1 to 199 in Telugu, Hindi and English, and to 99 in the other 
 | `sim/part.js now`: Beram asks "How much are you paying now?" and gets an answer: sixty, half, nothing, all of it on the account (rules alone) | 24 | 23 (96 %) | 24 |
 | `sim/judge.js`: the first visit. "Can I get a discount?" before anything is named and when the bill is added up, "that is all" after the sum has been asked for (rules alone) | 52 | 1 (2 %) | 52 |
 | `sim/judge.js later`: the same in other words, and 14 remarks beside an empty counter that must wake nobody | 75 | 62 (83 %) | 75 |
+| `sim/wish.js`: "I want to buy a laptop" in a vegetable shop, and "I want to go home" (with the model) | 40 | 15 (38 %) | 36 |
+| `sim/wish.js later`: 28 more, never seen. Four of the misses are meant so: a pen and an umbrella are borrowed, and nobody answers that | 28 | 19 (68 %) | 19 |
 | 20, sacks with a price, a rate behind, a total (rules alone) | 30 | 12 (40 %) | 30 |
 | hundreds and thousands as people say them, in all eleven languages | 202 | 125 (62 %) | 202 |
 | 21, goods that come in, big numbers, "some": spoken by computer voices in shop noise, written down by Saaras (rules alone, four languages) | 40 | 36 (90 %) | 37 |
