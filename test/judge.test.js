@@ -31,3 +31,7 @@ test('the page for calls shows an example in every language, and Beram understan
   const { default: WORDS } = await import('../box/words/all.js'), { openShop } = await import('../core/shop.js'), { readFileSync } = await import('node:fs'), kind = JSON.parse(readFileSync(new URL('../shops/vegetables.json', import.meta.url), 'utf8'));
   for (const [language, w] of Object.entries(WORDS)) { const { facts } = await think(w.call.say, openShop({ ...kind, name: 'Sri Lakshmi', language })); assert.deepEqual(facts.filter((f) => f.do === 'want').map((f) => [f.good, f.qty]), [['onion', 2], ['tomato', 1]], `${language}: ${JSON.stringify(facts)}`); }
 });
+test('when the bill is ready, one word that the ear got wrong does not hide a wish for less; beside an empty counter it does', async () => {
+  const paying = apply(standing('ta'), { n: 90, at: 90_000, facts: [{ do: 'code' }] }); assert.ok((await think('டிஸ்கவுண்ட் குடுங்க பாலை', paying)).facts.some((f) => f.do === 'cheaper'));
+  const empty = apply(standing('od'), { n: 90, at: 90_000, facts: [{ do: 'next' }] }); assert.deepEqual((await think('ଡିସ୍କାଉଣ୍ଟ ଦେବେ କି?', empty)).facts, [{ do: 'cheaper' }]);
+});

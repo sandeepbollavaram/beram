@@ -282,7 +282,7 @@ export function hear(text, now, shelf, joined = false) {
   if (say.has('many') && say.has('want') && !numbers.length) return { ...done([]), nothing: true }; // "how many kilos do you want?"
   if (say.has('many') && !say.has('want') && goods.length === 1 && goods[0].id && !numbers.length) return done([{ do: 'tell', about: 'stock', good: goods[0].id }]); // "how many kilos are left?"
   if (say.has('cost') && !goods.length && now.topic && now.bargained(now.topic)) return { ...done([{ do: 'refuse' }]), share: 1 }; // "I paid thirty-six for it myself"
-  if (say.has('less') && !goods.length && !numbers.length && share === 1 && words.length <= 8 && (words.length > 1 || question) && !['past', 'cannot', 'no', 'khata', 'day', 'people', 'came', 'out', 'undo'].some((s) => say.has(s))) { // "can I get a discount?": on what, or on the whole bill
+  if (say.has('less') && !goods.length && !numbers.length && (share === 1 || (now.total && share >= 0.5)) /* the bill is ready: a word that the ear got wrong does not matter */ && words.length <= 8 && (words.length > 1 || question) && !['past', 'cannot', 'no', 'khata', 'day', 'people', 'came', 'out', 'undo'].some((s) => say.has(s))) { // "can I get a discount?": on what, or on the whole bill
     if (now.total || (now.empty && !now.topic)) return { ...done([{ do: 'cheaper' }]), sure: true };
     if (now.filled && say.has('total')) return { ...done([{ do: 'code' }, { do: 'cheaper' }]), sure: true }; // "a discount on the total"
   }

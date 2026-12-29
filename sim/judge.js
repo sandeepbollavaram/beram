@@ -3,7 +3,9 @@
 // Written before anybody looked at what Beram makes of it.
 //
 //   node sim/judge.js [later] [show]
+//   LIST=judge node sim/voices.js judge; VOICES=judge node sim/spoken.js; node sim/judge.js heard      spoken in shop noise
 
+import { readFileSync } from 'node:fs';
 import { answer } from '../core/answer.js';
 import { apply } from '../core/shop.js';
 import { think } from '../server/mind.js';
@@ -42,5 +44,9 @@ export async function judge(over = OVER, less = LESS, beside = []) {
   for (const x of less) { await look('first', x, empty(x[0]), (p) => p?.act === 'onwhat'); await look('summed', x, await summed(x[0]), (p) => p?.act === 'roundNo' && p.sum === 115); }
   for (const x of beside) await look('beside', x, empty(x[0]), (p) => p === null);
   return out;
+}
+if (process.argv[1]?.endsWith('judge.js') && process.argv.includes('heard')) { // what the ear has written down, in the place of what was said
+  const ear = JSON.parse(readFileSync(new URL('../data/voices/judge/heard.json', import.meta.url), 'utf8')), as = (list) => list.map(([l, text]) => [l, ear[text] || '', text]), all = await judge(as(OVER2), as(LESS2)), wrong = all.filter((x) => x.wrong);
+  for (const x of wrong) console.log(`${x.language} (${x.when}) ${[...OVER2, ...LESS2].find(([l, t]) => l === x.language && (ear[t] || '') === x.said)?.[1]}  ~  ${x.said || '(nothing)'}  ->  ${x.wrong.slice(0, 160)}`); console.log(`${all.length - wrong.length} of ${all.length} right`); process.exit(0);
 }
 if (process.argv[1]?.endsWith('judge.js')) { const all = await (process.argv.includes('later') ? judge(OVER2, LESS2, BESIDE) : judge()), wrong = all.filter((x) => x.wrong); if (process.argv.includes('show')) for (const x of wrong) console.log(`${x.language} (${x.when}) ${x.said}  ->  ${x.wrong}`); console.log(`${all.length - wrong.length} of ${all.length} right`); process.exit(wrong.length ? 1 : 0); }
